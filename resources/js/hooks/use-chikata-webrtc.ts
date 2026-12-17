@@ -229,6 +229,23 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [ttt, setTtt] = useState<TttState>(INITIAL_TTT_STATE);
     const [tod, setTod] = useState<TodState>(INITIAL_TOD_STATE);
 
+    const rpsRef = useRef<RpsState>(INITIAL_RPS_STATE);
+    const tttRef = useRef<TttState>(INITIAL_TTT_STATE);
+
+    const updateRps = useCallback((updater: (prev: RpsState) => RpsState) => {
+        const next = updater(rpsRef.current);
+        rpsRef.current = next;
+        setRps(next);
+        return next;
+    }, []);
+
+    const updateTtt = useCallback((updater: (prev: TttState) => TttState) => {
+        const next = updater(tttRef.current);
+        tttRef.current = next;
+        setTtt(next);
+        return next;
+    }, []);
+
     const peerIdRef = useRef<string | null>(null);
     const peerTokenRef = useRef<string | null>(null);
     const roomIdRef = useRef<string | null>(null);
@@ -317,7 +334,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         isInitiatorRef.current = false;
         setRemoteStream(null);
         setActiveGame('rps');
+        rpsRef.current = INITIAL_RPS_STATE;
         setRps(INITIAL_RPS_STATE);
+        tttRef.current = INITIAL_TTT_STATE;
         setTtt(INITIAL_TTT_STATE);
         setTod(INITIAL_TOD_STATE);
     }, []);
@@ -360,10 +379,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             roomIdRef.current = roomId;
             isInitiatorRef.current = initiator;
             offerSentRef.current = false;
-            setTtt({
+            const freshTtt: TttState = {
                 ...INITIAL_TTT_STATE,
                 myMark: initiator ? 'X' : 'O',
-            });
+            };
+            tttRef.current = freshTtt;
+            setTtt(freshTtt);
 
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
@@ -627,7 +648,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
                         if (action === 'switch') {
                             setActiveGame(gameKind);
-                            setRps((prev) => ({
+                            updateRps((prev) => ({
                                 ...prev,
                                 hasChallenge: !prev.isOpen,
                             }));
@@ -638,11 +659,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             ) {
                                 const cellIdx = event.payload.cell;
                                 setActiveGame('ttt');
-                                setRps((prev) => ({
+                                updateRps((prev) => ({
                                     ...prev,
                                     hasChallenge: !prev.isOpen,
                                 }));
-                                setTtt((prev) => {
+                                updateTtt((prev) => {
                                     const partnerMark: TttMark =
                                         prev.myMark === 'X' ? 'O' : 'X';
                                     if (
@@ -680,7 +701,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 });
                             } else if (action === 'reset') {
                                 setActiveGame('ttt');
-                                setTtt((prev) => ({
+                                updateTtt((prev) => ({
                                     ...prev,
                                     board: Array<TttMark | null>(9).fill(null),
                                     turn: 'X',
@@ -695,7 +716,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 typeof event.payload.prompt === 'string'
                             ) {
                                 setActiveGame('tod');
-                                setRps((prev) => ({
+                                updateRps((prev) => ({
                                     ...prev,
                                     hasChallenge: !prev.isOpen,
                                 }));
@@ -720,7 +741,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                     choice === 'scissors'
                                 ) {
                                     setActiveGame('rps');
-                                    setRps((prev) => {
+                                    updateRps((prev) => {
                                         const nextRound = Math.max(
                                             prev.round,
                                             incomingRound,
@@ -763,7 +784,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 }
                             } else if (action === 'next_round') {
                                 setActiveGame('rps');
-                                setRps((prev) => ({
+                                updateRps((prev) => ({
                                     ...prev,
                                     round: Math.max(
                                         prev.round + 1,
@@ -1221,28 +1242,24 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     }, []);
 
     const toggleRps = useCallback(() => {
-        setRps((prev) => ({
+        updateRps((prev) => ({
             ...prev,
             isOpen: !prev.isOpen,
             hasChallenge: false,
         }));
-    }, []);
+    }, [updateRps]);
 
     const pickRps = useCallback(
         async (choice: RpsChoice) => {
             const activeRoomId = roomIdRef.current;
-            if (!activeRoomId) {
+            const current = rpsRef.current;
+            if (!activeRoomId || current.myChoice !== null) {
                 return;
             }
 
-            let targetRound = 1;
-            setRps((prev) => {
-                if (prev.myChoice !== null) {
-                    targetRound = prev.round;
-                    return prev;
-                }
+            const targetRound = current.round;
 
-                targetRound = prev.round;
+            updateRps((prev) => {
                 let myScore = prev.myScore;
                 let partnerScore = prev.partnerScore;
 
@@ -1273,12 +1290,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             });
 
             await sendSignal(activeRoomId, 'game', {
+                game: 'rps',
                 action: 'pick',
                 round: targetRound,
                 choice,
             });
         },
-        [sendSignal],
+        [playSfx, sendSignal, updateRps],
     );
 
     const nextRpsRound = useCallback(async () => {
@@ -1287,24 +1305,21 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
 
-        let upcomingRound = 2;
-        setRps((prev) => {
-            upcomingRound = prev.round + 1;
-            return {
-                ...prev,
-                round: upcomingRound,
-                myChoice: null,
-                partnerChoice: null,
-                hasChallenge: false,
-            };
-        });
+        const upcomingRound = rpsRef.current.round + 1;
+        updateRps((prev) => ({
+            ...prev,
+            round: upcomingRound,
+            myChoice: null,
+            partnerChoice: null,
+            hasChallenge: false,
+        }));
 
         await sendSignal(activeRoomId, 'game', {
             game: 'rps',
             action: 'next_round',
             round: upcomingRound,
         });
-    }, [sendSignal]);
+    }, [sendSignal, updateRps]);
 
     const selectGame = useCallback(
         async (game: GameType) => {
@@ -1323,21 +1338,17 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const playTttMove = useCallback(
         async (cellIdx: number) => {
             const activeRoomId = roomIdRef.current;
-            if (!activeRoomId) {
+            const current = tttRef.current;
+            if (
+                !activeRoomId ||
+                current.winner !== null ||
+                current.turn !== current.myMark ||
+                current.board[cellIdx] !== null
+            ) {
                 return;
             }
 
-            let moved = false;
-            setTtt((prev) => {
-                if (
-                    prev.winner !== null ||
-                    prev.turn !== prev.myMark ||
-                    prev.board[cellIdx] !== null
-                ) {
-                    return prev;
-                }
-
-                moved = true;
+            updateTtt((prev) => {
                 const nextBoard = [...prev.board];
                 nextBoard[cellIdx] = prev.myMark;
                 const winner = checkTttWinner(nextBoard);
@@ -1361,20 +1372,18 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 };
             });
 
-            if (moved) {
-                await sendSignal(activeRoomId, 'game', {
-                    game: 'ttt',
-                    action: 'move',
-                    cell: cellIdx,
-                });
-            }
+            await sendSignal(activeRoomId, 'game', {
+                game: 'ttt',
+                action: 'move',
+                cell: cellIdx,
+            });
         },
-        [playSfx, sendSignal],
+        [playSfx, sendSignal, updateTtt],
     );
 
     const resetTtt = useCallback(async () => {
         const activeRoomId = roomIdRef.current;
-        setTtt((prev) => ({
+        updateTtt((prev) => ({
             ...prev,
             board: Array<TttMark | null>(9).fill(null),
             turn: 'X',
@@ -1387,7 +1396,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 action: 'reset',
             });
         }
-    }, [sendSignal]);
+    }, [sendSignal, updateTtt]);
 
     const drawTruthOrDare = useCallback(
         async (mode: 'truth' | 'dare', prompt: string) => {
