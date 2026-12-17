@@ -3,12 +3,17 @@ import { useEffect } from 'react';
 import Landing from '@/components/chikata/Landing';
 import VideoRoom from '@/components/chikata/VideoRoom';
 import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
+import type { BroadcastClientConfig } from '@/lib/chikata-echo';
 
 interface WelcomeProps {
     waitingCount?: number;
+    broadcastConfig?: BroadcastClientConfig;
 }
 
-export default function Welcome({ waitingCount = 0 }: WelcomeProps) {
+export default function Welcome({
+    waitingCount = 0,
+    broadcastConfig,
+}: WelcomeProps) {
     const {
         status,
         mediaError,
@@ -34,7 +39,7 @@ export default function Welcome({ waitingCount = 0 }: WelcomeProps) {
         pickRps,
         nextRpsRound,
         reportPartner,
-    } = useChikataWebRtc();
+    } = useChikataWebRtc(broadcastConfig);
 
     const inSession = status !== 'idle' && status !== 'requesting_media';
 

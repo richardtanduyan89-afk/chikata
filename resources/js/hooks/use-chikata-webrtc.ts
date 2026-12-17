@@ -9,6 +9,7 @@ import {
     signal as signalRoute,
 } from '@/actions/App/Http/Controllers/ChikataController';
 import {
+    type BroadcastClientConfig,
     type ChikataEcho,
     chikataPost,
     createChikataEcho,
@@ -106,7 +107,7 @@ function buildRtcConfig(): RTCConfiguration {
     const iceServers: RTCIceServer[] = [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:openrelay.metered.ca:80' },
     ];
 
     const turnUrl = import.meta.env.VITE_TURN_URL;
@@ -122,12 +123,28 @@ function buildRtcConfig(): RTCConfiguration {
             username: turnUsername || undefined,
             credential: turnCredential || undefined,
         });
+    } else {
+        // Free Open Relay TURN fallback so calls connect across mobile data & strict NATs
+        iceServers.push(
+            {
+                urls: 'turn:openrelay.metered.ca:80',
+                username: 'openrelayproject',
+                credential: 'openrelayproject',
+            },
+            {
+                urls: 'turn:openrelay.metered.ca:443',
+                username: 'openrelayproject',
+                credential: 'openrelayproject',
+            },
+            {
+                urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                username: 'openrelayproject',
+                credential: 'openrelayproject',
+            },
+        );
     }
 
-    const relayOnly =
-        import.meta.env.VITE_WEBRTC_RELAY_ONLY === 'true' &&
-        typeof turnUrl === 'string' &&
-        turnUrl.trim() !== '';
+    const relayOnly = import.meta.env.VITE_WEBRTC_RELAY_ONLY === 'true';
 
     return {
         iceServers,
@@ -176,7 +193,7 @@ function createSystemMessage(text: string): ChatMessage {
     };
 }
 
-export function useChikataWebRtc() {
+export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [status, setStatus] = useState<CallStatus>('idle');
     const [mediaError, setMediaError] = useState<string | null>(null);
     const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -349,35 +366,6 @@ export function useChikataWebRtc() {
             }
 
             const incomingStream = new MediaStream();
-            pc.ontrack = (event) => {
-                const tracks =
-                    event.streams[0]?.getTracks().length
-                        ? event.streams[0].getTracks()
-                        : [event.track];
-
-                tracks.forEach((track) => {
-                    if (
-                        track &&
-                        !incomingStream
-                            .getTracks()
-                            .some((existing) => existing.id === track.id)
-                    ) {
-                        incomingStream.addTrack(track);
-                    }
-                });
-                setRemoteStream(new MediaStream(incomingStream.getTracks()));
-            };
-
-            pc.onicecandidate = (event) => {
-                if (event.candidate && roomIdRef.current === roomId) {
-                    void sendSignal(
-                        roomId,
-                        'ice-candidate',
-                        event.candidate.toJSON() as Record<string, unknown>,
-                    );
-                }
-            };
-
             const handlePeerConnected = () => {
                 if (roomIdRef.current !== roomId) {
                     return;
@@ -396,6 +384,40 @@ export function useChikataWebRtc() {
                     }
                     return 'connected';
                 });
+            };
+
+            pc.ontrack = (event) => {
+                const tracks =
+                    event.streams[0]?.getTracks().length
+                        ? event.streams[0].getTracks()
+                        : [event.track];
+
+                tracks.forEach((track) => {
+                    if (
+                        track &&
+                        !incomingStream
+                            .getTracks()
+                            .some((existing) => existing.id === track.id)
+                    ) {
+                        incomingStream.addTrack(track);
+                    }
+                });
+                setRemoteStream(new MediaStream(incomingStream.getTracks()));
+                handlePeerConnected();
+            };
+
+            pc.onicecandidate = (event) => {
+                if (
+                    event.candidate &&
+                    event.candidate.candidate !== '' &&
+                    roomIdRef.current === roomId
+                ) {
+                    void sendSignal(
+                        roomId,
+                        'ice-candidate',
+                        event.candidate.toJSON() as Record<string, unknown>,
+                    ).catch(() => {});
+                }
             };
 
             pc.oniceconnectionstatechange = () => {
@@ -666,7 +688,11 @@ export function useChikataWebRtc() {
         peerIdRef.current = session.peer_id;
         peerTokenRef.current = session.peer_token;
 
-        const echo = createChikataEcho(session.peer_id, session.peer_token);
+        const echo = createChikataEcho(
+            session.peer_id,
+            session.peer_token,
+            broadcastConfig,
+        );
         echoRef.current = echo;
 
         await new Promise<void>((resolve, reject) => {
@@ -704,7 +730,7 @@ export function useChikataWebRtc() {
                 );
             });
         });
-    }, [enterRoom]);
+    }, [broadcastConfig, enterRoom]);
 
     const joinQueue = useCallback(async () => {
         if (!peerIdRef.current || !peerTokenRef.current) {
@@ -733,7 +759,7 @@ export function useChikataWebRtc() {
                 result.shared_interests ?? [],
             );
         }
-    }, [enterRoom]);
+    }, [broadcastConfig, enterRoom]);
 
     const startChat = useCallback(
         async (profile: StartChatProfile) => {
@@ -1098,19 +1124,6 @@ export function useChikataWebRtc() {
 
         return () => window.clearInterval(interval);
     }, [enterRoom, joinQueue, status]);
-
-    // Auto-skip if WebRTC stays stuck on 'connecting' for > 12s (ghost/unreachable peer)
-    useEffect(() => {
-        if (status !== 'connecting') {
-            return;
-        }
-
-        const timeout = window.setTimeout(() => {
-            void nextMatch();
-        }, 12000);
-
-        return () => window.clearTimeout(timeout);
-    }, [nextMatch, status]);
 
     // Cleanly notify partner & release media when user closes the browser tab
     useEffect(() => {

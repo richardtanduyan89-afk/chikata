@@ -309,14 +309,12 @@ export default function VideoRoom({
                             autoPlay
                             playsInline
                             className={`absolute inset-0 h-full w-full object-cover ${
-                                remoteStream && status === 'connected'
-                                    ? 'opacity-100'
-                                    : 'opacity-0'
+                                remoteStream ? 'opacity-100' : 'opacity-0'
                             }`}
                         />
 
                         {/* Searching / Connecting / Disconnected Full-Panel Paper State */}
-                        {status !== 'connected' && (
+                        {!remoteStream && status !== 'connected' && (
                             <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#FDF6E3] p-6 text-center">
                                 {status === 'disconnected' ? (
                                     <>

@@ -23,8 +23,25 @@ class ChikataController extends Controller
 
     public function index(): Response
     {
+        $broadcaster = config('broadcasting.default') === 'pusher' ? 'pusher' : 'reverb';
+
+        $broadcastConfig = $broadcaster === 'pusher'
+            ? [
+                'broadcaster' => 'pusher',
+                'key' => (string) config('broadcasting.connections.pusher.key', ''),
+                'cluster' => (string) config('broadcasting.connections.pusher.options.cluster', 'ap1'),
+            ]
+            : [
+                'broadcaster' => 'reverb',
+                'key' => (string) config('broadcasting.connections.reverb.key', ''),
+                'wsHost' => (string) config('broadcasting.connections.reverb.options.host', 'localhost'),
+                'wsPort' => (int) config('broadcasting.connections.reverb.options.port', 8080),
+                'wsScheme' => (string) config('broadcasting.connections.reverb.options.scheme', 'http'),
+            ];
+
         return Inertia::render('welcome', [
             'waitingCount' => $this->matchmaking->getWaitingCount(),
+            'broadcastConfig' => $broadcastConfig,
         ]);
     }
 

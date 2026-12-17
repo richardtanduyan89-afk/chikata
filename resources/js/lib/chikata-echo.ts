@@ -12,6 +12,15 @@ window.Pusher = Pusher;
 
 export type ChikataEcho = Echo<'reverb'> | Echo<'pusher'>;
 
+export interface BroadcastClientConfig {
+    broadcaster: 'reverb' | 'pusher';
+    key: string;
+    cluster?: string;
+    wsHost?: string;
+    wsPort?: number;
+    wsScheme?: string;
+}
+
 export function getXsrfToken(): string {
     const match = document.cookie
         .split('; ')
@@ -53,6 +62,7 @@ export async function chikataPost<TResponse>(
 export function createChikataEcho(
     peerId: string,
     peerToken: string,
+    runtimeConfig?: BroadcastClientConfig,
 ): ChikataEcho {
     const authConfig = {
         authEndpoint: ChikataBroadcastAuthController.url(),
@@ -66,25 +76,37 @@ export function createChikataEcho(
         },
     };
 
-    const broadcaster = import.meta.env.VITE_BROADCAST_CONNECTION ?? 'reverb';
+    const broadcaster =
+        runtimeConfig?.broadcaster ??
+        import.meta.env.VITE_BROADCAST_CONNECTION ??
+        'reverb';
 
     if (broadcaster === 'pusher') {
         return new Echo({
             broadcaster: 'pusher',
-            key: import.meta.env.VITE_PUSHER_APP_KEY,
-            cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER ?? 'ap1',
+            key: runtimeConfig?.key || import.meta.env.VITE_PUSHER_APP_KEY,
+            cluster:
+                runtimeConfig?.cluster ||
+                import.meta.env.VITE_PUSHER_APP_CLUSTER ||
+                'ap1',
             forceTLS: true,
             ...authConfig,
         });
     }
 
-    const scheme = import.meta.env.VITE_REVERB_SCHEME ?? 'http';
-    const port = Number(import.meta.env.VITE_REVERB_PORT ?? 8080);
+    const scheme =
+        runtimeConfig?.wsScheme ?? import.meta.env.VITE_REVERB_SCHEME ?? 'http';
+    const port = Number(
+        runtimeConfig?.wsPort ?? import.meta.env.VITE_REVERB_PORT ?? 8080,
+    );
 
     return new Echo({
         broadcaster: 'reverb',
-        key: import.meta.env.VITE_REVERB_APP_KEY,
-        wsHost: import.meta.env.VITE_REVERB_HOST ?? window.location.hostname,
+        key: runtimeConfig?.key || import.meta.env.VITE_REVERB_APP_KEY,
+        wsHost:
+            runtimeConfig?.wsHost ||
+            import.meta.env.VITE_REVERB_HOST ||
+            window.location.hostname,
         wsPort: port,
         wssPort: port,
         forceTLS: scheme === 'https',
