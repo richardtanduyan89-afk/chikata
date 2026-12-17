@@ -1,5 +1,6 @@
-import { Video, X } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { Camera, CameraOff, Video, X } from 'lucide-react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import FallingLeaves from '@/components/chikata/FallingLeaves';
 import type {
     MeetPreference,
     PeerGender,
@@ -48,6 +49,53 @@ export default function Landing({
     const [prefer, setPrefer] = useState<MeetPreference>('any');
     const [tagInput, setTagInput] = useState('');
     const [interests, setInterests] = useState<string[]>([]);
+    const [previewStream, setPreviewStream] = useState<MediaStream | null>(null);
+    const [previewError, setPreviewError] = useState<string | null>(null);
+    const previewVideoRef = useRef<HTMLVideoElement | null>(null);
+
+    const stopPreview = () => {
+        if (previewStream) {
+            previewStream.getTracks().forEach((track) => track.stop());
+            setPreviewStream(null);
+        }
+    };
+
+    const toggleCamCheck = async () => {
+        setPreviewError(null);
+        if (previewStream) {
+            stopPreview();
+            return;
+        }
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+            setPreviewError('Camera requires HTTPS or localhost.');
+            return;
+        }
+
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 } },
+                audio: false,
+            });
+            setPreviewStream(stream);
+        } catch {
+            setPreviewError('Camera permission denied.');
+        }
+    };
+
+    useEffect(() => {
+        if (previewVideoRef.current) {
+            previewVideoRef.current.srcObject = previewStream;
+        }
+    }, [previewStream]);
+
+    useEffect(() => {
+        return () => {
+            if (previewStream) {
+                previewStream.getTracks().forEach((track) => track.stop());
+            }
+        };
+    }, [previewStream]);
 
     const addInterest = (raw: string) => {
         const cleaned = raw.trim().slice(0, 24);
@@ -98,6 +146,8 @@ export default function Landing({
             setTagInput('');
         }
 
+        stopPreview();
+
         onStart({
             nickname,
             interests: finalInterests,
@@ -107,7 +157,9 @@ export default function Landing({
     };
 
     return (
-        <div className="chikata-paper relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0F7A4D] px-4 py-10 text-[#1A1D1A]">
+        <div className="chikata-paper relative flex min-h-dvh items-center justify-center overflow-x-hidden bg-[#0F7A4D] px-4 py-8 text-[#1A1D1A] sm:py-10">
+            <FallingLeaves />
+
             {/* Minimal scalloped paper top & bottom edges */}
             <svg
                 aria-hidden="true"
@@ -130,18 +182,18 @@ export default function Landing({
             </svg>
 
             {/* Center Playable Paper Panel */}
-            <main className="chikata-paper chikata-panel relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-7 sm:p-8">
+            <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-8">
                 {/* Tiny playful tilted paper stickers */}
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-3.5 -left-3 -rotate-6 rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]"
+                    className="pointer-events-none absolute -top-3.5 left-3 -rotate-6 rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:-left-3"
                 >
                     LIVE
                 </span>
 
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-3 -bottom-3 rotate-6 rounded-full border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-0.5 text-[11px] font-bold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]"
+                    className="pointer-events-none absolute right-3 -bottom-3 rotate-6 rounded-full border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-0.5 text-[11px] font-bold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:-right-3"
                 >
                     P2P
                 </span>
@@ -157,13 +209,50 @@ export default function Landing({
                         </h1>
                     </div>
 
-                    {waitingCount > 0 && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-0.5 text-xs font-bold text-[#1A1D1A]">
-                            <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
-                            {waitingCount} waiting
-                        </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {waitingCount > 0 && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-0.5 text-xs font-bold text-[#1A1D1A]">
+                                <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                                {waitingCount} waiting
+                            </span>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => void toggleCamCheck()}
+                            title={previewStream ? 'Close cam check' : 'Quick cam check'}
+                            className={`chikata-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold uppercase ${
+                                previewStream ? 'bg-[#FFD6E8]' : 'bg-[#A8DCFF]'
+                            }`}
+                        >
+                            {previewStream ? (
+                                <CameraOff className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            ) : (
+                                <Camera className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            )}
+                            <span>{previewStream ? 'Close' : 'Cam'}</span>
+                        </button>
+                    </div>
                 </div>
+
+                {/* Quick Cam Check Preview */}
+                {previewStream && (
+                    <div className="mb-4 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[3px_3px_0_#1A1D1A]">
+                        <video
+                            ref={previewVideoRef}
+                            autoPlay
+                            muted
+                            playsInline
+                            className="aspect-video w-full -scale-x-100 object-cover"
+                        />
+                    </div>
+                )}
+
+                {previewError && (
+                    <p className="mb-4 rounded-xl border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-2 text-xs font-semibold text-[#1A1D1A]">
+                        {previewError}
+                    </p>
+                )}
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -191,7 +280,7 @@ export default function Landing({
                             value={nickname}
                             onChange={(e) => setNickname(e.target.value)}
                             placeholder="Optional"
-                            className="w-full rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5 text-sm font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:bg-white focus:outline-none"
+                            className="w-full rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5 text-base font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:bg-white focus:outline-none sm:text-sm"
                         />
                     </div>
 
@@ -208,7 +297,7 @@ export default function Landing({
                                         key={option.value}
                                         type="button"
                                         onClick={() => setGender(option.value)}
-                                        className={`chikata-btn rounded-xl py-2 text-xs font-extrabold uppercase ${
+                                        className={`chikata-btn min-h-10 rounded-xl py-2 text-xs font-extrabold uppercase ${
                                             selected
                                                 ? option.activeBg
                                                 : 'bg-[#FDF6E3] text-[#1A1D1A]/75'
@@ -234,7 +323,7 @@ export default function Landing({
                                         key={option.value}
                                         type="button"
                                         onClick={() => setPrefer(option.value)}
-                                        className={`chikata-btn rounded-xl py-2 text-xs font-extrabold uppercase ${
+                                        className={`chikata-btn min-h-10 rounded-xl py-2 text-xs font-extrabold uppercase ${
                                             selected
                                                 ? option.activeBg
                                                 : 'bg-[#FDF6E3] text-[#1A1D1A]/75'
@@ -285,7 +374,7 @@ export default function Landing({
                                         ? 'OPM, gaming, kape...'
                                         : ''
                                 }
-                                className="min-w-24 grow bg-transparent py-0.5 text-sm font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:outline-none"
+                                className="min-w-24 grow bg-transparent py-0.5 text-base font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:outline-none sm:text-sm"
                             />
                         </div>
                     </div>
@@ -293,7 +382,7 @@ export default function Landing({
                     <button
                         type="submit"
                         disabled={isStarting}
-                        className="chikata-btn mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#E84C3D] px-5 py-3 text-sm font-extrabold tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-60"
+                        className="chikata-btn mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E84C3D] px-5 py-3 text-sm font-extrabold tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <Video className="h-4 w-4" />
                         <span>

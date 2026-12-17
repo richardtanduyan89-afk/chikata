@@ -1,4 +1,5 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePoll } from '@inertiajs/react';
+import { useEffect } from 'react';
 import Landing from '@/components/chikata/Landing';
 import VideoRoom from '@/components/chikata/VideoRoom';
 import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
@@ -18,13 +19,17 @@ export default function Welcome({ waitingCount = 0 }: WelcomeProps) {
         messages,
         isMuted,
         isCameraOff,
+        isSoundMuted,
+        partnerTyping,
         rps,
         startChat,
         nextMatch,
         stopChat,
         toggleMute,
         toggleCamera,
+        toggleSound,
         sendChatMessage,
+        notifyTyping,
         toggleRps,
         pickRps,
         nextRpsRound,
@@ -32,6 +37,21 @@ export default function Welcome({ waitingCount = 0 }: WelcomeProps) {
     } = useChikataWebRtc();
 
     const inSession = status !== 'idle' && status !== 'requesting_media';
+
+    // Poll waiting count every 3000ms while on the landing screen; pause during active calls
+    const { start: startPoll, stop: stopPoll } = usePoll(
+        3000,
+        { only: ['waitingCount'] },
+        { autoStart: false },
+    );
+
+    useEffect(() => {
+        if (inSession) {
+            stopPoll();
+        } else {
+            startPoll();
+        }
+    }, [inSession, startPoll, stopPoll]);
 
     return (
         <>
@@ -47,12 +67,16 @@ export default function Welcome({ waitingCount = 0 }: WelcomeProps) {
                     messages={messages}
                     isMuted={isMuted}
                     isCameraOff={isCameraOff}
+                    isSoundMuted={isSoundMuted}
+                    partnerTyping={partnerTyping}
                     rps={rps}
                     onNext={nextMatch}
                     onStop={stopChat}
                     onToggleMute={toggleMute}
                     onToggleCamera={toggleCamera}
+                    onToggleSound={toggleSound}
                     onSendMessage={sendChatMessage}
+                    onTyping={notifyTyping}
                     onToggleRps={toggleRps}
                     onPickRps={pickRps}
                     onNextRpsRound={nextRpsRound}

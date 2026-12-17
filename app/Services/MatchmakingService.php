@@ -38,6 +38,10 @@ class MatchmakingService
 
     private const string QUEUE_LOCK_KEY = 'chikata:queue:lock';
 
+    private const string WAITING_COUNT_KEY = 'chikata:waiting_count';
+
+    private const int WAITING_COUNT_TTL_SECONDS = 3;
+
     private const int PEER_TTL_SECONDS = 7200;
 
     private const int ROOM_TTL_SECONDS = 7200;
@@ -269,6 +273,7 @@ class MatchmakingService
                 ];
 
                 Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
+                Cache::put(self::WAITING_COUNT_KEY, count($queue), self::WAITING_COUNT_TTL_SECONDS);
 
                 return [
                     'status' => 'waiting',
@@ -277,7 +282,9 @@ class MatchmakingService
 
             $waitingPeer = $queue[$matchIndex];
             unset($queue[$matchIndex]);
-            Cache::put(self::QUEUE_KEY, array_values($queue), self::PEER_TTL_SECONDS);
+            $remainingQueue = array_values($queue);
+            Cache::put(self::QUEUE_KEY, $remainingQueue, self::PEER_TTL_SECONDS);
+            Cache::put(self::WAITING_COUNT_KEY, count($remainingQueue), self::WAITING_COUNT_TTL_SECONDS);
 
             $roomId = (string) Str::uuid();
             $room = [
@@ -338,6 +345,7 @@ class MatchmakingService
         $disconnectedRoomId = Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId, $roomId): ?string {
             $queue = $this->pruneQueue($this->getQueue(), $peerId);
             Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
+            Cache::put(self::WAITING_COUNT_KEY, count($queue), self::WAITING_COUNT_TTL_SECONDS);
 
             $peer = $this->getPeer($peerId);
             $activeRoomId = $roomId ?? ($peer['room_id'] ?? null);
@@ -366,11 +374,20 @@ class MatchmakingService
     }
 
     /**
-     * Return the current number of waiting peers in the queue.
+     * Return the current number of waiting peers in the queue (cached for 3000ms).
      */
     public function getWaitingCount(): int
     {
-        return count($this->pruneQueue($this->getQueue()));
+        $cached = Cache::get(self::WAITING_COUNT_KEY);
+
+        if (is_int($cached)) {
+            return $cached;
+        }
+
+        $count = count($this->pruneQueue($this->getQueue()));
+        Cache::put(self::WAITING_COUNT_KEY, $count, self::WAITING_COUNT_TTL_SECONDS);
+
+        return $count;
     }
 
     /**

@@ -12,6 +12,7 @@ import {
     chikataPost,
     createChikataEcho,
 } from '@/lib/chikata-echo';
+import { chikataSfx } from '@/lib/chikata-sfx';
 
 export type CallStatus =
     | 'idle'
@@ -81,7 +82,7 @@ interface MatchFoundEvent {
 interface SignalEvent {
     room_id: string;
     sender_id: string;
-    type: 'ready' | 'offer' | 'answer' | 'ice-candidate' | 'game';
+    type: 'ready' | 'offer' | 'answer' | 'ice-candidate' | 'game' | 'typing';
     payload: Record<string, unknown> | null;
 }
 
@@ -184,6 +185,8 @@ export function useChikataWebRtc() {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isMuted, setIsMuted] = useState(false);
     const [isCameraOff, setIsCameraOff] = useState(false);
+    const [isSoundMuted, setIsSoundMuted] = useState(false);
+    const [partnerTyping, setPartnerTyping] = useState(false);
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
 
     const peerIdRef = useRef<string | null>(null);
@@ -202,11 +205,29 @@ export function useChikataWebRtc() {
     const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
     const offerSentRef = useRef(false);
     const isInitiatorRef = useRef(false);
+    const disconnectGraceTimerRef = useRef<number | null>(null);
+    const handshakeRetryTimerRef = useRef<number | null>(null);
+    const typingTimeoutRef = useRef<number | null>(null);
+    const lastTypingSentAtRef = useRef(0);
+    const soundMutedRef = useRef(false);
+    const skipLockRef = useRef(false);
+
+    const playSfx = useCallback((fn: () => void) => {
+        if (!soundMutedRef.current) {
+            fn();
+        }
+    }, []);
 
     const sendSignal = useCallback(
         async (
             roomId: string,
-            type: 'ready' | 'offer' | 'answer' | 'ice-candidate' | 'game',
+            type:
+                | 'ready'
+                | 'offer'
+                | 'answer'
+                | 'ice-candidate'
+                | 'game'
+                | 'typing',
             payload: Record<string, unknown> | null = null,
         ) => {
             if (!peerIdRef.current || !peerTokenRef.current) {
@@ -225,6 +246,23 @@ export function useChikataWebRtc() {
     );
 
     const teardownPeerConnection = useCallback(() => {
+        if (disconnectGraceTimerRef.current !== null) {
+            window.clearTimeout(disconnectGraceTimerRef.current);
+            disconnectGraceTimerRef.current = null;
+        }
+
+        if (handshakeRetryTimerRef.current !== null) {
+            window.clearTimeout(handshakeRetryTimerRef.current);
+            handshakeRetryTimerRef.current = null;
+        }
+
+        if (typingTimeoutRef.current !== null) {
+            window.clearTimeout(typingTimeoutRef.current);
+            typingTimeoutRef.current = null;
+        }
+
+        setPartnerTyping(false);
+
         if (peerConnectionRef.current) {
             peerConnectionRef.current.onicecandidate = null;
             peerConnectionRef.current.ontrack = null;
@@ -334,7 +372,29 @@ export function useChikataWebRtc() {
                 }
 
                 if (pc.connectionState === 'connected') {
+                    if (disconnectGraceTimerRef.current !== null) {
+                        window.clearTimeout(disconnectGraceTimerRef.current);
+                        disconnectGraceTimerRef.current = null;
+                    }
+                    if (handshakeRetryTimerRef.current !== null) {
+                        window.clearTimeout(handshakeRetryTimerRef.current);
+                        handshakeRetryTimerRef.current = null;
+                    }
+                    playSfx(chikataSfx.match);
                     setStatus('connected');
+                } else if (pc.connectionState === 'disconnected') {
+                    // 3000ms grace period for temporary network blips before marking disconnected
+                    if (disconnectGraceTimerRef.current === null) {
+                        disconnectGraceTimerRef.current = window.setTimeout(() => {
+                            disconnectGraceTimerRef.current = null;
+                            if (
+                                roomIdRef.current === roomId &&
+                                peerConnectionRef.current?.connectionState !== 'connected'
+                            ) {
+                                setStatus('disconnected');
+                            }
+                        }, 3000);
+                    }
                 } else if (
                     pc.connectionState === 'failed' ||
                     pc.connectionState === 'closed'
@@ -441,8 +501,12 @@ export function useChikataWebRtc() {
                                         );
                                         if (outcome === 'win') {
                                             myScore += 1;
+                                            playSfx(chikataSfx.win);
                                         } else if (outcome === 'lose') {
                                             partnerScore += 1;
+                                            playSfx(chikataSfx.lose);
+                                        } else {
+                                            playSfx(chikataSfx.draw);
                                         }
                                     }
 
@@ -466,6 +530,15 @@ export function useChikataWebRtc() {
                                 hasChallenge: !prev.isOpen,
                             }));
                         }
+                    } else if (event.type === 'typing') {
+                        setPartnerTyping(true);
+                        if (typingTimeoutRef.current !== null) {
+                            window.clearTimeout(typingTimeoutRef.current);
+                        }
+                        typingTimeoutRef.current = window.setTimeout(() => {
+                            typingTimeoutRef.current = null;
+                            setPartnerTyping(false);
+                        }, 2500);
                     }
                 } catch (err) {
                     console.error('WebRTC signaling error:', err);
@@ -477,6 +550,12 @@ export function useChikataWebRtc() {
                     return;
                 }
 
+                const isSelf = event.sender_id === peerIdRef.current;
+                if (!isSelf) {
+                    setPartnerTyping(false);
+                    playSfx(chikataSfx.message);
+                }
+
                 setMessages((prev) => {
                     if (prev.some((item) => item.id === event.id)) {
                         return prev;
@@ -486,10 +565,7 @@ export function useChikataWebRtc() {
                         ...prev,
                         {
                             id: event.id,
-                            sender:
-                                event.sender_id === peerIdRef.current
-                                    ? 'self'
-                                    : 'partner',
+                            sender: isSelf ? 'self' : 'partner',
                             nickname: event.nickname,
                             text: event.message,
                             sentAt: event.sent_at,
@@ -510,6 +586,7 @@ export function useChikataWebRtc() {
 
                     teardownPeerConnection();
                     leaveRoomChannel();
+                    playSfx(chikataSfx.disconnect);
                     setStatus('disconnected');
                     setMessages((prev) => [
                         ...prev,
@@ -521,6 +598,18 @@ export function useChikataWebRtc() {
             roomChannel.subscribed(() => {
                 if (roomIdRef.current === roomId) {
                     void sendSignal(roomId, 'ready');
+
+                    // 3000ms handshake safety retry if partner subscribed slightly later
+                    handshakeRetryTimerRef.current = window.setTimeout(() => {
+                        handshakeRetryTimerRef.current = null;
+                        if (
+                            roomIdRef.current === roomId &&
+                            peerConnectionRef.current?.connectionState !== 'connected' &&
+                            !peerConnectionRef.current?.remoteDescription
+                        ) {
+                            void sendSignal(roomId, 'ready');
+                        }
+                    }, 3000);
                 }
             });
         },
@@ -634,12 +723,14 @@ export function useChikataWebRtc() {
                     stream = await navigator.mediaDevices.getUserMedia({
                         video: {
                             facingMode: 'user',
-                            width: { ideal: 1280 },
-                            height: { ideal: 720 },
+                            width: { ideal: 960, max: 1280 },
+                            height: { ideal: 540, max: 720 },
+                            frameRate: { ideal: 24, max: 30 },
                         },
                         audio: {
                             echoCancellation: true,
                             noiseSuppression: true,
+                            autoGainControl: true,
                         },
                     });
                     localStreamRef.current = stream;
@@ -677,20 +768,25 @@ export function useChikataWebRtc() {
     );
 
     const nextMatch = useCallback(async () => {
-        const previousRoomId = roomIdRef.current;
-        teardownPeerConnection();
-        leaveRoomChannel();
-
-        if (peerIdRef.current && peerTokenRef.current && previousRoomId) {
-            await chikataPost(leaveRoute.url(), {
-                peer_id: peerIdRef.current,
-                peer_token: peerTokenRef.current,
-                room_id: previousRoomId,
-                reason: 'skipped',
-            }).catch(() => {});
+        if (skipLockRef.current) {
+            return;
         }
+        skipLockRef.current = true;
 
         try {
+            const previousRoomId = roomIdRef.current;
+            teardownPeerConnection();
+            leaveRoomChannel();
+
+            if (peerIdRef.current && peerTokenRef.current && previousRoomId) {
+                await chikataPost(leaveRoute.url(), {
+                    peer_id: peerIdRef.current,
+                    peer_token: peerTokenRef.current,
+                    room_id: previousRoomId,
+                    reason: 'skipped',
+                }).catch(() => {});
+            }
+
             await ensurePeerSession();
             await joinQueue();
         } catch (err) {
@@ -700,6 +796,8 @@ export function useChikataWebRtc() {
                     : 'Could not search for next match.',
             );
             setStatus('disconnected');
+        } finally {
+            skipLockRef.current = false;
         }
     }, [ensurePeerSession, joinQueue, leaveRoomChannel, teardownPeerConnection]);
 
@@ -822,8 +920,12 @@ export function useChikataWebRtc() {
                     );
                     if (outcome === 'win') {
                         myScore += 1;
+                        playSfx(chikataSfx.win);
                     } else if (outcome === 'lose') {
                         partnerScore += 1;
+                        playSfx(chikataSfx.lose);
+                    } else {
+                        playSfx(chikataSfx.draw);
                     }
                 }
 
@@ -869,6 +971,29 @@ export function useChikataWebRtc() {
             round: upcomingRound,
         });
     }, [sendSignal]);
+
+    const notifyTyping = useCallback(() => {
+        const activeRoomId = roomIdRef.current;
+        if (!activeRoomId) {
+            return;
+        }
+
+        const now = Date.now();
+        if (now - lastTypingSentAtRef.current < 1500) {
+            return;
+        }
+
+        lastTypingSentAtRef.current = now;
+        void sendSignal(activeRoomId, 'typing').catch(() => {});
+    }, [sendSignal]);
+
+    const toggleSound = useCallback(() => {
+        setIsSoundMuted((prev) => {
+            const next = !prev;
+            soundMutedRef.current = next;
+            return next;
+        });
+    }, []);
 
     const reportPartner = useCallback(
         async (reason: ReportReason) => {
@@ -940,13 +1065,17 @@ export function useChikataWebRtc() {
         messages,
         isMuted,
         isCameraOff,
+        isSoundMuted,
+        partnerTyping,
         rps,
         startChat,
         nextMatch,
         stopChat,
         toggleMute,
         toggleCamera,
+        toggleSound,
         sendChatMessage,
+        notifyTyping,
         toggleRps,
         pickRps,
         nextRpsRound,

@@ -111,14 +111,14 @@ export default function RpsGame({
         : null;
 
     return (
-        <div className="chikata-paper chikata-panel relative mx-auto w-full max-w-md rounded-2xl bg-[#FFFDF5] px-4 py-3 text-[#1A1D1A]">
+        <div className="chikata-paper chikata-panel relative mx-auto w-full max-w-md rounded-2xl bg-[#FFFDF5] px-3 py-2.5 text-[#1A1D1A] sm:px-4 sm:py-3">
             {/* Header + Scoreboard */}
-            <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[11px] font-black tracking-wide uppercase">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-[11px]">
                         Bato-Bato-Pik
                     </span>
-                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2 py-0.5 text-[11px] font-extrabold">
+                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2 py-0.5 text-[10px] font-extrabold sm:text-[11px]">
                         You {rps.myScore} – {rps.partnerScore}{' '}
                         {partnerNickname ?? 'Stranger'}
                     </span>

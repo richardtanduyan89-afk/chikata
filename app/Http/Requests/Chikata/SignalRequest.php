@@ -22,7 +22,7 @@ class SignalRequest extends FormRequest
             'peer_id' => ['required', 'uuid'],
             'peer_token' => ['required', 'string', 'size:40'],
             'room_id' => ['required', 'uuid'],
-            'type' => ['required', 'string', 'in:ready,offer,answer,ice-candidate,game'],
+            'type' => ['required', 'string', 'in:ready,offer,answer,ice-candidate,game,typing'],
             'payload' => ['nullable', 'array'],
         ];
 

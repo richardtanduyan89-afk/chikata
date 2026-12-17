@@ -1,12 +1,27 @@
-import { Send, X } from 'lucide-react';
+import { Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CallStatus, ChatMessage } from '@/hooks/use-chikata-webrtc';
+
+const PINOY_ICEBREAKERS = [
+    'Kape or Milk Tea?',
+    'Unsay last song sa imong playlist?',
+    'Night owl or morning person?',
+    'Beach or Bukid?',
+    'Unsay favorite Pinoy street food nimo?',
+    'Dogs or Cats?',
+    'If libre flight ugma, asa ka mo-adto?',
+    'Anime, K-Drama, or Movies?',
+    'Unsay go-to comfort food nimo?',
+    'Jollibee Chickenjoy or Spicy?',
+];
 
 interface ChatBoxProps {
     messages: ChatMessage[];
     status: CallStatus;
     partnerNickname: string | null;
+    partnerTyping: boolean;
     onSend: (text: string) => Promise<void>;
+    onTyping: () => void;
     onCloseMobile?: () => void;
 }
 
@@ -14,18 +29,21 @@ export default function ChatBox({
     messages,
     status,
     partnerNickname,
+    partnerTyping,
     onSend,
+    onTyping,
     onCloseMobile,
 }: ChatBoxProps) {
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
+    const lastTopicIdxRef = useRef<number>(-1);
     const bottomRef = useRef<HTMLDivElement | null>(null);
 
     const canSend = status === 'connected' || status === 'connecting';
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [messages]);
+    }, [messages, partnerTyping]);
 
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
@@ -46,26 +64,62 @@ export default function ChatBox({
         }
     };
 
+    const sendIcebreaker = async () => {
+        if (!canSend || sending) {
+            return;
+        }
+
+        let nextIdx = Math.floor(Math.random() * PINOY_ICEBREAKERS.length);
+        if (nextIdx === lastTopicIdxRef.current) {
+            nextIdx = (nextIdx + 1) % PINOY_ICEBREAKERS.length;
+        }
+        lastTopicIdxRef.current = nextIdx;
+
+        setSending(true);
+        try {
+            await onSend(`Topic: ${PINOY_ICEBREAKERS[nextIdx]}`);
+        } catch (err) {
+            console.error('Failed to send icebreaker:', err);
+        } finally {
+            setSending(false);
+        }
+    };
+
     return (
-        <aside className="chikata-paper relative flex h-full w-full flex-col rounded-3xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A]">
-            <div className="flex items-center justify-between rounded-t-3xl border-b-2 border-[#1A1D1A] bg-[#FDF6E3] px-4 py-3">
-                <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-[#1A1D1A] bg-[#9BE7B8]" />
-                    <span className="text-xs font-black tracking-wide uppercase">
+        <aside className="chikata-paper relative flex h-full w-full flex-col rounded-t-3xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A] lg:rounded-3xl">
+            <div className="flex items-center justify-between gap-2 rounded-t-3xl border-b-2 border-[#1A1D1A] bg-[#FDF6E3] px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-[#1A1D1A] bg-[#9BE7B8]" />
+                    <span className="truncate text-xs font-black tracking-wide uppercase">
                         {partnerNickname ?? 'Chat'}
                     </span>
                 </div>
 
-                {onCloseMobile && (
-                    <button
-                        type="button"
-                        onClick={onCloseMobile}
-                        aria-label="Close chat"
-                        className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] p-1 text-[#1A1D1A] lg:hidden"
-                    >
-                        <X className="h-3.5 w-3.5" />
-                    </button>
-                )}
+                <div className="flex shrink-0 items-center gap-1.5">
+                    {canSend && (
+                        <button
+                            type="button"
+                            disabled={sending}
+                            onClick={() => void sendIcebreaker()}
+                            title="Send random Pinoy icebreaker topic"
+                            className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-1 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase disabled:opacity-50"
+                        >
+                            <Sparkles className="h-3 w-3" strokeWidth={2.5} />
+                            <span>Topic?</span>
+                        </button>
+                    )}
+
+                    {onCloseMobile && (
+                        <button
+                            type="button"
+                            onClick={onCloseMobile}
+                            aria-label="Close chat"
+                            className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] p-1 text-[#1A1D1A] lg:hidden"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="flex grow flex-col gap-2.5 overflow-y-auto px-3.5 py-4">
@@ -101,21 +155,33 @@ export default function ChatBox({
                         </div>
                     );
                 })}
+
+                {partnerTyping && (
+                    <div className="self-start rounded-xl border-[1.5px] border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1 text-[11px] font-bold text-[#1A1D1A]/70">
+                        {partnerNickname ?? 'Stranger'} is typing...
+                    </div>
+                )}
+
                 <div ref={bottomRef} />
             </div>
 
             <form
                 onSubmit={handleSubmit}
-                className="flex items-center gap-2 rounded-b-3xl border-t-2 border-[#1A1D1A] bg-[#FDF6E3] p-3"
+                className="flex items-center gap-2 rounded-b-none border-t-2 border-[#1A1D1A] bg-[#FDF6E3] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:rounded-b-3xl lg:pb-3"
             >
                 <input
                     type="text"
                     maxLength={500}
                     value={draft}
                     disabled={!canSend}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => {
+                        setDraft(e.target.value);
+                        if (e.target.value.trim() !== '') {
+                            onTyping();
+                        }
+                    }}
                     placeholder={canSend ? 'Message...' : 'Not connected'}
-                    className="grow rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-2 text-sm font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:outline-none disabled:opacity-50"
+                    className="grow rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-2 text-base font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:outline-none disabled:opacity-50 sm:text-sm"
                 />
                 <button
                     type="submit"
