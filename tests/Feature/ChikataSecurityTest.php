@@ -1,0 +1,178 @@
+<?php
+
+use App\Events\ChatMessageSent;
+use App\Events\MatchFound;
+use App\Events\PeerDisconnected;
+use App\Events\WebRtcSignal;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
+
+beforeEach(function () {
+    Cache::flush();
+});
+
+test('web responses include strict security headers', function () {
+    $response = $this->get(route('home'));
+
+    $response->assertOk()
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+
+    expect((string) $response->headers->get('Content-Security-Policy'))
+        ->toContain("default-src 'self'")
+        ->toContain("frame-ancestors 'none'")
+        ->toContain("object-src 'none'");
+});
+
+test('html and script tags are stripped from nicknames, interests, and chat messages', function () {
+    Event::fake([MatchFound::class, ChatMessageSent::class]);
+
+    $peerA = $this->postJson(route('chikata.session'))->json();
+    $peerB = $this->postJson(route('chikata.session'))->json();
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'nickname' => '<script>alert(1)</script>Juan',
+        'interests' => ['<b>OPM</b>'],
+    ])->assertOk();
+
+    $joinB = $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerB['peer_id'],
+        'peer_token' => $peerB['peer_token'],
+        'nickname' => 'Maria',
+    ])->assertOk();
+
+    expect($joinB->json('partner.nickname'))->toBe('alert(1)Juan');
+    expect($joinB->json('partner.interests'))->toBe(['opm']);
+
+    $roomId = $joinB->json('room_id');
+
+    // Script-only tags that strip down to empty should fail validation
+    $this->postJson(route('chikata.message'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'room_id' => $roomId,
+        'message' => '<img src=x onerror=alert(1)>',
+    ])->assertUnprocessable();
+
+    // Mixed text strips HTML tags cleanly
+    $this->postJson(route('chikata.message'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'room_id' => $roomId,
+        'message' => '<b>Hello</b> world',
+    ])->assertOk();
+
+    Event::assertDispatched(ChatMessageSent::class, fn (ChatMessageSent $e): bool => $e->message === 'Hello world');
+});
+
+test('malformed webrtc signaling payloads are rejected and extra fields are stripped', function () {
+    Event::fake([MatchFound::class, WebRtcSignal::class]);
+
+    $peerA = $this->postJson(route('chikata.session'))->json();
+    $peerB = $this->postJson(route('chikata.session'))->json();
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+    ])->assertOk();
+
+    $roomId = $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerB['peer_id'],
+        'peer_token' => $peerB['peer_token'],
+    ])->assertOk()->json('room_id');
+
+    // Invalid SDP (does not start with v=0)
+    $this->postJson(route('chikata.signal'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'room_id' => $roomId,
+        'type' => 'offer',
+        'payload' => ['type' => 'offer', 'sdp' => 'not-a-valid-sdp-payload'],
+    ])->assertUnprocessable();
+
+    // Valid SDP with injected extra key -> extra key is stripped before broadcast
+    $this->postJson(route('chikata.signal'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'room_id' => $roomId,
+        'type' => 'offer',
+        'payload' => [
+            'type' => 'offer',
+            'sdp' => "v=0\r\no=- 12345 2 IN IP4 127.0.0.1",
+            'malicious' => 'should-be-stripped',
+        ],
+    ])->assertOk();
+
+    Event::assertDispatched(WebRtcSignal::class, function (WebRtcSignal $event): bool {
+        return $event->type === 'offer'
+            && is_array($event->payload)
+            && ! array_key_exists('malicious', $event->payload);
+    });
+});
+
+test('queue join endpoint enforces rate limiting', function () {
+    $peer = $this->postJson(route('chikata.session'))->json();
+
+    for ($i = 0; $i < 10; $i++) {
+        $this->postJson(route('chikata.queue.join'), [
+            'peer_id' => $peer['peer_id'],
+            'peer_token' => $peer['peer_token'],
+        ])->assertOk();
+    }
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peer['peer_id'],
+        'peer_token' => $peer['peer_token'],
+    ])->assertTooManyRequests();
+});
+
+test('reporting a user terminates the room and bans the offending ip after three unique reports', function () {
+    Event::fake([MatchFound::class, PeerDisconnected::class]);
+
+    $offenderIp = '203.0.113.55';
+    $offender = $this->withServerVariables(['REMOTE_ADDR' => $offenderIp])
+        ->postJson(route('chikata.session'))
+        ->assertCreated()
+        ->json();
+
+    foreach (['198.51.100.1', '198.51.100.2', '198.51.100.3'] as $index => $reporterIp) {
+        $reporter = $this->withServerVariables(['REMOTE_ADDR' => $reporterIp])
+            ->postJson(route('chikata.session'))
+            ->assertCreated()
+            ->json();
+
+        $this->withServerVariables(['REMOTE_ADDR' => $offenderIp])
+            ->postJson(route('chikata.queue.join'), [
+                'peer_id' => $offender['peer_id'],
+                'peer_token' => $offender['peer_token'],
+            ])->assertOk();
+
+        $roomId = $this->withServerVariables(['REMOTE_ADDR' => $reporterIp])
+            ->postJson(route('chikata.queue.join'), [
+                'peer_id' => $reporter['peer_id'],
+                'peer_token' => $reporter['peer_token'],
+            ])->assertOk()->json('room_id');
+
+        $reportResponse = $this->withServerVariables(['REMOTE_ADDR' => $reporterIp])
+            ->postJson(route('chikata.report'), [
+                'peer_id' => $reporter['peer_id'],
+                'peer_token' => $reporter['peer_token'],
+                'room_id' => $roomId,
+                'reason' => 'inappropriate',
+            ])->assertOk();
+
+        expect($reportResponse->json('reported'))->toBeTrue();
+        expect($reportResponse->json('banned'))->toBe($index === 2);
+    }
+
+    Event::assertDispatched(PeerDisconnected::class, fn (PeerDisconnected $e): bool => $e->reason === 'reported');
+
+    // Offender IP is now temporarily banned from creating new sessions
+    $this->withServerVariables(['REMOTE_ADDR' => $offenderIp])
+        ->postJson(route('chikata.session'))
+        ->assertForbidden();
+});

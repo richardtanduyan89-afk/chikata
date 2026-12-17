@@ -1,0 +1,46 @@
+<?php
+
+use App\Http\Controllers\ChikataBroadcastAuthController;
+use App\Http\Controllers\ChikataController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [ChikataController::class, 'index'])->name('home');
+
+Route::prefix('chikata')
+    ->name('chikata.')
+    ->middleware(['chikata.not-banned'])
+    ->group(function (): void {
+        Route::post('/session', [ChikataController::class, 'register'])
+            ->middleware('throttle:chikata-session')
+            ->name('session');
+
+        Route::post('/queue/join', [ChikataController::class, 'join'])
+            ->middleware('throttle:chikata-queue')
+            ->name('queue.join');
+
+        Route::post('/queue/leave', [ChikataController::class, 'leave'])
+            ->middleware('throttle:chikata-queue')
+            ->name('queue.leave');
+
+        Route::post('/signal', [ChikataController::class, 'signal'])
+            ->middleware('throttle:chikata-signal')
+            ->name('signal');
+
+        Route::post('/message', [ChikataController::class, 'message'])
+            ->middleware('throttle:chikata-chat')
+            ->name('message');
+
+        Route::post('/report', [ChikataController::class, 'report'])
+            ->middleware('throttle:chikata-report')
+            ->name('report');
+
+        Route::post('/broadcasting/auth', ChikataBroadcastAuthController::class)
+            ->middleware('throttle:chikata-auth')
+            ->name('broadcasting.auth');
+    });
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+});
+
+require __DIR__.'/settings.php';

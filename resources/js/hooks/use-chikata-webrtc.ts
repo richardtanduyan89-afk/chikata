@@ -1,0 +1,955 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    join as joinRoute,
+    leave as leaveRoute,
+    message as messageRoute,
+    register as registerRoute,
+    report as reportRoute,
+    signal as signalRoute,
+} from '@/actions/App/Http/Controllers/ChikataController';
+import {
+    type ChikataEcho,
+    chikataPost,
+    createChikataEcho,
+} from '@/lib/chikata-echo';
+
+export type CallStatus =
+    | 'idle'
+    | 'requesting_media'
+    | 'searching'
+    | 'connecting'
+    | 'connected'
+    | 'disconnected';
+
+export type PeerGender = 'boy' | 'girl' | 'other';
+export type MeetPreference = 'any' | 'boy' | 'girl';
+
+export interface StartChatProfile {
+    nickname: string;
+    interests: string[];
+    gender: PeerGender;
+    prefer: MeetPreference;
+}
+
+export type ReportReason = 'inappropriate' | 'harassment' | 'spam' | 'other';
+
+export type RpsChoice = 'rock' | 'paper' | 'scissors';
+
+export interface RpsState {
+    isOpen: boolean;
+    hasChallenge: boolean;
+    round: number;
+    myChoice: RpsChoice | null;
+    partnerChoice: RpsChoice | null;
+    myScore: number;
+    partnerScore: number;
+}
+
+export interface PartnerInfo {
+    nickname: string;
+    interests: string[];
+}
+
+export interface ChatMessage {
+    id: string;
+    sender: 'self' | 'partner' | 'system';
+    nickname: string;
+    text: string;
+    sentAt: string;
+}
+
+interface SessionResponse {
+    peer_id: string;
+    peer_token: string;
+}
+
+interface JoinResponse {
+    status: 'waiting' | 'matched';
+    room_id?: string;
+    initiator?: boolean;
+    partner?: PartnerInfo;
+    shared_interests?: string[];
+}
+
+interface MatchFoundEvent {
+    room_id: string;
+    initiator: boolean;
+    partner: PartnerInfo;
+    shared_interests: string[];
+}
+
+interface SignalEvent {
+    room_id: string;
+    sender_id: string;
+    type: 'ready' | 'offer' | 'answer' | 'ice-candidate' | 'game';
+    payload: Record<string, unknown> | null;
+}
+
+interface ChatBroadcastEvent {
+    id: string;
+    room_id: string;
+    sender_id: string;
+    nickname: string;
+    message: string;
+    sent_at: string;
+}
+
+interface PeerDisconnectedEvent {
+    room_id: string;
+    peer_id: string;
+    reason: string;
+}
+
+function buildRtcConfig(): RTCConfiguration {
+    const iceServers: RTCIceServer[] = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+    ];
+
+    const turnUrl = import.meta.env.VITE_TURN_URL;
+    const turnUsername = import.meta.env.VITE_TURN_USERNAME;
+    const turnCredential = import.meta.env.VITE_TURN_CREDENTIAL;
+
+    if (typeof turnUrl === 'string' && turnUrl.trim() !== '') {
+        iceServers.push({
+            urls: turnUrl
+                .split(',')
+                .map((url: string) => url.trim())
+                .filter(Boolean),
+            username: turnUsername || undefined,
+            credential: turnCredential || undefined,
+        });
+    }
+
+    const relayOnly =
+        import.meta.env.VITE_WEBRTC_RELAY_ONLY === 'true' &&
+        typeof turnUrl === 'string' &&
+        turnUrl.trim() !== '';
+
+    return {
+        iceServers,
+        iceTransportPolicy: relayOnly ? 'relay' : 'all',
+    };
+}
+
+const RTC_CONFIG: RTCConfiguration = buildRtcConfig();
+
+const INITIAL_RPS_STATE: RpsState = {
+    isOpen: false,
+    hasChallenge: false,
+    round: 1,
+    myChoice: null,
+    partnerChoice: null,
+    myScore: 0,
+    partnerScore: 0,
+};
+
+function resolveRpsOutcome(
+    mine: RpsChoice,
+    theirs: RpsChoice,
+): 'win' | 'lose' | 'draw' {
+    if (mine === theirs) {
+        return 'draw';
+    }
+
+    if (
+        (mine === 'rock' && theirs === 'scissors') ||
+        (mine === 'paper' && theirs === 'rock') ||
+        (mine === 'scissors' && theirs === 'paper')
+    ) {
+        return 'win';
+    }
+
+    return 'lose';
+}
+
+function createSystemMessage(text: string): ChatMessage {
+    return {
+        id: `sys-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        sender: 'system',
+        nickname: 'Chikata',
+        text,
+        sentAt: new Date().toISOString(),
+    };
+}
+
+export function useChikataWebRtc() {
+    const [status, setStatus] = useState<CallStatus>('idle');
+    const [mediaError, setMediaError] = useState<string | null>(null);
+    const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+    const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+    const [partner, setPartner] = useState<PartnerInfo | null>(null);
+    const [sharedInterests, setSharedInterests] = useState<string[]>([]);
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [isMuted, setIsMuted] = useState(false);
+    const [isCameraOff, setIsCameraOff] = useState(false);
+    const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
+
+    const peerIdRef = useRef<string | null>(null);
+    const peerTokenRef = useRef<string | null>(null);
+    const roomIdRef = useRef<string | null>(null);
+    const profileRef = useRef<StartChatProfile>({
+        nickname: '',
+        interests: [],
+        gender: 'other',
+        prefer: 'any',
+    });
+
+    const echoRef = useRef<ChikataEcho | null>(null);
+    const localStreamRef = useRef<MediaStream | null>(null);
+    const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
+    const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+    const offerSentRef = useRef(false);
+    const isInitiatorRef = useRef(false);
+
+    const sendSignal = useCallback(
+        async (
+            roomId: string,
+            type: 'ready' | 'offer' | 'answer' | 'ice-candidate' | 'game',
+            payload: Record<string, unknown> | null = null,
+        ) => {
+            if (!peerIdRef.current || !peerTokenRef.current) {
+                return;
+            }
+
+            await chikataPost(signalRoute.url(), {
+                peer_id: peerIdRef.current,
+                peer_token: peerTokenRef.current,
+                room_id: roomId,
+                type,
+                payload,
+            });
+        },
+        [],
+    );
+
+    const teardownPeerConnection = useCallback(() => {
+        if (peerConnectionRef.current) {
+            peerConnectionRef.current.onicecandidate = null;
+            peerConnectionRef.current.ontrack = null;
+            peerConnectionRef.current.onconnectionstatechange = null;
+            peerConnectionRef.current.close();
+            peerConnectionRef.current = null;
+        }
+
+        pendingCandidatesRef.current = [];
+        offerSentRef.current = false;
+        isInitiatorRef.current = false;
+        setRemoteStream(null);
+        setRps(INITIAL_RPS_STATE);
+    }, []);
+
+    const leaveRoomChannel = useCallback(() => {
+        if (echoRef.current && roomIdRef.current) {
+            echoRef.current.leave(`chikata.room.${roomIdRef.current}`);
+        }
+        roomIdRef.current = null;
+    }, []);
+
+    const flushPendingIceCandidates = useCallback(async (pc: RTCPeerConnection) => {
+        const queued = [...pendingCandidatesRef.current];
+        pendingCandidatesRef.current = [];
+
+        for (const candidate of queued) {
+            try {
+                await pc.addIceCandidate(new RTCIceCandidate(candidate));
+            } catch {
+                // Ignore stale ICE candidates from previous negotiation
+            }
+        }
+    }, []);
+
+    const enterRoom = useCallback(
+        (
+            roomId: string,
+            initiator: boolean,
+            matchedPartner: PartnerInfo,
+            commonInterests: string[],
+        ) => {
+            teardownPeerConnection();
+            leaveRoomChannel();
+
+            roomIdRef.current = roomId;
+            isInitiatorRef.current = initiator;
+            offerSentRef.current = false;
+
+            setPartner(matchedPartner);
+            setSharedInterests(commonInterests);
+            setStatus('connecting');
+
+            const introMessages: ChatMessage[] = [
+                createSystemMessage(
+                    `Connected with ${matchedPartner.nickname}.`,
+                ),
+            ];
+
+            if (commonInterests.length > 0) {
+                introMessages.push(
+                    createSystemMessage(
+                        `Shared: ${commonInterests.join(', ')}`,
+                    ),
+                );
+            }
+
+            setMessages(introMessages);
+
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            peerConnectionRef.current = pc;
+
+            const stream = localStreamRef.current;
+            if (stream) {
+                stream.getTracks().forEach((track) => {
+                    pc.addTrack(track, stream);
+                });
+            }
+
+            const incomingStream = new MediaStream();
+            pc.ontrack = (event) => {
+                event.streams[0]?.getTracks().forEach((track) => {
+                    if (
+                        !incomingStream
+                            .getTracks()
+                            .some((existing) => existing.id === track.id)
+                    ) {
+                        incomingStream.addTrack(track);
+                    }
+                });
+                setRemoteStream(new MediaStream(incomingStream.getTracks()));
+            };
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate && roomIdRef.current === roomId) {
+                    void sendSignal(
+                        roomId,
+                        'ice-candidate',
+                        event.candidate.toJSON() as Record<string, unknown>,
+                    );
+                }
+            };
+
+            pc.onconnectionstatechange = () => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+
+                if (pc.connectionState === 'connected') {
+                    setStatus('connected');
+                } else if (
+                    pc.connectionState === 'failed' ||
+                    pc.connectionState === 'closed'
+                ) {
+                    setStatus('disconnected');
+                }
+            };
+
+            const echo = echoRef.current;
+            if (!echo) {
+                return;
+            }
+
+            const roomChannel = echo.private(`chikata.room.${roomId}`);
+
+            roomChannel.listen('.webrtc.signal', async (event: SignalEvent) => {
+                if (
+                    event.sender_id === peerIdRef.current ||
+                    roomIdRef.current !== roomId
+                ) {
+                    return;
+                }
+
+                const activePc = peerConnectionRef.current;
+                if (!activePc) {
+                    return;
+                }
+
+                try {
+                    if (event.type === 'ready') {
+                        if (isInitiatorRef.current && !offerSentRef.current) {
+                            offerSentRef.current = true;
+                            const offer = await activePc.createOffer();
+                            await activePc.setLocalDescription(offer);
+                            await sendSignal(roomId, 'offer', {
+                                type: offer.type,
+                                sdp: offer.sdp,
+                            });
+                        } else if (!isInitiatorRef.current && !activePc.remoteDescription) {
+                            await sendSignal(roomId, 'ready');
+                        }
+                    } else if (event.type === 'offer' && event.payload) {
+                        const description =
+                            event.payload as unknown as RTCSessionDescriptionInit;
+                        await activePc.setRemoteDescription(
+                            new RTCSessionDescription(description),
+                        );
+                        await flushPendingIceCandidates(activePc);
+
+                        const answer = await activePc.createAnswer();
+                        await activePc.setLocalDescription(answer);
+                        await sendSignal(roomId, 'answer', {
+                            type: answer.type,
+                            sdp: answer.sdp,
+                        });
+                    } else if (event.type === 'answer' && event.payload) {
+                        const description =
+                            event.payload as unknown as RTCSessionDescriptionInit;
+                        await activePc.setRemoteDescription(
+                            new RTCSessionDescription(description),
+                        );
+                        await flushPendingIceCandidates(activePc);
+                    } else if (event.type === 'ice-candidate' && event.payload) {
+                        const candidate =
+                            event.payload as unknown as RTCIceCandidateInit;
+                        if (activePc.remoteDescription) {
+                            await activePc.addIceCandidate(
+                                new RTCIceCandidate(candidate),
+                            );
+                        } else {
+                            pendingCandidatesRef.current.push(candidate);
+                        }
+                    } else if (event.type === 'game' && event.payload) {
+                        const action = event.payload.action;
+                        const incomingRound =
+                            typeof event.payload.round === 'number'
+                                ? event.payload.round
+                                : 1;
+
+                        if (action === 'pick') {
+                            const choice = event.payload.choice;
+                            if (
+                                choice === 'rock' ||
+                                choice === 'paper' ||
+                                choice === 'scissors'
+                            ) {
+                                setRps((prev) => {
+                                    const nextRound = Math.max(
+                                        prev.round,
+                                        incomingRound,
+                                    );
+                                    const resetRound = nextRound > prev.round;
+                                    const myChoice = resetRound
+                                        ? null
+                                        : prev.myChoice;
+
+                                    let myScore = prev.myScore;
+                                    let partnerScore = prev.partnerScore;
+
+                                    if (myChoice && !prev.partnerChoice) {
+                                        const outcome = resolveRpsOutcome(
+                                            myChoice,
+                                            choice,
+                                        );
+                                        if (outcome === 'win') {
+                                            myScore += 1;
+                                        } else if (outcome === 'lose') {
+                                            partnerScore += 1;
+                                        }
+                                    }
+
+                                    return {
+                                        ...prev,
+                                        hasChallenge: !prev.isOpen,
+                                        round: nextRound,
+                                        myChoice,
+                                        partnerChoice: choice,
+                                        myScore,
+                                        partnerScore,
+                                    };
+                                });
+                            }
+                        } else if (action === 'next_round') {
+                            setRps((prev) => ({
+                                ...prev,
+                                round: Math.max(prev.round + 1, incomingRound),
+                                myChoice: null,
+                                partnerChoice: null,
+                                hasChallenge: !prev.isOpen,
+                            }));
+                        }
+                    }
+                } catch (err) {
+                    console.error('WebRTC signaling error:', err);
+                }
+            });
+
+            roomChannel.listen('.chat.message', (event: ChatBroadcastEvent) => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+
+                setMessages((prev) => {
+                    if (prev.some((item) => item.id === event.id)) {
+                        return prev;
+                    }
+
+                    return [
+                        ...prev,
+                        {
+                            id: event.id,
+                            sender:
+                                event.sender_id === peerIdRef.current
+                                    ? 'self'
+                                    : 'partner',
+                            nickname: event.nickname,
+                            text: event.message,
+                            sentAt: event.sent_at,
+                        },
+                    ];
+                });
+            });
+
+            roomChannel.listen(
+                '.peer.disconnected',
+                (event: PeerDisconnectedEvent) => {
+                    if (
+                        event.peer_id === peerIdRef.current ||
+                        roomIdRef.current !== roomId
+                    ) {
+                        return;
+                    }
+
+                    teardownPeerConnection();
+                    leaveRoomChannel();
+                    setStatus('disconnected');
+                    setMessages((prev) => [
+                        ...prev,
+                        createSystemMessage('Stranger disconnected.'),
+                    ]);
+                },
+            );
+
+            roomChannel.subscribed(() => {
+                if (roomIdRef.current === roomId) {
+                    void sendSignal(roomId, 'ready');
+                }
+            });
+        },
+        [flushPendingIceCandidates, leaveRoomChannel, sendSignal, teardownPeerConnection],
+    );
+
+    const ensurePeerSession = useCallback(async () => {
+        if (peerIdRef.current && peerTokenRef.current && echoRef.current) {
+            return;
+        }
+
+        const session = await chikataPost<SessionResponse>(
+            registerRoute.url(),
+            {},
+        );
+
+        peerIdRef.current = session.peer_id;
+        peerTokenRef.current = session.peer_token;
+
+        const echo = createChikataEcho(session.peer_id, session.peer_token);
+        echoRef.current = echo;
+
+        await new Promise<void>((resolve, reject) => {
+            const timeout = window.setTimeout(() => {
+                reject(
+                    new Error(
+                        'Could not connect to Laravel Reverb. Make sure `php artisan reverb:start` is running.',
+                    ),
+                );
+            }, 8000);
+
+            const peerChannel = echo.private(`chikata.peer.${session.peer_id}`);
+
+            peerChannel.listen('.match.found', (event: MatchFoundEvent) => {
+                enterRoom(
+                    event.room_id,
+                    event.initiator,
+                    event.partner,
+                    event.shared_interests ?? [],
+                );
+            });
+
+            peerChannel.subscribed(() => {
+                window.clearTimeout(timeout);
+                resolve();
+            });
+
+            peerChannel.error((error: unknown) => {
+                window.clearTimeout(timeout);
+                console.error('Reverb channel auth error:', error);
+                reject(
+                    new Error(
+                        'WebSocket channel authorization failed. Please refresh and try again.',
+                    ),
+                );
+            });
+        });
+    }, [enterRoom]);
+
+    const joinQueue = useCallback(async () => {
+        if (!peerIdRef.current || !peerTokenRef.current) {
+            return;
+        }
+
+        setPartner(null);
+        setSharedInterests([]);
+        setMessages([]);
+        setStatus('searching');
+
+        const result = await chikataPost<JoinResponse>(joinRoute.url(), {
+            peer_id: peerIdRef.current,
+            peer_token: peerTokenRef.current,
+            nickname: profileRef.current.nickname || null,
+            gender: profileRef.current.gender,
+            prefer: profileRef.current.prefer,
+            interests: profileRef.current.interests,
+        });
+
+        if (result.status === 'matched' && result.room_id && result.partner) {
+            enterRoom(
+                result.room_id,
+                Boolean(result.initiator),
+                result.partner,
+                result.shared_interests ?? [],
+            );
+        }
+    }, [enterRoom]);
+
+    const startChat = useCallback(
+        async (profile: StartChatProfile) => {
+            setMediaError(null);
+            profileRef.current = {
+                nickname: profile.nickname.trim(),
+                interests: profile.interests,
+                gender: profile.gender,
+                prefer: profile.prefer,
+            };
+
+            if (!navigator.mediaDevices?.getUserMedia) {
+                setMediaError(
+                    'Camera access requires a secure context (localhost or HTTPS in Laravel Herd).',
+                );
+                return;
+            }
+
+            try {
+                setStatus('requesting_media');
+
+                let stream = localStreamRef.current;
+                if (!stream) {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            facingMode: 'user',
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 },
+                        },
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                        },
+                    });
+                    localStreamRef.current = stream;
+                    setLocalStream(stream);
+                    setIsMuted(false);
+                    setIsCameraOff(false);
+                }
+
+                await ensurePeerSession();
+                await joinQueue();
+            } catch (err) {
+                if (localStreamRef.current && status === 'idle') {
+                    localStreamRef.current
+                        .getTracks()
+                        .forEach((track) => track.stop());
+                    localStreamRef.current = null;
+                    setLocalStream(null);
+                }
+
+                const message =
+                    err instanceof DOMException && err.name === 'NotAllowedError'
+                        ? 'Please allow camera and microphone permissions para makapag-video chat!'
+                        : err instanceof DOMException &&
+                            err.name === 'NotFoundError'
+                          ? 'Walang nahanap na camera o microphone sa device mo.'
+                          : err instanceof Error
+                            ? err.message
+                            : 'Failed to start video chat. Please try again.';
+
+                setMediaError(message);
+                setStatus('idle');
+            }
+        },
+        [ensurePeerSession, joinQueue, status],
+    );
+
+    const nextMatch = useCallback(async () => {
+        const previousRoomId = roomIdRef.current;
+        teardownPeerConnection();
+        leaveRoomChannel();
+
+        if (peerIdRef.current && peerTokenRef.current && previousRoomId) {
+            await chikataPost(leaveRoute.url(), {
+                peer_id: peerIdRef.current,
+                peer_token: peerTokenRef.current,
+                room_id: previousRoomId,
+                reason: 'skipped',
+            }).catch(() => {});
+        }
+
+        try {
+            await ensurePeerSession();
+            await joinQueue();
+        } catch (err) {
+            setMediaError(
+                err instanceof Error
+                    ? err.message
+                    : 'Could not search for next match.',
+            );
+            setStatus('disconnected');
+        }
+    }, [ensurePeerSession, joinQueue, leaveRoomChannel, teardownPeerConnection]);
+
+    const stopChat = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        const activePeerId = peerIdRef.current;
+        const activePeerToken = peerTokenRef.current;
+
+        teardownPeerConnection();
+        leaveRoomChannel();
+
+        if (activePeerId && activePeerToken) {
+            await chikataPost(leaveRoute.url(), {
+                peer_id: activePeerId,
+                peer_token: activePeerToken,
+                room_id: activeRoomId,
+                reason: 'left',
+            }).catch(() => {});
+        }
+
+        if (echoRef.current) {
+            if (activePeerId) {
+                echoRef.current.leave(`chikata.peer.${activePeerId}`);
+            }
+            echoRef.current.disconnect();
+            echoRef.current = null;
+        }
+
+        if (localStreamRef.current) {
+            localStreamRef.current.getTracks().forEach((track) => track.stop());
+            localStreamRef.current = null;
+            setLocalStream(null);
+        }
+
+        peerIdRef.current = null;
+        peerTokenRef.current = null;
+        setPartner(null);
+        setSharedInterests([]);
+        setMessages([]);
+        setIsMuted(false);
+        setIsCameraOff(false);
+        setStatus('idle');
+    }, [leaveRoomChannel, teardownPeerConnection]);
+
+    const toggleMute = useCallback(() => {
+        const stream = localStreamRef.current;
+        if (!stream) {
+            return;
+        }
+
+        const nextMuted = !isMuted;
+        stream.getAudioTracks().forEach((track) => {
+            track.enabled = !nextMuted;
+        });
+        setIsMuted(nextMuted);
+    }, [isMuted]);
+
+    const toggleCamera = useCallback(() => {
+        const stream = localStreamRef.current;
+        if (!stream) {
+            return;
+        }
+
+        const nextOff = !isCameraOff;
+        stream.getVideoTracks().forEach((track) => {
+            track.enabled = !nextOff;
+        });
+        setIsCameraOff(nextOff);
+    }, [isCameraOff]);
+
+    const sendChatMessage = useCallback(async (text: string) => {
+        const trimmed = text.trim();
+        if (
+            !trimmed ||
+            !peerIdRef.current ||
+            !peerTokenRef.current ||
+            !roomIdRef.current
+        ) {
+            return;
+        }
+
+        await chikataPost(messageRoute.url(), {
+            peer_id: peerIdRef.current,
+            peer_token: peerTokenRef.current,
+            room_id: roomIdRef.current,
+            message: trimmed,
+        });
+    }, []);
+
+    const toggleRps = useCallback(() => {
+        setRps((prev) => ({
+            ...prev,
+            isOpen: !prev.isOpen,
+            hasChallenge: false,
+        }));
+    }, []);
+
+    const pickRps = useCallback(
+        async (choice: RpsChoice) => {
+            const activeRoomId = roomIdRef.current;
+            if (!activeRoomId) {
+                return;
+            }
+
+            let targetRound = 1;
+            setRps((prev) => {
+                if (prev.myChoice !== null) {
+                    targetRound = prev.round;
+                    return prev;
+                }
+
+                targetRound = prev.round;
+                let myScore = prev.myScore;
+                let partnerScore = prev.partnerScore;
+
+                if (prev.partnerChoice) {
+                    const outcome = resolveRpsOutcome(
+                        choice,
+                        prev.partnerChoice,
+                    );
+                    if (outcome === 'win') {
+                        myScore += 1;
+                    } else if (outcome === 'lose') {
+                        partnerScore += 1;
+                    }
+                }
+
+                return {
+                    ...prev,
+                    isOpen: true,
+                    hasChallenge: false,
+                    myChoice: choice,
+                    myScore,
+                    partnerScore,
+                };
+            });
+
+            await sendSignal(activeRoomId, 'game', {
+                action: 'pick',
+                round: targetRound,
+                choice,
+            });
+        },
+        [sendSignal],
+    );
+
+    const nextRpsRound = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        if (!activeRoomId) {
+            return;
+        }
+
+        let upcomingRound = 2;
+        setRps((prev) => {
+            upcomingRound = prev.round + 1;
+            return {
+                ...prev,
+                round: upcomingRound,
+                myChoice: null,
+                partnerChoice: null,
+                hasChallenge: false,
+            };
+        });
+
+        await sendSignal(activeRoomId, 'game', {
+            action: 'next_round',
+            round: upcomingRound,
+        });
+    }, [sendSignal]);
+
+    const reportPartner = useCallback(
+        async (reason: ReportReason) => {
+            const activeRoomId = roomIdRef.current;
+            const activePeerId = peerIdRef.current;
+            const activePeerToken = peerTokenRef.current;
+
+            if (!activeRoomId || !activePeerId || !activePeerToken) {
+                return;
+            }
+
+            await chikataPost(reportRoute.url(), {
+                peer_id: activePeerId,
+                peer_token: activePeerToken,
+                room_id: activeRoomId,
+                reason,
+            }).catch(() => {});
+
+            teardownPeerConnection();
+            leaveRoomChannel();
+            setStatus('disconnected');
+            setMessages((prev) => [
+                ...prev,
+                createSystemMessage('User reported. Call ended.'),
+            ]);
+        },
+        [leaveRoomChannel, teardownPeerConnection],
+    );
+
+    // Cleanly notify partner & release media when user closes the browser tab
+    useEffect(() => {
+        const handlePageHide = () => {
+            if (peerIdRef.current && peerTokenRef.current) {
+                void chikataPost(
+                    leaveRoute.url(),
+                    {
+                        peer_id: peerIdRef.current,
+                        peer_token: peerTokenRef.current,
+                        room_id: roomIdRef.current,
+                        reason: 'closed',
+                    },
+                    { keepalive: true },
+                );
+            }
+
+            if (localStreamRef.current) {
+                localStreamRef.current
+                    .getTracks()
+                    .forEach((track) => track.stop());
+            }
+        };
+
+        window.addEventListener('pagehide', handlePageHide);
+        window.addEventListener('beforeunload', handlePageHide);
+
+        return () => {
+            window.removeEventListener('pagehide', handlePageHide);
+            window.removeEventListener('beforeunload', handlePageHide);
+        };
+    }, []);
+
+    return {
+        status,
+        mediaError,
+        localStream,
+        remoteStream,
+        partner,
+        sharedInterests,
+        messages,
+        isMuted,
+        isCameraOff,
+        rps,
+        startChat,
+        nextMatch,
+        stopChat,
+        toggleMute,
+        toggleCamera,
+        sendChatMessage,
+        toggleRps,
+        pickRps,
+        nextRpsRound,
+        reportPartner,
+    };
+}

@@ -1,0 +1,452 @@
+import {
+    Flag,
+    Hand,
+    Loader2,
+    MessageSquare,
+    Mic,
+    MicOff,
+    PhoneOff,
+    SkipForward,
+    Sparkles,
+    UserX,
+    Video,
+    VideoOff,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import ChatBox from '@/components/chikata/ChatBox';
+import RpsGame from '@/components/chikata/RpsGame';
+import type {
+    CallStatus,
+    ChatMessage,
+    PartnerInfo,
+    ReportReason,
+    RpsChoice,
+    RpsState,
+} from '@/hooks/use-chikata-webrtc';
+
+interface VideoRoomProps {
+    status: CallStatus;
+    localStream: MediaStream | null;
+    remoteStream: MediaStream | null;
+    partner: PartnerInfo | null;
+    sharedInterests: string[];
+    messages: ChatMessage[];
+    isMuted: boolean;
+    isCameraOff: boolean;
+    rps: RpsState;
+    onNext: () => void;
+    onStop: () => void;
+    onToggleMute: () => void;
+    onToggleCamera: () => void;
+    onSendMessage: (text: string) => Promise<void>;
+    onToggleRps: () => void;
+    onPickRps: (choice: RpsChoice) => void;
+    onNextRpsRound: () => void;
+    onReport: (reason: ReportReason) => Promise<void>;
+}
+
+const STATUS_BADGE: Record<
+    Exclude<CallStatus, 'idle' | 'requesting_media'>,
+    { text: string; bg: string; dot: string }
+> = {
+    searching: {
+        text: 'Searching...',
+        bg: 'bg-[#FBE37A]',
+        dot: 'bg-[#1A1D1A] animate-pulse',
+    },
+    connecting: {
+        text: 'Connecting...',
+        bg: 'bg-[#A8DCFF]',
+        dot: 'bg-[#1A1D1A] animate-pulse',
+    },
+    connected: {
+        text: 'Connected',
+        bg: 'bg-[#9BE7B8]',
+        dot: 'bg-[#0F7A4D]',
+    },
+    disconnected: {
+        text: 'Disconnected',
+        bg: 'bg-[#FFD6E8]',
+        dot: 'bg-[#E84C3D]',
+    },
+};
+
+export default function VideoRoom({
+    status,
+    localStream,
+    remoteStream,
+    partner,
+    sharedInterests,
+    messages,
+    isMuted,
+    isCameraOff,
+    rps,
+    onNext,
+    onStop,
+    onToggleMute,
+    onToggleCamera,
+    onSendMessage,
+    onToggleRps,
+    onPickRps,
+    onNextRpsRound,
+    onReport,
+}: VideoRoomProps) {
+    const localVideoRef = useRef<HTMLVideoElement | null>(null);
+    const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+    const [mobileChatOpen, setMobileChatOpen] = useState(false);
+    const [reportMenuOpen, setReportMenuOpen] = useState(false);
+
+    useEffect(() => {
+        if (localVideoRef.current) {
+            localVideoRef.current.srcObject = localStream;
+        }
+    }, [localStream]);
+
+    useEffect(() => {
+        if (remoteVideoRef.current) {
+            remoteVideoRef.current.srcObject = remoteStream;
+        }
+    }, [remoteStream]);
+
+    const currentStatus =
+        status === 'searching' ||
+        status === 'connecting' ||
+        status === 'connected' ||
+        status === 'disconnected'
+            ? STATUS_BADGE[status]
+            : STATUS_BADGE.searching;
+
+    return (
+        <div className="chikata-paper chikata-dots relative flex h-screen w-screen gap-4 overflow-hidden bg-[#0F7A4D] p-3 text-[#1A1D1A] sm:p-4">
+            {/* Main Column: Top Bar + 50/50 Split Cams + Bottom Dock */}
+            <div className="relative z-10 flex min-w-0 grow flex-col gap-3.5">
+                {/* Top Header Strip */}
+                <header className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-1.5 shadow-[3px_3px_0_#1A1D1A]">
+                            <Video className="h-4 w-4 text-[#0F7A4D]" />
+                            <span className="text-xs font-black tracking-tight uppercase">
+                                CHIKATA
+                            </span>
+                        </div>
+
+                        <div
+                            className={`inline-flex items-center gap-2 rounded-xl border-2 border-[#1A1D1A] px-3 py-1.5 text-xs font-extrabold shadow-[3px_3px_0_#1A1D1A] ${currentStatus.bg}`}
+                        >
+                            <span
+                                className={`h-2 w-2 rounded-full ${currentStatus.dot}`}
+                            />
+                            <span>{currentStatus.text}</span>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {sharedInterests.length > 0 &&
+                            status !== 'searching' && (
+                                <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-1.5 text-xs font-extrabold shadow-[3px_3px_0_#1A1D1A]">
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    <span>{sharedInterests.join(', ')}</span>
+                                </div>
+                            )}
+
+                        {status === 'connected' && (
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setReportMenuOpen((prev) => !prev)
+                                    }
+                                    aria-label="Report user"
+                                    title="Report user"
+                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF5] px-3 py-1.5 text-xs font-extrabold text-[#1A1D1A] uppercase"
+                                >
+                                    <Flag
+                                        className="h-3.5 w-3.5 text-[#E84C3D]"
+                                        strokeWidth={2.5}
+                                    />
+                                    <span className="hidden sm:inline">
+                                        Report
+                                    </span>
+                                </button>
+
+                                {reportMenuOpen && (
+                                    <div className="absolute top-11 right-0 z-30 flex w-44 flex-col gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-2 shadow-[4px_4px_0_#1A1D1A]">
+                                        {(
+                                            [
+                                                ['inappropriate', 'Inappropriate'],
+                                                ['harassment', 'Harassment'],
+                                                ['spam', 'Spam'],
+                                                ['other', 'Other'],
+                                            ] as [ReportReason, string][]
+                                        ).map(([value, label]) => (
+                                            <button
+                                                key={value}
+                                                type="button"
+                                                onClick={() => {
+                                                    setReportMenuOpen(false);
+                                                    void onReport(value);
+                                                }}
+                                                className="rounded-xl px-3 py-1.5 text-left text-xs font-bold text-[#1A1D1A] transition hover:bg-[#FFD6E8]"
+                                            >
+                                                {label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </header>
+
+                {/* 50/50 Split Video Cameras — identical size on desktop & mobile */}
+                <div className="grid min-h-0 grow grid-cols-1 grid-rows-2 gap-4 md:grid-cols-2 md:grid-rows-1">
+                    {/* Left Panel: Stranger Camera */}
+                    <section className="relative min-h-0 min-w-0 overflow-hidden rounded-3xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[5px_5px_0_#1A1D1A]">
+                        {/* Corner Name Sticker */}
+                        <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
+                            <span className="-rotate-2 rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                {partner && status !== 'searching'
+                                    ? partner.nickname
+                                    : 'Stranger'}
+                            </span>
+                        </div>
+
+                        <video
+                            ref={remoteVideoRef}
+                            autoPlay
+                            playsInline
+                            className={`absolute inset-0 h-full w-full object-cover ${
+                                remoteStream && status === 'connected'
+                                    ? 'opacity-100'
+                                    : 'opacity-0'
+                            }`}
+                        />
+
+                        {/* Searching / Connecting / Disconnected Full-Panel Paper State */}
+                        {status !== 'connected' && (
+                            <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#FDF6E3] p-6 text-center">
+                                {status === 'disconnected' ? (
+                                    <>
+                                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] shadow-[4px_4px_0_#1A1D1A]">
+                                            <UserX className="h-7 w-7 text-[#1A1D1A]" />
+                                        </div>
+                                        <p className="text-sm font-extrabold text-[#1A1D1A]">
+                                            Stranger disconnected.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={onNext}
+                                            className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-4 py-2 text-xs font-extrabold uppercase"
+                                        >
+                                            <SkipForward className="h-3.5 w-3.5" />
+                                            Find Next
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[4px_4px_0_#1A1D1A]">
+                                            <Loader2 className="h-8 w-8 animate-spin text-[#1A1D1A]" />
+                                            <span className="absolute -top-2.5 -right-2.5 rotate-6 rounded-md border-2 border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px] font-black">
+                                                LIVE
+                                            </span>
+                                        </div>
+                                        <p className="text-sm font-extrabold text-[#1A1D1A]">
+                                            {status === 'connecting'
+                                                ? 'Connecting peer...'
+                                                : 'Searching for a match...'}
+                                        </p>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </section>
+
+                    {/* Right Panel: Local (You) Camera */}
+                    <section className="relative min-h-0 min-w-0 overflow-hidden rounded-3xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[5px_5px_0_#1A1D1A]">
+                        {/* Corner Name Sticker */}
+                        <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
+                            <span className="rotate-2 rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                You
+                            </span>
+                            {isMuted && (
+                                <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-2 py-1 text-[11px] font-extrabold text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A]">
+                                    <MicOff className="h-3 w-3" />
+                                    Muted
+                                </span>
+                            )}
+                        </div>
+
+                        <video
+                            ref={localVideoRef}
+                            autoPlay
+                            muted
+                            playsInline
+                            className={`absolute inset-0 h-full w-full -scale-x-100 object-cover ${
+                                isCameraOff ? 'hidden' : 'block'
+                            }`}
+                        />
+
+                        {isCameraOff && (
+                            <div className="chikata-paper absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] text-[#1A1D1A]">
+                                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] shadow-[4px_4px_0_#1A1D1A]">
+                                    <VideoOff className="h-7 w-7 text-[#1A1D1A]" />
+                                </div>
+                                <span className="text-xs font-extrabold uppercase">
+                                    Camera Off
+                                </span>
+                            </div>
+                        )}
+                    </section>
+                </div>
+
+                {/* Rock Paper Scissors Game Tray (when connected & open) */}
+                {status === 'connected' && rps.isOpen && (
+                    <RpsGame
+                        rps={rps}
+                        partnerNickname={partner?.nickname ?? null}
+                        onPick={onPickRps}
+                        onNextRound={onNextRpsRound}
+                        onClose={onToggleRps}
+                    />
+                )}
+
+                {/* Bottom Playable Control Dock */}
+                <div className="flex justify-center pt-0.5 pb-1">
+                    <div className="flex items-center gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] pt-2.5 pr-3.5 pb-3.5 pl-2.5 shadow-[5px_5px_0_#1A1D1A]">
+                        <button
+                            type="button"
+                            onClick={onNext}
+                            className="chikata-btn inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#FBE37A] px-5 text-sm font-black tracking-wide text-[#1A1D1A] uppercase"
+                        >
+                            <SkipForward
+                                className="h-4 w-4"
+                                strokeWidth={2.5}
+                            />
+                            <span>Next</span>
+                        </button>
+
+                        <div
+                            aria-hidden="true"
+                            className="h-7 w-0.5 rounded-full bg-[#1A1D1A]/15"
+                        />
+
+                        <button
+                            type="button"
+                            onClick={onToggleMute}
+                            aria-label={isMuted ? 'Unmute' : 'Mute'}
+                            title={isMuted ? 'Unmute Mic' : 'Mute Mic'}
+                            className={`chikata-btn flex h-11 w-11 items-center justify-center rounded-xl text-[#1A1D1A] ${
+                                isMuted ? 'bg-[#FFD6E8]' : 'bg-[#9BE7B8]'
+                            }`}
+                        >
+                            {isMuted ? (
+                                <MicOff
+                                    className="h-5 w-5"
+                                    strokeWidth={2.5}
+                                />
+                            ) : (
+                                <Mic className="h-5 w-5" strokeWidth={2.5} />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onToggleCamera}
+                            aria-label={
+                                isCameraOff
+                                    ? 'Turn camera on'
+                                    : 'Turn camera off'
+                            }
+                            title={
+                                isCameraOff
+                                    ? 'Turn Camera On'
+                                    : 'Turn Camera Off'
+                            }
+                            className={`chikata-btn flex h-11 w-11 items-center justify-center rounded-xl text-[#1A1D1A] ${
+                                isCameraOff ? 'bg-[#FFD6E8]' : 'bg-[#9BE7B8]'
+                            }`}
+                        >
+                            {isCameraOff ? (
+                                <VideoOff
+                                    className="h-5 w-5"
+                                    strokeWidth={2.5}
+                                />
+                            ) : (
+                                <Video className="h-5 w-5" strokeWidth={2.5} />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onToggleRps}
+                            disabled={status !== 'connected'}
+                            aria-label="Play Rock Paper Scissors"
+                            title="Play Rock Paper Scissors"
+                            className={`chikata-btn relative flex h-11 w-11 items-center justify-center rounded-xl text-[#1A1D1A] disabled:cursor-not-allowed disabled:opacity-40 ${
+                                rps.isOpen ? 'bg-[#FBE37A]' : 'bg-[#A8DCFF]'
+                            }`}
+                        >
+                            <Hand className="h-5 w-5" strokeWidth={2.5} />
+                            {rps.hasChallenge && !rps.isOpen && (
+                                <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 animate-bounce rounded-full border-2 border-[#1A1D1A] bg-[#E84C3D]" />
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setMobileChatOpen((prev) => !prev)}
+                            aria-label="Toggle chat"
+                            title="Chat"
+                            className="chikata-btn flex h-11 w-11 items-center justify-center rounded-xl bg-[#A8DCFF] text-[#1A1D1A] lg:hidden"
+                        >
+                            <MessageSquare
+                                className="h-5 w-5"
+                                strokeWidth={2.5}
+                            />
+                        </button>
+
+                        <div
+                            aria-hidden="true"
+                            className="h-7 w-0.5 rounded-full bg-[#1A1D1A]/15"
+                        />
+
+                        <button
+                            type="button"
+                            onClick={onStop}
+                            aria-label="Stop"
+                            className="chikata-btn inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#E84C3D] px-5 text-sm font-black tracking-wide text-[#FFFDF5] uppercase"
+                        >
+                            <PhoneOff className="h-4 w-4" strokeWidth={2.5} />
+                            <span className="hidden sm:inline">Stop</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Desktop Chat Sidebar */}
+            <div className="relative z-10 hidden h-full w-80 shrink-0 lg:block">
+                <ChatBox
+                    messages={messages}
+                    status={status}
+                    partnerNickname={partner?.nickname ?? null}
+                    onSend={onSendMessage}
+                />
+            </div>
+
+            {/* Mobile Chat Drawer */}
+            {mobileChatOpen && (
+                <div className="fixed inset-0 z-30 flex justify-end bg-black/50 p-3 lg:hidden">
+                    <div className="h-full w-full max-w-xs">
+                        <ChatBox
+                            messages={messages}
+                            status={status}
+                            partnerNickname={partner?.nickname ?? null}
+                            onSend={onSendMessage}
+                            onCloseMobile={() => setMobileChatOpen(false)}
+                        />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

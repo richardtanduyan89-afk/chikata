@@ -1,0 +1,651 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\MatchFound;
+use App\Events\PeerDisconnected;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * @phpstan-type PeerRecord array{
+ *     peer_id: string,
+ *     peer_token: string,
+ *     ip_hash: string,
+ *     nickname: string,
+ *     interests: list<string>,
+ *     room_id: ?string,
+ *     updated_at: int
+ * }
+ * @phpstan-type QueueEntry array{
+ *     peer_id: string,
+ *     nickname: string,
+ *     gender: string,
+ *     prefer: string,
+ *     interests: list<string>,
+ *     queued_at: int
+ * }
+ * @phpstan-type RoomRecord array{
+ *     room_id: string,
+ *     peers: list<string>,
+ *     created_at: int
+ * }
+ */
+class MatchmakingService
+{
+    private const string QUEUE_KEY = 'chikata:queue';
+
+    private const string QUEUE_LOCK_KEY = 'chikata:queue:lock';
+
+    private const int PEER_TTL_SECONDS = 7200;
+
+    private const int ROOM_TTL_SECONDS = 7200;
+
+    private const int STALE_QUEUE_SECONDS = 180;
+
+    private const int REPORT_BAN_THRESHOLD = 3;
+
+    private const int REPORT_WINDOW_SECONDS = 3600;
+
+    private const int IP_BAN_TTL_SECONDS = 3600;
+
+    /**
+     * Issue a new anonymous peer session (peer_id + secret peer_token) without requiring login.
+     *
+     * @return array{peer_id: string, peer_token: string}
+     */
+    public function registerPeer(string $ipAddress = ''): array
+    {
+        $peerId = (string) Str::uuid();
+        $peerToken = Str::random(40);
+
+        $record = [
+            'peer_id' => $peerId,
+            'peer_token' => $peerToken,
+            'ip_hash' => $this->hashIp($ipAddress),
+            'nickname' => 'Ka-Chika',
+            'interests' => [],
+            'room_id' => null,
+            'updated_at' => now()->getTimestamp(),
+        ];
+
+        Cache::put($this->peerKey($peerId), $record, self::PEER_TTL_SECONDS);
+
+        return [
+            'peer_id' => $peerId,
+            'peer_token' => $peerToken,
+        ];
+    }
+
+    /**
+     * Check whether the given IP address currently has a temporary abuse ban.
+     */
+    public function isIpBanned(string $ipAddress): bool
+    {
+        if ($ipAddress === '') {
+            return false;
+        }
+
+        return Cache::has($this->banKey($this->hashIp($ipAddress)));
+    }
+
+    /**
+     * Log an abuse report against the room partner, terminate the room, and ban repeat offenders.
+     *
+     * @return array{reported: bool, banned: bool}
+     */
+    public function reportPartner(string $reporterPeerId, string $roomId, string $reason): array
+    {
+        $result = Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($reporterPeerId, $roomId, $reason): array {
+            $room = $this->getRoom($roomId);
+
+            if ($room === null || ! in_array($reporterPeerId, $room['peers'], true)) {
+                return ['reported' => false, 'banned' => false, 'terminated' => false];
+            }
+
+            $offenderPeerId = null;
+            foreach ($room['peers'] as $memberId) {
+                if ($memberId !== $reporterPeerId) {
+                    $offenderPeerId = $memberId;
+                    break;
+                }
+            }
+
+            $banned = false;
+
+            if ($offenderPeerId !== null) {
+                $offender = $this->getPeer($offenderPeerId);
+                $offenderIpHash = $offender['ip_hash'] ?? '';
+
+                Log::warning('Chikata user reported', [
+                    'room_id' => $roomId,
+                    'reporter_peer_id' => $reporterPeerId,
+                    'offender_peer_id' => $offenderPeerId,
+                    'offender_ip_hash' => $offenderIpHash,
+                    'reason' => $reason,
+                ]);
+
+                if ($offenderIpHash !== '') {
+                    $reportKey = $this->reportKey($offenderIpHash);
+                    $reporters = Cache::get($reportKey, []);
+                    $reporterList = is_array($reporters)
+                        ? array_values(array_filter($reporters, 'is_string'))
+                        : [];
+
+                    if (! in_array($reporterPeerId, $reporterList, true)) {
+                        $reporterList[] = $reporterPeerId;
+                        Cache::put($reportKey, $reporterList, self::REPORT_WINDOW_SECONDS);
+                    }
+
+                    if (count($reporterList) >= self::REPORT_BAN_THRESHOLD) {
+                        Cache::put($this->banKey($offenderIpHash), true, self::IP_BAN_TTL_SECONDS);
+                        Cache::forget($this->peerKey($offenderPeerId));
+                        $banned = true;
+                    }
+                }
+
+                $queue = $this->pruneQueue($this->getQueue(), $offenderPeerId);
+                Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
+            }
+
+            $this->clearRoomUnlocked($roomId);
+
+            return ['reported' => true, 'banned' => $banned, 'terminated' => true];
+        });
+
+        if ($result['terminated']) {
+            broadcast(new PeerDisconnected(
+                roomId: $roomId,
+                peerId: $reporterPeerId,
+                reason: 'reported',
+            ));
+        }
+
+        return [
+            'reported' => $result['reported'],
+            'banned' => $result['banned'],
+        ];
+    }
+
+    /**
+     * Retrieve a cached peer record if the supplied token is valid.
+     *
+     * @return PeerRecord|null
+     */
+    public function authorizePeer(string $peerId, string $peerToken): ?array
+    {
+        $record = $this->getPeer($peerId);
+
+        if ($record === null) {
+            return null;
+        }
+
+        if (! hash_equals($record['peer_token'], $peerToken)) {
+            return null;
+        }
+
+        return $record;
+    }
+
+    /**
+     * Determine whether the given peer is currently an active participant in the specified room.
+     */
+    public function isPeerInRoom(string $peerId, string $roomId): bool
+    {
+        $room = $this->getRoom($roomId);
+
+        if ($room === null) {
+            return false;
+        }
+
+        return in_array($peerId, $room['peers'], true);
+    }
+
+    /**
+     * Enqueue a peer or immediately pair them with an available waiting peer.
+     *
+     * @param  list<string>  $interests
+     * @return array{
+     *     status: 'waiting'|'matched',
+     *     room_id?: string,
+     *     initiator?: bool,
+     *     partner?: array{nickname: string, interests: list<string>},
+     *     shared_interests?: list<string>
+     * }
+     */
+    public function enqueueOrMatch(
+        string $peerId,
+        ?string $nickname,
+        array $interests,
+        string $gender = 'other',
+        string $prefer = 'any',
+    ): array {
+        $cleanNickname = $this->normalizeNickname($nickname);
+        $cleanInterests = $this->normalizeInterests($interests);
+        $cleanGender = in_array($gender, ['boy', 'girl', 'other'], true) ? $gender : 'other';
+        $cleanPrefer = in_array($prefer, ['any', 'boy', 'girl'], true) ? $prefer : 'any';
+
+        /** @var array{
+         *     status: 'waiting'|'matched',
+         *     room_id?: string,
+         *     initiator?: bool,
+         *     partner?: array{nickname: string, interests: list<string>},
+         *     shared_interests?: list<string>,
+         *     notify_waiting?: array{
+         *         recipient_peer_id: string,
+         *         room_id: string,
+         *         partner: array{nickname: string, interests: list<string>},
+         *         shared_interests: list<string>
+         *     }
+         * } $result */
+        $result = Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId, $cleanNickname, $cleanInterests, $cleanGender, $cleanPrefer): array {
+            $peer = $this->getPeer($peerId);
+
+            if ($peer !== null) {
+                if ($peer['room_id'] !== null) {
+                    $this->teardownRoomUnlocked($peer['room_id'], $peerId, 'skipped');
+                }
+
+                $peer['nickname'] = $cleanNickname;
+                $peer['interests'] = $cleanInterests;
+                $peer['room_id'] = null;
+                $peer['updated_at'] = now()->getTimestamp();
+                Cache::put($this->peerKey($peerId), $peer, self::PEER_TTL_SECONDS);
+            }
+
+            $queue = $this->pruneQueue($this->getQueue(), $peerId);
+
+            $matchIndex = $this->findBestMatchIndex($queue, $cleanInterests, $cleanGender, $cleanPrefer);
+
+            if ($matchIndex === null) {
+                $queue[] = [
+                    'peer_id' => $peerId,
+                    'nickname' => $cleanNickname,
+                    'gender' => $cleanGender,
+                    'prefer' => $cleanPrefer,
+                    'interests' => $cleanInterests,
+                    'queued_at' => now()->getTimestamp(),
+                ];
+
+                Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
+
+                return [
+                    'status' => 'waiting',
+                ];
+            }
+
+            $waitingPeer = $queue[$matchIndex];
+            unset($queue[$matchIndex]);
+            Cache::put(self::QUEUE_KEY, array_values($queue), self::PEER_TTL_SECONDS);
+
+            $roomId = (string) Str::uuid();
+            $room = [
+                'room_id' => $roomId,
+                'peers' => [$waitingPeer['peer_id'], $peerId],
+                'created_at' => now()->getTimestamp(),
+            ];
+
+            Cache::put($this->roomKey($roomId), $room, self::ROOM_TTL_SECONDS);
+
+            $this->assignRoomToPeer($waitingPeer['peer_id'], $roomId);
+            $this->assignRoomToPeer($peerId, $roomId);
+
+            $sharedInterests = array_values(array_intersect($cleanInterests, $waitingPeer['interests']));
+
+            return [
+                'status' => 'matched',
+                'room_id' => $roomId,
+                'initiator' => false,
+                'partner' => [
+                    'nickname' => $waitingPeer['nickname'],
+                    'interests' => $waitingPeer['interests'],
+                ],
+                'shared_interests' => $sharedInterests,
+                'notify_waiting' => [
+                    'recipient_peer_id' => $waitingPeer['peer_id'],
+                    'room_id' => $roomId,
+                    'partner' => [
+                        'nickname' => $cleanNickname,
+                        'interests' => $cleanInterests,
+                    ],
+                    'shared_interests' => $sharedInterests,
+                ],
+            ];
+        });
+
+        if (isset($result['notify_waiting'])) {
+            $notification = $result['notify_waiting'];
+            unset($result['notify_waiting']);
+
+            broadcast(new MatchFound(
+                recipientPeerId: $notification['recipient_peer_id'],
+                roomId: $notification['room_id'],
+                initiator: true,
+                partner: $notification['partner'],
+                sharedInterests: $notification['shared_interests'],
+            ));
+        }
+
+        return $result;
+    }
+
+    /**
+     * Remove a peer from the waiting queue and/or disconnect them from their active room.
+     */
+    public function leave(string $peerId, ?string $roomId = null, string $reason = 'left'): void
+    {
+        $disconnectedRoomId = Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId, $roomId): ?string {
+            $queue = $this->pruneQueue($this->getQueue(), $peerId);
+            Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
+
+            $peer = $this->getPeer($peerId);
+            $activeRoomId = $roomId ?? ($peer['room_id'] ?? null);
+
+            if ($activeRoomId !== null && $this->isPeerInRoom($peerId, $activeRoomId)) {
+                $this->clearRoomUnlocked($activeRoomId);
+
+                return $activeRoomId;
+            }
+
+            if ($peer !== null && $peer['room_id'] !== null) {
+                $peer['room_id'] = null;
+                Cache::put($this->peerKey($peerId), $peer, self::PEER_TTL_SECONDS);
+            }
+
+            return null;
+        });
+
+        if ($disconnectedRoomId !== null) {
+            broadcast(new PeerDisconnected(
+                roomId: $disconnectedRoomId,
+                peerId: $peerId,
+                reason: $reason,
+            ));
+        }
+    }
+
+    /**
+     * Return the current number of waiting peers in the queue.
+     */
+    public function getWaitingCount(): int
+    {
+        return count($this->pruneQueue($this->getQueue()));
+    }
+
+    /**
+     * @return PeerRecord|null
+     */
+    public function getPeer(string $peerId): ?array
+    {
+        $record = Cache::get($this->peerKey($peerId));
+
+        if (! is_array($record)) {
+            return null;
+        }
+
+        if (
+            ! is_string($record['peer_id'] ?? null)
+            || ! is_string($record['peer_token'] ?? null)
+            || ! is_string($record['nickname'] ?? null)
+            || ! is_array($record['interests'] ?? null)
+            || ! is_int($record['updated_at'] ?? null)
+        ) {
+            return null;
+        }
+
+        $roomId = $record['room_id'] ?? null;
+
+        return [
+            'peer_id' => $record['peer_id'],
+            'peer_token' => $record['peer_token'],
+            'ip_hash' => is_string($record['ip_hash'] ?? null) ? $record['ip_hash'] : '',
+            'nickname' => $record['nickname'],
+            'interests' => array_values(array_filter($record['interests'], 'is_string')),
+            'room_id' => is_string($roomId) ? $roomId : null,
+            'updated_at' => $record['updated_at'],
+        ];
+    }
+
+    /**
+     * @return RoomRecord|null
+     */
+    private function getRoom(string $roomId): ?array
+    {
+        $room = Cache::get($this->roomKey($roomId));
+
+        if (! is_array($room)) {
+            return null;
+        }
+
+        if (
+            ! is_string($room['room_id'] ?? null)
+            || ! is_array($room['peers'] ?? null)
+            || ! is_int($room['created_at'] ?? null)
+        ) {
+            return null;
+        }
+
+        return [
+            'room_id' => $room['room_id'],
+            'peers' => array_values(array_filter($room['peers'], 'is_string')),
+            'created_at' => $room['created_at'],
+        ];
+    }
+
+    /**
+     * @return list<QueueEntry>
+     */
+    private function getQueue(): array
+    {
+        $queue = Cache::get(self::QUEUE_KEY, []);
+
+        if (! is_array($queue)) {
+            return [];
+        }
+
+        $entries = [];
+
+        foreach ($queue as $entry) {
+            if (
+                is_array($entry)
+                && is_string($entry['peer_id'] ?? null)
+                && is_string($entry['nickname'] ?? null)
+                && is_array($entry['interests'] ?? null)
+                && is_int($entry['queued_at'] ?? null)
+            ) {
+                $entries[] = [
+                    'peer_id' => $entry['peer_id'],
+                    'nickname' => $entry['nickname'],
+                    'gender' => is_string($entry['gender'] ?? null) ? $entry['gender'] : 'other',
+                    'prefer' => is_string($entry['prefer'] ?? null) ? $entry['prefer'] : 'any',
+                    'interests' => array_values(array_filter($entry['interests'], 'is_string')),
+                    'queued_at' => $entry['queued_at'],
+                ];
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Drop stale entries and optionally remove a specific peer from the queue.
+     *
+     * @param  list<QueueEntry>  $queue
+     * @return list<QueueEntry>
+     */
+    private function pruneQueue(array $queue, ?string $excludePeerId = null): array
+    {
+        $cutoff = now()->getTimestamp() - self::STALE_QUEUE_SECONDS;
+
+        return array_values(array_filter(
+            $queue,
+            function (array $entry) use ($cutoff, $excludePeerId): bool {
+                if ($excludePeerId !== null && $entry['peer_id'] === $excludePeerId) {
+                    return false;
+                }
+
+                if ($entry['queued_at'] < $cutoff) {
+                    return false;
+                }
+
+                return $this->getPeer($entry['peer_id']) !== null;
+            },
+        ));
+    }
+
+    /**
+     * Find a compatible waiting peer (matching gender preferences), preferring overlapping interests.
+     *
+     * @param  list<QueueEntry>  $queue
+     * @param  list<string>  $interests
+     */
+    private function findBestMatchIndex(
+        array $queue,
+        array $interests,
+        string $gender,
+        string $prefer,
+    ): ?int {
+        if ($queue === []) {
+            return null;
+        }
+
+        $firstCompatibleIndex = null;
+        $bestOverlapIndex = null;
+        $bestOverlap = 0;
+
+        foreach ($queue as $index => $entry) {
+            if (! $this->isGenderCompatible($gender, $prefer, $entry['gender'], $entry['prefer'])) {
+                continue;
+            }
+
+            if ($firstCompatibleIndex === null) {
+                $firstCompatibleIndex = $index;
+            }
+
+            if ($interests !== []) {
+                $overlap = count(array_intersect($interests, $entry['interests']));
+
+                if ($overlap > $bestOverlap) {
+                    $bestOverlap = $overlap;
+                    $bestOverlapIndex = $index;
+                }
+            }
+        }
+
+        return $bestOverlapIndex ?? $firstCompatibleIndex;
+    }
+
+    private function isGenderCompatible(
+        string $genderA,
+        string $preferA,
+        string $genderB,
+        string $preferB,
+    ): bool {
+        $aAcceptsB = $preferA === 'any' || $preferA === $genderB;
+        $bAcceptsA = $preferB === 'any' || $preferB === $genderA;
+
+        return $aAcceptsB && $bAcceptsA;
+    }
+
+    private function assignRoomToPeer(string $peerId, string $roomId): void
+    {
+        $peer = $this->getPeer($peerId);
+
+        if ($peer === null) {
+            return;
+        }
+
+        $peer['room_id'] = $roomId;
+        $peer['updated_at'] = now()->getTimestamp();
+        Cache::put($this->peerKey($peerId), $peer, self::PEER_TTL_SECONDS);
+    }
+
+    private function clearRoomUnlocked(string $roomId): void
+    {
+        $room = $this->getRoom($roomId);
+
+        if ($room !== null) {
+            foreach ($room['peers'] as $memberId) {
+                $member = $this->getPeer($memberId);
+
+                if ($member !== null && $member['room_id'] === $roomId) {
+                    $member['room_id'] = null;
+                    Cache::put($this->peerKey($memberId), $member, self::PEER_TTL_SECONDS);
+                }
+            }
+        }
+
+        Cache::forget($this->roomKey($roomId));
+    }
+
+    private function teardownRoomUnlocked(string $roomId, string $peerId, string $reason): void
+    {
+        if (! $this->isPeerInRoom($peerId, $roomId)) {
+            return;
+        }
+
+        $this->clearRoomUnlocked($roomId);
+
+        broadcast(new PeerDisconnected(
+            roomId: $roomId,
+            peerId: $peerId,
+            reason: $reason,
+        ));
+    }
+
+    private function normalizeNickname(?string $nickname): string
+    {
+        $trimmed = trim((string) $nickname);
+
+        return $trimmed !== '' ? Str::limit($trimmed, 30, '') : 'Ka-Chika';
+    }
+
+    /**
+     * @param  list<string>  $interests
+     * @return list<string>
+     */
+    private function normalizeInterests(array $interests): array
+    {
+        $normalized = [];
+
+        foreach ($interests as $interest) {
+            $tag = Str::lower(trim($interest));
+
+            if ($tag !== '' && ! in_array($tag, $normalized, true)) {
+                $normalized[] = Str::limit($tag, 24, '');
+            }
+
+            if (count($normalized) >= 8) {
+                break;
+            }
+        }
+
+        return $normalized;
+    }
+
+    private function peerKey(string $peerId): string
+    {
+        return 'chikata:peer:'.$peerId;
+    }
+
+    private function roomKey(string $roomId): string
+    {
+        return 'chikata:room:'.$roomId;
+    }
+
+    private function hashIp(string $ipAddress): string
+    {
+        return $ipAddress !== '' ? hash('sha256', $ipAddress) : '';
+    }
+
+    private function reportKey(string $ipHash): string
+    {
+        return 'chikata:reports:ip:'.$ipHash;
+    }
+
+    private function banKey(string $ipHash): string
+    {
+        return 'chikata:ban:ip:'.$ipHash;
+    }
+}
