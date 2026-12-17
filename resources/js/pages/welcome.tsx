@@ -28,6 +28,7 @@ export default function Welcome({
         partnerTyping,
         rps,
         startChat,
+        findMatch,
         nextMatch,
         stopChat,
         toggleMute,
@@ -75,6 +76,7 @@ export default function Welcome({
                     isSoundMuted={isSoundMuted}
                     partnerTyping={partnerTyping}
                     rps={rps}
+                    onStartMatch={findMatch}
                     onNext={nextMatch}
                     onStop={stopChat}
                     onToggleMute={toggleMute}

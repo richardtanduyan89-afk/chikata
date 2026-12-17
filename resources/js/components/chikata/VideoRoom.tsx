@@ -6,6 +6,7 @@ import {
     Mic,
     MicOff,
     PhoneOff,
+    Play,
     SkipForward,
     Sparkles,
     UserX,
@@ -38,6 +39,7 @@ interface VideoRoomProps {
     isSoundMuted: boolean;
     partnerTyping: boolean;
     rps: RpsState;
+    onStartMatch: () => void;
     onNext: () => void;
     onStop: () => void;
     onToggleMute: () => void;
@@ -55,6 +57,11 @@ const STATUS_BADGE: Record<
     Exclude<CallStatus, 'idle' | 'requesting_media'>,
     { text: string; bg: string; dot: string }
 > = {
+    ready: {
+        text: 'Ready',
+        bg: 'bg-[#FFFDF5]',
+        dot: 'bg-[#0F7A4D]',
+    },
     searching: {
         text: 'Searching...',
         bg: 'bg-[#FBE37A]',
@@ -89,6 +96,7 @@ export default function VideoRoom({
     isSoundMuted,
     partnerTyping,
     rps,
+    onStartMatch,
     onNext,
     onStop,
     onToggleMute,
@@ -155,7 +163,7 @@ export default function VideoRoom({
                 return;
             }
 
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && status !== 'ready') {
                 event.preventDefault();
                 onNext();
             } else if (event.key === 'm' || event.key === 'M') {
@@ -169,15 +177,16 @@ export default function VideoRoom({
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onNext, onToggleCamera, onToggleMute]);
+    }, [onNext, onToggleCamera, onToggleMute, status]);
 
     const currentStatus =
+        status === 'ready' ||
         status === 'searching' ||
         status === 'connecting' ||
         status === 'connected' ||
         status === 'disconnected'
             ? STATUS_BADGE[status]
-            : STATUS_BADGE.searching;
+            : STATUS_BADGE.ready;
 
     return (
         <div className="chikata-paper chikata-dots relative flex h-dvh w-full gap-3 overflow-hidden bg-[#0F7A4D] p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-[#1A1D1A] sm:gap-4 sm:p-4">
@@ -313,10 +322,33 @@ export default function VideoRoom({
                             }`}
                         />
 
-                        {/* Searching / Connecting / Disconnected Full-Panel Paper State */}
+                        {/* Ready / Searching / Connecting / Disconnected Full-Panel Paper State */}
                         {!remoteStream && status !== 'connected' && (
                             <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#FDF6E3] p-6 text-center">
-                                {status === 'disconnected' ? (
+                                {status === 'ready' ? (
+                                    <>
+                                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[4px_4px_0_#1A1D1A]">
+                                            <Play
+                                                className="h-7 w-7 translate-x-0.5 text-[#1A1D1A]"
+                                                strokeWidth={2.5}
+                                            />
+                                        </div>
+                                        <p className="text-sm font-extrabold text-[#1A1D1A]">
+                                            Ready to meet someone?
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={onStartMatch}
+                                            className="chikata-btn inline-flex items-center gap-2 rounded-xl bg-[#9BE7B8] px-5 py-2.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase"
+                                        >
+                                            <Play
+                                                className="h-3.5 w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            Start
+                                        </button>
+                                    </>
+                                ) : status === 'disconnected' ? (
                                     <>
                                         <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] shadow-[4px_4px_0_#1A1D1A]">
                                             <UserX className="h-7 w-7 text-[#1A1D1A]" />
@@ -406,17 +438,31 @@ export default function VideoRoom({
                 {/* Bottom Playable Control Dock */}
                 <div className="flex shrink-0 justify-center pt-0.5">
                     <div className="flex max-w-full items-center gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] pt-2 pr-3 pb-3 pl-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:pt-2.5 sm:pr-3.5 sm:pb-3.5 sm:pl-2.5 sm:shadow-[5px_5px_0_#1A1D1A]">
-                        <button
-                            type="button"
-                            onClick={onNext}
-                            className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBE37A] px-3.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-2 sm:px-5 sm:text-sm"
-                        >
-                            <SkipForward
-                                className="h-4 w-4 shrink-0"
-                                strokeWidth={2.5}
-                            />
-                            <span>Next</span>
-                        </button>
+                        {status === 'ready' ? (
+                            <button
+                                type="button"
+                                onClick={onStartMatch}
+                                className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#9BE7B8] px-3.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-2 sm:px-5 sm:text-sm"
+                            >
+                                <Play
+                                    className="h-4 w-4 shrink-0"
+                                    strokeWidth={2.5}
+                                />
+                                <span>Start</span>
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={onNext}
+                                className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBE37A] px-3.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-2 sm:px-5 sm:text-sm"
+                            >
+                                <SkipForward
+                                    className="h-4 w-4 shrink-0"
+                                    strokeWidth={2.5}
+                                />
+                                <span>Next</span>
+                            </button>
+                        )}
 
                         <div
                             aria-hidden="true"

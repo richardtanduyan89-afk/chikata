@@ -21,6 +21,7 @@ import { chikataSfx } from '@/lib/chikata-sfx';
 export type CallStatus =
     | 'idle'
     | 'requesting_media'
+    | 'ready'
     | 'searching'
     | 'connecting'
     | 'connected'
@@ -835,7 +836,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 }
 
                 await ensurePeerSession();
-                await joinQueue();
+                setPartner(null);
+                setSharedInterests([]);
+                setMessages([]);
+                setStatus('ready');
             } catch (err) {
                 if (localStreamRef.current && status === 'idle') {
                     localStreamRef.current
@@ -861,6 +865,28 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         },
         [ensurePeerSession, joinQueue, status],
     );
+
+    const findMatch = useCallback(async () => {
+        if (skipLockRef.current) {
+            return;
+        }
+        skipLockRef.current = true;
+
+        try {
+            setMediaError(null);
+            await ensurePeerSession();
+            await joinQueue();
+        } catch (err) {
+            setMediaError(
+                err instanceof Error
+                    ? err.message
+                    : 'Could not start searching.',
+            );
+            setStatus('ready');
+        } finally {
+            skipLockRef.current = false;
+        }
+    }, [ensurePeerSession, joinQueue]);
 
     const nextMatch = useCallback(async () => {
         if (skipLockRef.current) {
@@ -1203,6 +1229,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         partnerTyping,
         rps,
         startChat,
+        findMatch,
         nextMatch,
         stopChat,
         toggleMute,
