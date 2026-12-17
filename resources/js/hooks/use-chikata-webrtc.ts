@@ -492,8 +492,15 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                   )
                                 : (event.payload as unknown as RTCSessionDescriptionInit);
 
+                        const normalizedDesc: RTCSessionDescriptionInit = {
+                            type: description.type,
+                            sdp: description.sdp
+                                ? `${description.sdp.replace(/\r?\n/g, '\r\n').replace(/(\r\n)+$/, '')}\r\n`
+                                : undefined,
+                        };
+
                         await activePc.setRemoteDescription(
-                            new RTCSessionDescription(description),
+                            new RTCSessionDescription(normalizedDesc),
                         );
                         await flushPendingIceCandidates(activePc);
 
@@ -523,8 +530,15 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                   )
                                 : (event.payload as unknown as RTCSessionDescriptionInit);
 
+                        const normalizedDesc: RTCSessionDescriptionInit = {
+                            type: description.type,
+                            sdp: description.sdp
+                                ? `${description.sdp.replace(/\r?\n/g, '\r\n').replace(/(\r\n)+$/, '')}\r\n`
+                                : undefined,
+                        };
+
                         await activePc.setRemoteDescription(
-                            new RTCSessionDescription(description),
+                            new RTCSessionDescription(normalizedDesc),
                         );
                         await flushPendingIceCandidates(activePc);
                     } else if (event.type === 'ice-candidate' && event.payload) {

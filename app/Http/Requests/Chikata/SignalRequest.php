@@ -69,7 +69,7 @@ class SignalRequest extends FormRequest
         return match ($type) {
             'offer', 'answer' => [
                 'type' => (string) ($payload['type'] ?? $type),
-                'sdp' => (string) ($payload['sdp'] ?? ''),
+                'sdp' => rtrim(str_replace(["\r\n", "\r", "\n"], "\r\n", (string) ($payload['sdp'] ?? '')), "\r\n")."\r\n",
             ],
             'ice-candidate' => array_filter([
                 'candidate' => (string) ($payload['candidate'] ?? ''),

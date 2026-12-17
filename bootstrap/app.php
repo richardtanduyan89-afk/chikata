@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        // WebRTC SDPs require a trailing \r\n; never trim payload.sdp
+        $middleware->trimStrings(except: [
+            fn (Request $request): bool => $request->is('chikata/signal'),
+        ]);
+
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([
