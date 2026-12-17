@@ -80,4 +80,8 @@ export const chikataSfx = {
         playTone(493.88, 0.1, 0, 'sine', 0.07);
         playTone(493.88, 0.12, 0.12, 'sine', 0.07);
     },
+    shutter(): void {
+        playTone(980, 0.04, 0, 'square', 0.05);
+        playTone(620, 0.06, 0.045, 'triangle', 0.06);
+    },
 };

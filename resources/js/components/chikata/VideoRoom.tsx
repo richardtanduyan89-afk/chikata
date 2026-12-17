@@ -1,5 +1,7 @@
 import {
     ArrowLeft,
+    Camera,
+    Download,
     Flag,
     Gamepad2,
     Loader2,
@@ -15,6 +17,7 @@ import {
     VideoOff,
     Volume2,
     VolumeX,
+    X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ChatBox from '@/components/chikata/ChatBox';
@@ -30,6 +33,8 @@ import type {
     TodState,
     TttState,
 } from '@/hooks/use-chikata-webrtc';
+import { captureDuoSelfie } from '@/lib/chikata-selfie';
+import { chikataSfx } from '@/lib/chikata-sfx';
 
 interface VideoRoomProps {
     status: CallStatus;
@@ -136,6 +141,40 @@ export default function VideoRoom({
     const [chatOpen, setChatOpen] = useState(false);
     const [reportMenuOpen, setReportMenuOpen] = useState(false);
     const [seenMessageCount, setSeenMessageCount] = useState(0);
+    const [selfieFlash, setSelfieFlash] = useState(false);
+    const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
+
+    const handleSnapSelfie = () => {
+        if (!remoteVideoRef.current || !localVideoRef.current) {
+            return;
+        }
+
+        if (!isSoundMuted) {
+            chikataSfx.shutter();
+        }
+        setSelfieFlash(true);
+        window.setTimeout(() => setSelfieFlash(false), 180);
+
+        const dataUrl = captureDuoSelfie(
+            remoteVideoRef.current,
+            localVideoRef.current,
+            partner?.nickname ?? 'Stranger',
+        );
+        if (dataUrl) {
+            setSelfieDataUrl(dataUrl);
+        }
+    };
+
+    const handleDownloadSelfie = () => {
+        if (!selfieDataUrl) {
+            return;
+        }
+
+        const link = document.createElement('a');
+        link.href = selfieDataUrl;
+        link.download = `chikata-selfie-${Date.now()}.png`;
+        link.click();
+    };
 
     const unreadCount = chatOpen
         ? 0
@@ -252,6 +291,22 @@ export default function VideoRoom({
                                     <span>{sharedInterests.join(', ')}</span>
                                 </div>
                             )}
+
+                        {status === 'connected' && (
+                            <button
+                                type="button"
+                                onClick={handleSnapSelfie}
+                                aria-label="Take Duo Selfie"
+                                title="Take Duo Selfie"
+                                className="chikata-btn inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#FBE37A] px-2.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:h-9 sm:px-3 sm:text-xs"
+                            >
+                                <Camera
+                                    className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+                                    strokeWidth={2.5}
+                                />
+                                <span className="hidden sm:inline">Selfie</span>
+                            </button>
+                        )}
 
                         <button
                             type="button"
@@ -649,6 +704,67 @@ export default function VideoRoom({
                             onTyping={onTyping}
                             onCloseMobile={() => setChatOpen(false)}
                         />
+                    </div>
+                </div>
+            )}
+            {/* Camera Flash Effect */}
+            {selfieFlash && (
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none fixed inset-0 z-40 bg-white/85"
+                />
+            )}
+
+            {/* Duo Selfie Polaroid Preview Modal */}
+            {selfieDataUrl && (
+                <div
+                    className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4"
+                    onClick={() => setSelfieDataUrl(null)}
+                >
+                    <div
+                        className="chikata-paper chikata-panel relative flex w-full max-w-xl flex-col gap-3 rounded-3xl bg-[#FFFDF5] p-4 text-[#1A1D1A]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-black tracking-wide uppercase">
+                                Duo Selfie
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setSelfieDataUrl(null)}
+                                aria-label="Close preview"
+                                className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] p-1"
+                            >
+                                <X className="h-4 w-4" strokeWidth={2.5} />
+                            </button>
+                        </div>
+
+                        <img
+                            src={selfieDataUrl}
+                            alt="Chikata duo selfie"
+                            className="w-full rounded-2xl border-2 border-[#1A1D1A]"
+                        />
+
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setSelfieDataUrl(null)}
+                                className="chikata-btn rounded-xl bg-[#FDF6E3] px-4 py-2 text-xs font-black uppercase"
+                            >
+                                Close
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleDownloadSelfie}
+                                className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-4 py-2 text-xs font-black uppercase"
+                            >
+                                <Download
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                                Save Photo
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
