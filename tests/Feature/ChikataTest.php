@@ -100,7 +100,14 @@ test('matchmaking prioritizes waiting peer with shared interests over fifo', fun
     $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerB['peer_id'],
         'peer_token' => $peerB['peer_token'],
+        'nickname' => 'TambayB',
     ])->assertOk()->assertJsonPath('status', 'waiting');
+
+    // Joining without a nickname is rejected
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerB['peer_id'],
+        'peer_token' => $peerB['peer_token'],
+    ])->assertUnprocessable();
 });
 
 test('matched peers can exchange webrtc signals and chat messages while outsiders are blocked', function () {
@@ -187,11 +194,13 @@ test('leaving a room broadcasts PeerDisconnected to the partner', function () {
     $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerA['peer_id'],
         'peer_token' => $peerA['peer_token'],
+        'nickname' => 'PeerA',
     ])->assertOk();
 
     $roomId = $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerB['peer_id'],
         'peer_token' => $peerB['peer_token'],
+        'nickname' => 'PeerB',
     ])->assertOk()->json('room_id');
 
     $this->postJson(route('chikata.queue.leave'), [
@@ -246,10 +255,12 @@ test('private channel broadcast auth authorizes valid peer and room channels and
     $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerA['peer_id'],
         'peer_token' => $peerA['peer_token'],
+        'nickname' => 'PeerA',
     ]);
     $roomId = $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerB['peer_id'],
         'peer_token' => $peerB['peer_token'],
+        'nickname' => 'PeerB',
     ])->json('room_id');
 
     $roomChannel = 'private-chikata.room.'.$roomId;

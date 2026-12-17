@@ -78,11 +78,13 @@ test('malformed webrtc signaling payloads are rejected and extra fields are stri
     $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerA['peer_id'],
         'peer_token' => $peerA['peer_token'],
+        'nickname' => 'PeerA',
     ])->assertOk();
 
     $roomId = $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peerB['peer_id'],
         'peer_token' => $peerB['peer_token'],
+        'nickname' => 'PeerB',
     ])->assertOk()->json('room_id');
 
     // Invalid SDP (does not start with v=0)
@@ -139,12 +141,14 @@ test('queue join endpoint enforces rate limiting', function () {
         $this->postJson(route('chikata.queue.join'), [
             'peer_id' => $peer['peer_id'],
             'peer_token' => $peer['peer_token'],
+            'nickname' => 'Flooder',
         ])->assertOk();
     }
 
     $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $peer['peer_id'],
         'peer_token' => $peer['peer_token'],
+        'nickname' => 'Flooder',
     ])->assertTooManyRequests();
 });
 
@@ -167,12 +171,14 @@ test('reporting a user terminates the room and bans the offending ip after three
             ->postJson(route('chikata.queue.join'), [
                 'peer_id' => $offender['peer_id'],
                 'peer_token' => $offender['peer_token'],
+                'nickname' => 'Offender',
             ])->assertOk();
 
         $roomId = $this->withServerVariables(['REMOTE_ADDR' => $reporterIp])
             ->postJson(route('chikata.queue.join'), [
                 'peer_id' => $reporter['peer_id'],
                 'peer_token' => $reporter['peer_token'],
+                'nickname' => 'Reporter',
             ])->assertOk()->json('room_id');
 
         $reportResponse = $this->withServerVariables(['REMOTE_ADDR' => $reporterIp])

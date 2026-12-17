@@ -45,6 +45,7 @@ export default function Landing({
     onStart,
 }: LandingProps) {
     const [nickname, setNickname] = useState('');
+    const [nicknameError, setNicknameError] = useState<string | null>(null);
     const [gender, setGender] = useState<PeerGender>('other');
     const [prefer, setPrefer] = useState<MeetPreference>('any');
     const [tagInput, setTagInput] = useState('');
@@ -132,6 +133,14 @@ export default function Landing({
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
 
+        const trimmedName = nickname.trim();
+        if (trimmedName.length < 2) {
+            setNicknameError('Please enter your nickname (at least 2 characters).');
+            return;
+        }
+
+        setNicknameError(null);
+
         const finalInterests = [...interests];
         const pendingTag = tagInput.trim().slice(0, 24);
         if (
@@ -149,7 +158,7 @@ export default function Landing({
         stopPreview();
 
         onStart({
-            nickname,
+            nickname: trimmedName,
             interests: finalInterests,
             gender,
             prefer,
@@ -248,23 +257,35 @@ export default function Landing({
                         </p>
                     )}
 
-                    {/* Nickname */}
+                    {/* Nickname (Required) */}
                     <div className="flex flex-col gap-1.5">
                         <label
                             htmlFor="chikata-nickname"
                             className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase"
                         >
-                            Nickname
+                            Nickname <span className="text-[#E84C3D]">*</span>
                         </label>
                         <input
                             id="chikata-nickname"
                             type="text"
+                            required
+                            minLength={2}
                             maxLength={30}
                             value={nickname}
-                            onChange={(e) => setNickname(e.target.value)}
-                            placeholder="Optional"
+                            onChange={(e) => {
+                                setNickname(e.target.value);
+                                if (nicknameError) {
+                                    setNicknameError(null);
+                                }
+                            }}
+                            placeholder="Enter your nickname"
                             className="w-full rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5 text-base font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:bg-white focus:outline-none sm:text-sm"
                         />
+                        {nicknameError && (
+                            <p className="text-xs font-bold text-[#E84C3D]">
+                                {nicknameError}
+                            </p>
+                        )}
                     </div>
 
                     {/* I am */}
@@ -319,13 +340,16 @@ export default function Landing({
                         </div>
                     </div>
 
-                    {/* Interests */}
+                    {/* Interests (Optional) */}
                     <div className="flex flex-col gap-1.5">
                         <label
                             htmlFor="chikata-interests"
                             className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase"
                         >
-                            Interests
+                            Interests{' '}
+                            <span className="font-semibold text-[#1A1D1A]/50 normal-case">
+                                (optional)
+                            </span>
                         </label>
                         <div className="flex flex-wrap items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 focus-within:bg-white">
                             {interests.map((tag, index) => (
@@ -364,7 +388,7 @@ export default function Landing({
 
                     <button
                         type="submit"
-                        disabled={isStarting}
+                        disabled={isStarting || nickname.trim().length < 2}
                         className="chikata-btn mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E84C3D] px-5 py-3 text-sm font-extrabold tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <Video className="h-4 w-4" />

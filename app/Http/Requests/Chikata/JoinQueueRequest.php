@@ -40,7 +40,7 @@ class JoinQueueRequest extends FormRequest
         return [
             'peer_id' => ['required', 'uuid'],
             'peer_token' => ['required', 'string', 'size:40'],
-            'nickname' => ['nullable', 'string', 'max:30'],
+            'nickname' => ['required', 'string', 'min:2', 'max:30'],
             'gender' => ['nullable', 'string', 'in:boy,girl,other'],
             'prefer' => ['nullable', 'string', 'in:any,boy,girl'],
             'interests' => ['nullable', 'array', 'max:8'],
