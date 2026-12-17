@@ -113,10 +113,11 @@ export default function ChatBox({
                         <button
                             type="button"
                             onClick={onCloseMobile}
-                            aria-label="Close chat"
-                            className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] p-1 text-[#1A1D1A] lg:hidden"
+                            aria-label="Minimize chat"
+                            title="Minimize chat"
+                            className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] p-1 text-[#1A1D1A] hover:brightness-95"
                         >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
                         </button>
                     )}
                 </div>

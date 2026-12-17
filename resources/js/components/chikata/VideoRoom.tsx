@@ -133,11 +133,11 @@ export default function VideoRoom({
 }: VideoRoomProps) {
     const localVideoRef = useRef<HTMLVideoElement | null>(null);
     const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
-    const [mobileChatOpen, setMobileChatOpen] = useState(false);
+    const [chatOpen, setChatOpen] = useState(false);
     const [reportMenuOpen, setReportMenuOpen] = useState(false);
     const [seenMessageCount, setSeenMessageCount] = useState(0);
 
-    const unreadCount = mobileChatOpen
+    const unreadCount = chatOpen
         ? 0
         : Math.max(
               0,
@@ -145,8 +145,8 @@ export default function VideoRoom({
                   seenMessageCount,
           );
 
-    const toggleMobileChat = () => {
-        setMobileChatOpen((prev) => {
+    const toggleChat = () => {
+        setChatOpen((prev) => {
             const next = !prev;
             if (next) {
                 setSeenMessageCount(
@@ -573,15 +573,18 @@ export default function VideoRoom({
 
                         <button
                             type="button"
-                            onClick={toggleMobileChat}
-                            aria-label="Toggle chat"
-                            title="Chat"
-                            className="chikata-btn relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FDF6E3] text-[#1A1D1A] lg:hidden"
+                            onClick={toggleChat}
+                            aria-label={chatOpen ? 'Minimize chat' : 'Open chat'}
+                            title={chatOpen ? 'Minimize chat' : 'Open chat'}
+                            className={`chikata-btn relative inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:px-4 sm:text-sm ${
+                                chatOpen ? 'bg-[#FBE37A]' : 'bg-[#FDF6E3]'
+                            }`}
                         >
                             <MessageSquare
-                                className="h-5 w-5"
+                                className="h-5 w-5 shrink-0"
                                 strokeWidth={2.5}
                             />
+                            <span className="hidden sm:inline">Chat</span>
                             {unreadCount > 0 && (
                                 <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-[#1A1D1A] bg-[#E84C3D] px-1 text-[9px] font-black text-white">
                                     {unreadCount}
@@ -612,23 +615,26 @@ export default function VideoRoom({
                 </div>
             </div>
 
-            {/* Desktop Chat Sidebar */}
-            <div className="relative z-10 hidden h-full w-80 shrink-0 lg:block xl:w-96">
-                <ChatBox
-                    messages={messages}
-                    status={status}
-                    partnerNickname={partner?.nickname ?? null}
-                    partnerTyping={partnerTyping}
-                    onSend={onSendMessage}
-                    onTyping={onTyping}
-                />
-            </div>
+            {/* Desktop Chat Sidebar (closed by default; opens when Chat button is clicked) */}
+            {chatOpen && (
+                <div className="relative z-10 hidden h-full w-80 shrink-0 lg:block xl:w-96">
+                    <ChatBox
+                        messages={messages}
+                        status={status}
+                        partnerNickname={partner?.nickname ?? null}
+                        partnerTyping={partnerTyping}
+                        onSend={onSendMessage}
+                        onTyping={onTyping}
+                        onCloseMobile={() => setChatOpen(false)}
+                    />
+                </div>
+            )}
 
             {/* Mobile Chat Bottom Sheet (keeps top video visible while chatting) */}
-            {mobileChatOpen && (
+            {chatOpen && (
                 <div
                     className="fixed inset-0 z-30 flex items-end bg-black/45 lg:hidden"
-                    onClick={() => setMobileChatOpen(false)}
+                    onClick={() => setChatOpen(false)}
                 >
                     <div
                         className="h-[62dvh] w-full"
@@ -641,7 +647,7 @@ export default function VideoRoom({
                             partnerTyping={partnerTyping}
                             onSend={onSendMessage}
                             onTyping={onTyping}
-                            onCloseMobile={() => setMobileChatOpen(false)}
+                            onCloseMobile={() => setChatOpen(false)}
                         />
                     </div>
                 </div>
