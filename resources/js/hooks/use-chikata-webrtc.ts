@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+    fetchSignal as fetchSignalRoute,
     heartbeat as heartbeatRoute,
     join as joinRoute,
     leave as leaveRoute,
@@ -11,6 +12,7 @@ import {
 import {
     type BroadcastClientConfig,
     type ChikataEcho,
+    chikataGet,
     chikataPost,
     createChikataEcho,
 } from '@/lib/chikata-echo';
@@ -270,7 +272,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         }
 
         if (handshakeRetryTimerRef.current !== null) {
-            window.clearTimeout(handshakeRetryTimerRef.current);
+            window.clearInterval(handshakeRetryTimerRef.current);
             handshakeRetryTimerRef.current = null;
         }
 
@@ -375,7 +377,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     disconnectGraceTimerRef.current = null;
                 }
                 if (handshakeRetryTimerRef.current !== null) {
-                    window.clearTimeout(handshakeRetryTimerRef.current);
+                    window.clearInterval(handshakeRetryTimerRef.current);
                     handshakeRetryTimerRef.current = null;
                 }
                 setStatus((prev) => {
@@ -497,7 +499,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         }
                     } else if (event.type === 'offer' && event.payload) {
                         const description =
-                            event.payload as unknown as RTCSessionDescriptionInit;
+                            typeof event.payload.signal_id === 'string' &&
+                            peerIdRef.current &&
+                            peerTokenRef.current
+                                ? await chikataGet<RTCSessionDescriptionInit>(
+                                      fetchSignalRoute.url({
+                                          roomId,
+                                          signalId: event.payload.signal_id,
+                                      }),
+                                      peerIdRef.current,
+                                      peerTokenRef.current,
+                                  )
+                                : (event.payload as unknown as RTCSessionDescriptionInit);
+
                         await activePc.setRemoteDescription(
                             new RTCSessionDescription(description),
                         );
@@ -511,7 +525,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         });
                     } else if (event.type === 'answer' && event.payload) {
                         const description =
-                            event.payload as unknown as RTCSessionDescriptionInit;
+                            typeof event.payload.signal_id === 'string' &&
+                            peerIdRef.current &&
+                            peerTokenRef.current
+                                ? await chikataGet<RTCSessionDescriptionInit>(
+                                      fetchSignalRoute.url({
+                                          roomId,
+                                          signalId: event.payload.signal_id,
+                                      }),
+                                      peerIdRef.current,
+                                      peerTokenRef.current,
+                                  )
+                                : (event.payload as unknown as RTCSessionDescriptionInit);
+
                         await activePc.setRemoteDescription(
                             new RTCSessionDescription(description),
                         );
@@ -658,16 +684,22 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 if (roomIdRef.current === roomId) {
                     void sendSignal(roomId, 'ready');
 
-                    // 3000ms handshake safety retry if partner subscribed slightly later
-                    handshakeRetryTimerRef.current = window.setTimeout(() => {
-                        handshakeRetryTimerRef.current = null;
+                    // Retry 'ready' every 3000ms until remote SDP arrives so handshake never stalls
+                    handshakeRetryTimerRef.current = window.setInterval(() => {
                         if (
-                            roomIdRef.current === roomId &&
-                            peerConnectionRef.current?.connectionState !== 'connected' &&
-                            !peerConnectionRef.current?.remoteDescription
+                            roomIdRef.current !== roomId ||
+                            peerConnectionRef.current?.remoteDescription
                         ) {
-                            void sendSignal(roomId, 'ready');
+                            if (handshakeRetryTimerRef.current !== null) {
+                                window.clearInterval(
+                                    handshakeRetryTimerRef.current,
+                                );
+                                handshakeRetryTimerRef.current = null;
+                            }
+                            return;
                         }
+
+                        void sendSignal(roomId, 'ready').catch(() => {});
                     }, 3000);
                 }
             });

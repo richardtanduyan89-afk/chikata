@@ -59,6 +59,34 @@ export async function chikataPost<TResponse>(
     return (await response.json()) as TResponse;
 }
 
+export async function chikataGet<TResponse>(
+    url: string,
+    peerId: string,
+    peerToken: string,
+): Promise<TResponse> {
+    const response = await fetch(url, {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: {
+            Accept: 'application/json',
+            'X-Peer-Id': peerId,
+            'X-Peer-Token': peerToken,
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+    });
+
+    if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        const message =
+            typeof errorBody.message === 'string'
+                ? errorBody.message
+                : `Request failed with status ${response.status}`;
+        throw new Error(message);
+    }
+
+    return (await response.json()) as TResponse;
+}
+
 export function createChikataEcho(
     peerId: string,
     peerToken: string,

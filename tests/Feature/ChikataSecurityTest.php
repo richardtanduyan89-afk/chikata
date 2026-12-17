@@ -107,11 +107,28 @@ test('malformed webrtc signaling payloads are rejected and extra fields are stri
         ],
     ])->assertOk();
 
-    Event::assertDispatched(WebRtcSignal::class, function (WebRtcSignal $event): bool {
-        return $event->type === 'offer'
-            && is_array($event->payload)
-            && ! array_key_exists('malicious', $event->payload);
+    $signalId = null;
+
+    Event::assertDispatched(WebRtcSignal::class, function (WebRtcSignal $event) use (&$signalId): bool {
+        if ($event->type === 'offer' && is_array($event->payload) && is_string($event->payload['signal_id'] ?? null)) {
+            $signalId = $event->payload['signal_id'];
+
+            return ! array_key_exists('malicious', $event->payload);
+        }
+
+        return false;
     });
+
+    // Partner fetches the cached sanitized SDP (malicious key stripped)
+    $fetched = $this->withHeaders([
+        'X-Peer-Id' => $peerB['peer_id'],
+        'X-Peer-Token' => $peerB['peer_token'],
+    ])->getJson(route('chikata.signal.show', ['roomId' => $roomId, 'signalId' => $signalId]))
+        ->assertOk()
+        ->json();
+
+    expect($fetched)->toHaveKeys(['type', 'sdp'])
+        ->not->toHaveKey('malicious');
 });
 
 test('queue join endpoint enforces rate limiting', function () {

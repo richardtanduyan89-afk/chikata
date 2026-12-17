@@ -30,6 +30,11 @@ Route::prefix('chikata')
             ->middleware('throttle:chikata-signal')
             ->name('signal');
 
+        Route::get('/signal/{roomId}/{signalId}', [ChikataController::class, 'fetchSignal'])
+            ->whereUuid(['roomId', 'signalId'])
+            ->middleware('throttle:chikata-signal')
+            ->name('signal.show');
+
         Route::post('/message', [ChikataController::class, 'message'])
             ->middleware('throttle:chikata-chat')
             ->name('message');

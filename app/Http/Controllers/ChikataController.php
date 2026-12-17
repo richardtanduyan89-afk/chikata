@@ -13,6 +13,7 @@ use App\Http\Requests\Chikata\SignalRequest;
 use App\Services\MatchmakingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -119,14 +120,51 @@ class ChikataController extends Controller
             return response()->json(['message' => 'You are not a participant in this room.'], 403);
         }
 
+        $type = $request->string('type')->toString();
+        $payload = $request->sanitizedPayload();
+
+        // Pusher enforces a 10 KB event payload limit, which WebRTC SDPs often exceed.
+        // Store offer/answer SDPs in Cache and broadcast only a tiny signal_id reference.
+        if (in_array($type, ['offer', 'answer'], true) && is_array($payload)) {
+            $signalId = (string) Str::uuid();
+            Cache::put("chikata:sdp:{$roomId}:{$signalId}", $payload, 120);
+            $payload = ['signal_id' => $signalId];
+        }
+
         broadcast(new WebRtcSignal(
             roomId: $roomId,
             senderId: $peerId,
-            type: $request->string('type')->toString(),
-            payload: $request->sanitizedPayload(),
+            type: $type,
+            payload: $payload,
         ));
 
         return response()->json(['status' => 'sent']);
+    }
+
+    public function fetchSignal(Request $request, string $roomId, string $signalId): JsonResponse
+    {
+        $peerId = (string) $request->header('X-Peer-Id', '');
+        $peerToken = (string) $request->header('X-Peer-Token', '');
+
+        if (
+            $peerId === ''
+            || $peerToken === ''
+            || $this->matchmaking->authorizePeer($peerId, $peerToken) === null
+        ) {
+            return response()->json(['message' => 'Invalid peer session.'], 403);
+        }
+
+        if (! $this->matchmaking->isPeerInRoom($peerId, $roomId)) {
+            return response()->json(['message' => 'You are not a participant in this room.'], 403);
+        }
+
+        $payload = Cache::get("chikata:sdp:{$roomId}:{$signalId}");
+
+        if (! is_array($payload)) {
+            return response()->json(['message' => 'Signal expired or not found.'], 404);
+        }
+
+        return response()->json($payload);
     }
 
     public function message(SendChatMessageRequest $request): JsonResponse
