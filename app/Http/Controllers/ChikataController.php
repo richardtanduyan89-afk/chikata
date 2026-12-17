@@ -23,8 +23,13 @@ class ChikataController extends Controller
 {
     public function __construct(public MatchmakingService $matchmaking) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $sessionId = $request->session()->getId();
+        if ($sessionId !== '') {
+            $this->matchmaking->touchOnlinePeer('visitor:'.$sessionId);
+        }
+
         $broadcaster = config('broadcasting.default') === 'pusher' ? 'pusher' : 'reverb';
 
         $broadcastConfig = $broadcaster === 'pusher'
@@ -191,6 +196,8 @@ class ChikataController extends Controller
             $payload = ['signal_id' => $signalId];
         }
 
+        $this->matchmaking->touchOnlinePeer($peerId);
+
         broadcast(new WebRtcSignal(
             roomId: $roomId,
             senderId: $peerId,
@@ -246,6 +253,8 @@ class ChikataController extends Controller
         $messageId = (string) Str::uuid();
         $sentAt = now()->toIso8601String();
         $cleanMessage = trim($request->string('message')->toString());
+
+        $this->matchmaking->touchOnlinePeer($peerId);
 
         broadcast(new ChatMessageSent(
             roomId: $roomId,

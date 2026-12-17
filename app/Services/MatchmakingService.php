@@ -51,7 +51,7 @@ class MatchmakingService
 
     private const int WAITING_COUNT_TTL_SECONDS = 3;
 
-    private const int ONLINE_TTL_SECONDS = 120;
+    private const int ONLINE_TTL_SECONDS = 30;
 
     private const int PEER_TTL_SECONDS = 7200;
 
@@ -485,7 +485,7 @@ class MatchmakingService
         return count($active);
     }
 
-    private function touchOnlinePeer(string $peerId): void
+    public function touchOnlinePeer(string $peerId): void
     {
         $peers = Cache::get(self::ONLINE_PEERS_KEY, []);
         $map = is_array($peers) ? $peers : [];
