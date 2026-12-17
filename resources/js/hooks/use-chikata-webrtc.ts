@@ -40,7 +40,26 @@ export interface StartChatProfile {
 
 export type ReportReason = 'inappropriate' | 'harassment' | 'spam' | 'other';
 
+export type GameType = 'rps' | 'ttt' | 'tod';
+
 export type RpsChoice = 'rock' | 'paper' | 'scissors';
+
+export type TttMark = 'X' | 'O';
+
+export interface TttState {
+    board: (TttMark | null)[];
+    myMark: TttMark;
+    turn: TttMark;
+    winner: TttMark | 'draw' | null;
+    myScore: number;
+    partnerScore: number;
+}
+
+export interface TodState {
+    mode: 'truth' | 'dare' | null;
+    prompt: string | null;
+    pickedBy: 'self' | 'partner' | null;
+}
 
 export interface RpsState {
     isOpen: boolean;
@@ -125,6 +144,42 @@ const INITIAL_RPS_STATE: RpsState = {
     partnerScore: 0,
 };
 
+const INITIAL_TTT_STATE: TttState = {
+    board: Array<TttMark | null>(9).fill(null),
+    myMark: 'X',
+    turn: 'X',
+    winner: null,
+    myScore: 0,
+    partnerScore: 0,
+};
+
+const INITIAL_TOD_STATE: TodState = {
+    mode: null,
+    prompt: null,
+    pickedBy: null,
+};
+
+const TTT_WIN_LINES: [number, number, number][] = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+];
+
+function checkTttWinner(board: (TttMark | null)[]): TttMark | 'draw' | null {
+    for (const [a, b, c] of TTT_WIN_LINES) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+            return board[a];
+        }
+    }
+
+    return board.every((cell) => cell !== null) ? 'draw' : null;
+}
+
 function resolveRpsOutcome(
     mine: RpsChoice,
     theirs: RpsChoice,
@@ -169,7 +224,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [isCameraOff, setIsCameraOff] = useState(false);
     const [isSoundMuted, setIsSoundMuted] = useState(false);
     const [partnerTyping, setPartnerTyping] = useState(false);
+    const [activeGame, setActiveGame] = useState<GameType>('rps');
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
+    const [ttt, setTtt] = useState<TttState>(INITIAL_TTT_STATE);
+    const [tod, setTod] = useState<TodState>(INITIAL_TOD_STATE);
 
     const peerIdRef = useRef<string | null>(null);
     const peerTokenRef = useRef<string | null>(null);
@@ -258,7 +316,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         offerSentRef.current = false;
         isInitiatorRef.current = false;
         setRemoteStream(null);
+        setActiveGame('rps');
         setRps(INITIAL_RPS_STATE);
+        setTtt(INITIAL_TTT_STATE);
+        setTod(INITIAL_TOD_STATE);
     }, []);
 
     const leaveRoomChannel = useCallback(() => {
@@ -299,6 +360,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             roomIdRef.current = roomId;
             isInitiatorRef.current = initiator;
             offerSentRef.current = false;
+            setTtt({
+                ...INITIAL_TTT_STATE,
+                myMark: initiator ? 'X' : 'O',
+            });
 
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
@@ -552,67 +617,163 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             pendingCandidatesRef.current.push(candidate);
                         }
                     } else if (event.type === 'game' && event.payload) {
+                        const gameKind =
+                            event.payload.game === 'ttt' ||
+                            event.payload.game === 'tod' ||
+                            event.payload.game === 'rps'
+                                ? event.payload.game
+                                : 'rps';
                         const action = event.payload.action;
-                        const incomingRound =
-                            typeof event.payload.round === 'number'
-                                ? event.payload.round
-                                : 1;
 
-                        if (action === 'pick') {
-                            const choice = event.payload.choice;
+                        if (action === 'switch') {
+                            setActiveGame(gameKind);
+                            setRps((prev) => ({
+                                ...prev,
+                                hasChallenge: !prev.isOpen,
+                            }));
+                        } else if (gameKind === 'ttt') {
                             if (
-                                choice === 'rock' ||
-                                choice === 'paper' ||
-                                choice === 'scissors'
+                                action === 'move' &&
+                                typeof event.payload.cell === 'number'
                             ) {
-                                setRps((prev) => {
-                                    const nextRound = Math.max(
-                                        prev.round,
-                                        incomingRound,
-                                    );
-                                    const resetRound = nextRound > prev.round;
-                                    const myChoice = resetRound
-                                        ? null
-                                        : prev.myChoice;
+                                const cellIdx = event.payload.cell;
+                                setActiveGame('ttt');
+                                setRps((prev) => ({
+                                    ...prev,
+                                    hasChallenge: !prev.isOpen,
+                                }));
+                                setTtt((prev) => {
+                                    const partnerMark: TttMark =
+                                        prev.myMark === 'X' ? 'O' : 'X';
+                                    if (
+                                        prev.winner !== null ||
+                                        prev.turn !== partnerMark ||
+                                        cellIdx < 0 ||
+                                        cellIdx > 8 ||
+                                        prev.board[cellIdx] !== null
+                                    ) {
+                                        return prev;
+                                    }
 
-                                    let myScore = prev.myScore;
-                                    let partnerScore = prev.partnerScore;
+                                    const nextBoard = [...prev.board];
+                                    nextBoard[cellIdx] = partnerMark;
+                                    const winner = checkTttWinner(nextBoard);
 
-                                    if (myChoice && !prev.partnerChoice) {
-                                        const outcome = resolveRpsOutcome(
-                                            myChoice,
-                                            choice,
-                                        );
-                                        if (outcome === 'win') {
-                                            myScore += 1;
-                                            playSfx(chikataSfx.win);
-                                        } else if (outcome === 'lose') {
-                                            partnerScore += 1;
-                                            playSfx(chikataSfx.lose);
-                                        } else {
-                                            playSfx(chikataSfx.draw);
-                                        }
+                                    if (winner === partnerMark) {
+                                        playSfx(chikataSfx.lose);
+                                    } else if (winner === 'draw') {
+                                        playSfx(chikataSfx.draw);
+                                    } else {
+                                        playSfx(chikataSfx.message);
                                     }
 
                                     return {
                                         ...prev,
-                                        hasChallenge: !prev.isOpen,
-                                        round: nextRound,
-                                        myChoice,
-                                        partnerChoice: choice,
-                                        myScore,
-                                        partnerScore,
+                                        board: nextBoard,
+                                        turn: prev.myMark,
+                                        winner,
+                                        partnerScore:
+                                            winner === partnerMark
+                                                ? prev.partnerScore + 1
+                                                : prev.partnerScore,
                                     };
                                 });
+                            } else if (action === 'reset') {
+                                setActiveGame('ttt');
+                                setTtt((prev) => ({
+                                    ...prev,
+                                    board: Array<TttMark | null>(9).fill(null),
+                                    turn: 'X',
+                                    winner: null,
+                                }));
                             }
-                        } else if (action === 'next_round') {
-                            setRps((prev) => ({
-                                ...prev,
-                                round: Math.max(prev.round + 1, incomingRound),
-                                myChoice: null,
-                                partnerChoice: null,
-                                hasChallenge: !prev.isOpen,
-                            }));
+                        } else if (gameKind === 'tod') {
+                            if (
+                                action === 'draw' &&
+                                (event.payload.choice === 'truth' ||
+                                    event.payload.choice === 'dare') &&
+                                typeof event.payload.prompt === 'string'
+                            ) {
+                                setActiveGame('tod');
+                                setRps((prev) => ({
+                                    ...prev,
+                                    hasChallenge: !prev.isOpen,
+                                }));
+                                setTod({
+                                    mode: event.payload.choice,
+                                    prompt: event.payload.prompt,
+                                    pickedBy: 'partner',
+                                });
+                                playSfx(chikataSfx.message);
+                            }
+                        } else {
+                            const incomingRound =
+                                typeof event.payload.round === 'number'
+                                    ? event.payload.round
+                                    : 1;
+
+                            if (action === 'pick') {
+                                const choice = event.payload.choice;
+                                if (
+                                    choice === 'rock' ||
+                                    choice === 'paper' ||
+                                    choice === 'scissors'
+                                ) {
+                                    setActiveGame('rps');
+                                    setRps((prev) => {
+                                        const nextRound = Math.max(
+                                            prev.round,
+                                            incomingRound,
+                                        );
+                                        const resetRound =
+                                            nextRound > prev.round;
+                                        const myChoice = resetRound
+                                            ? null
+                                            : prev.myChoice;
+
+                                        let myScore = prev.myScore;
+                                        let partnerScore = prev.partnerScore;
+
+                                        if (myChoice && !prev.partnerChoice) {
+                                            const outcome = resolveRpsOutcome(
+                                                myChoice,
+                                                choice,
+                                            );
+                                            if (outcome === 'win') {
+                                                myScore += 1;
+                                                playSfx(chikataSfx.win);
+                                            } else if (outcome === 'lose') {
+                                                partnerScore += 1;
+                                                playSfx(chikataSfx.lose);
+                                            } else {
+                                                playSfx(chikataSfx.draw);
+                                            }
+                                        }
+
+                                        return {
+                                            ...prev,
+                                            hasChallenge: !prev.isOpen,
+                                            round: nextRound,
+                                            myChoice,
+                                            partnerChoice: choice,
+                                            myScore,
+                                            partnerScore,
+                                        };
+                                    });
+                                }
+                            } else if (action === 'next_round') {
+                                setActiveGame('rps');
+                                setRps((prev) => ({
+                                    ...prev,
+                                    round: Math.max(
+                                        prev.round + 1,
+                                        incomingRound,
+                                    ),
+                                    myChoice: null,
+                                    partnerChoice: null,
+                                    hasChallenge: !prev.isOpen,
+                                }));
+                            }
                         }
                     } else if (event.type === 'typing') {
                         setPartnerTyping(true);
@@ -1139,10 +1300,118 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         });
 
         await sendSignal(activeRoomId, 'game', {
+            game: 'rps',
             action: 'next_round',
             round: upcomingRound,
         });
     }, [sendSignal]);
+
+    const selectGame = useCallback(
+        async (game: GameType) => {
+            setActiveGame(game);
+            const activeRoomId = roomIdRef.current;
+            if (activeRoomId) {
+                await sendSignal(activeRoomId, 'game', {
+                    game,
+                    action: 'switch',
+                }).catch(() => {});
+            }
+        },
+        [sendSignal],
+    );
+
+    const playTttMove = useCallback(
+        async (cellIdx: number) => {
+            const activeRoomId = roomIdRef.current;
+            if (!activeRoomId) {
+                return;
+            }
+
+            let moved = false;
+            setTtt((prev) => {
+                if (
+                    prev.winner !== null ||
+                    prev.turn !== prev.myMark ||
+                    prev.board[cellIdx] !== null
+                ) {
+                    return prev;
+                }
+
+                moved = true;
+                const nextBoard = [...prev.board];
+                nextBoard[cellIdx] = prev.myMark;
+                const winner = checkTttWinner(nextBoard);
+                const partnerMark: TttMark = prev.myMark === 'X' ? 'O' : 'X';
+
+                if (winner === prev.myMark) {
+                    playSfx(chikataSfx.win);
+                } else if (winner === 'draw') {
+                    playSfx(chikataSfx.draw);
+                }
+
+                return {
+                    ...prev,
+                    board: nextBoard,
+                    turn: partnerMark,
+                    winner,
+                    myScore:
+                        winner === prev.myMark
+                            ? prev.myScore + 1
+                            : prev.myScore,
+                };
+            });
+
+            if (moved) {
+                await sendSignal(activeRoomId, 'game', {
+                    game: 'ttt',
+                    action: 'move',
+                    cell: cellIdx,
+                });
+            }
+        },
+        [playSfx, sendSignal],
+    );
+
+    const resetTtt = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        setTtt((prev) => ({
+            ...prev,
+            board: Array<TttMark | null>(9).fill(null),
+            turn: 'X',
+            winner: null,
+        }));
+
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'ttt',
+                action: 'reset',
+            });
+        }
+    }, [sendSignal]);
+
+    const drawTruthOrDare = useCallback(
+        async (mode: 'truth' | 'dare', prompt: string) => {
+            const activeRoomId = roomIdRef.current;
+            if (!activeRoomId) {
+                return;
+            }
+
+            setTod({
+                mode,
+                prompt,
+                pickedBy: 'self',
+            });
+            playSfx(chikataSfx.message);
+
+            await sendSignal(activeRoomId, 'game', {
+                game: 'tod',
+                action: 'draw',
+                choice: mode,
+                prompt,
+            });
+        },
+        [playSfx, sendSignal],
+    );
 
     const notifyTyping = useCallback(() => {
         const activeRoomId = roomIdRef.current;
@@ -1279,7 +1548,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         isCameraOff,
         isSoundMuted,
         partnerTyping,
+        activeGame,
         rps,
+        ttt,
+        tod,
         startChat,
         findMatch,
         nextMatch,
@@ -1291,8 +1563,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         sendChatMessage,
         notifyTyping,
         toggleRps,
+        selectGame,
         pickRps,
         nextRpsRound,
+        playTttMove,
+        resetTtt,
+        drawTruthOrDare,
         reportPartner,
     };
 }

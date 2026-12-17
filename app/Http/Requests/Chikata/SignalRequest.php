@@ -44,9 +44,12 @@ class SignalRequest extends FormRequest
             'game' => [
                 ...$base,
                 'payload' => ['required', 'array'],
-                'payload.action' => ['required', 'string', 'in:pick,next_round'],
-                'payload.round' => ['required', 'integer', 'min:1', 'max:999'],
-                'payload.choice' => ['required_if:payload.action,pick', 'nullable', 'string', 'in:rock,paper,scissors'],
+                'payload.game' => ['nullable', 'string', 'in:rps,ttt,tod'],
+                'payload.action' => ['required', 'string', 'in:pick,next_round,move,reset,draw,switch'],
+                'payload.round' => ['nullable', 'integer', 'min:1', 'max:999'],
+                'payload.choice' => ['nullable', 'string', 'in:rock,paper,scissors,truth,dare'],
+                'payload.cell' => ['nullable', 'integer', 'min:0', 'max:8'],
+                'payload.prompt' => ['nullable', 'string', 'max:240'],
             ],
             default => $base,
         };
@@ -78,9 +81,12 @@ class SignalRequest extends FormRequest
                 'usernameFragment' => isset($payload['usernameFragment']) ? (string) $payload['usernameFragment'] : null,
             ], fn (mixed $value): bool => $value !== null),
             'game' => array_filter([
+                'game' => isset($payload['game']) ? (string) $payload['game'] : null,
                 'action' => (string) ($payload['action'] ?? ''),
-                'round' => (int) ($payload['round'] ?? 1),
+                'round' => isset($payload['round']) ? (int) $payload['round'] : null,
                 'choice' => isset($payload['choice']) ? (string) $payload['choice'] : null,
+                'cell' => isset($payload['cell']) ? (int) $payload['cell'] : null,
+                'prompt' => isset($payload['prompt']) ? trim(strip_tags((string) $payload['prompt'])) : null,
             ], fn (mixed $value): bool => $value !== null),
             default => null,
         };

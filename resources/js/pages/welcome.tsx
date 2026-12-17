@@ -27,7 +27,10 @@ export default function Welcome({
         isCameraOff,
         isSoundMuted,
         partnerTyping,
+        activeGame,
         rps,
+        ttt,
+        tod,
         startChat,
         findMatch,
         nextMatch,
@@ -39,8 +42,12 @@ export default function Welcome({
         sendChatMessage,
         notifyTyping,
         toggleRps,
+        selectGame,
         pickRps,
         nextRpsRound,
+        playTttMove,
+        resetTtt,
+        drawTruthOrDare,
         reportPartner,
     } = useChikataWebRtc(broadcastConfig);
 
@@ -78,7 +85,10 @@ export default function Welcome({
                     isCameraOff={isCameraOff}
                     isSoundMuted={isSoundMuted}
                     partnerTyping={partnerTyping}
+                    activeGame={activeGame}
                     rps={rps}
+                    ttt={ttt}
+                    tod={tod}
                     onStartMatch={findMatch}
                     onNext={nextMatch}
                     onPause={pauseChat}
@@ -89,8 +99,12 @@ export default function Welcome({
                     onSendMessage={sendChatMessage}
                     onTyping={notifyTyping}
                     onToggleRps={toggleRps}
+                    onSelectGame={selectGame}
                     onPickRps={pickRps}
                     onNextRpsRound={nextRpsRound}
+                    onPlayTtt={playTttMove}
+                    onResetTtt={resetTtt}
+                    onDrawTod={drawTruthOrDare}
                     onReport={reportPartner}
                 />
             ) : (

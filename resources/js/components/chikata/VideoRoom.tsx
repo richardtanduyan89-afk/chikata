@@ -18,14 +18,17 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ChatBox from '@/components/chikata/ChatBox';
-import RpsGame from '@/components/chikata/RpsGame';
+import GameHub from '@/components/chikata/GameHub';
 import type {
     CallStatus,
     ChatMessage,
+    GameType,
     PartnerInfo,
     ReportReason,
     RpsChoice,
     RpsState,
+    TodState,
+    TttState,
 } from '@/hooks/use-chikata-webrtc';
 
 interface VideoRoomProps {
@@ -40,7 +43,10 @@ interface VideoRoomProps {
     isCameraOff: boolean;
     isSoundMuted: boolean;
     partnerTyping: boolean;
+    activeGame: GameType;
     rps: RpsState;
+    ttt: TttState;
+    tod: TodState;
     onStartMatch: () => void;
     onNext: () => void;
     onPause: () => void;
@@ -51,8 +57,12 @@ interface VideoRoomProps {
     onSendMessage: (text: string) => Promise<void>;
     onTyping: () => void;
     onToggleRps: () => void;
+    onSelectGame: (game: GameType) => void;
     onPickRps: (choice: RpsChoice) => void;
     onNextRpsRound: () => void;
+    onPlayTtt: (cellIdx: number) => void;
+    onResetTtt: () => void;
+    onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
     onReport: (reason: ReportReason) => Promise<void>;
 }
 
@@ -99,7 +109,10 @@ export default function VideoRoom({
     isCameraOff,
     isSoundMuted,
     partnerTyping,
+    activeGame,
     rps,
+    ttt,
+    tod,
     onStartMatch,
     onNext,
     onPause,
@@ -110,8 +123,12 @@ export default function VideoRoom({
     onSendMessage,
     onTyping,
     onToggleRps,
+    onSelectGame,
     onPickRps,
     onNextRpsRound,
+    onPlayTtt,
+    onResetTtt,
+    onDrawTod,
     onReport,
 }: VideoRoomProps) {
     const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -437,14 +454,21 @@ export default function VideoRoom({
                     </section>
                 </div>
 
-                {/* Rock Paper Scissors Game Tray (floating above dock on mobile, inline on desktop) */}
+                {/* Games Hub Tray (Bato-Pik, Tic-Tac-Toe, Truth or Dare) */}
                 {status === 'connected' && rps.isOpen && (
                     <div className="fixed inset-x-3 bottom-20 z-25 sm:static sm:inset-auto">
-                        <RpsGame
+                        <GameHub
+                            activeGame={activeGame}
                             rps={rps}
+                            ttt={ttt}
+                            tod={tod}
                             partnerNickname={partner?.nickname ?? null}
-                            onPick={onPickRps}
-                            onNextRound={onNextRpsRound}
+                            onSelectGame={onSelectGame}
+                            onPickRps={onPickRps}
+                            onNextRpsRound={onNextRpsRound}
+                            onPlayTtt={onPlayTtt}
+                            onResetTtt={onResetTtt}
+                            onDrawTod={onDrawTod}
                             onClose={onToggleRps}
                         />
                     </div>
@@ -534,8 +558,8 @@ export default function VideoRoom({
                             type="button"
                             onClick={onToggleRps}
                             disabled={status !== 'connected'}
-                            aria-label="Play Rock Paper Scissors"
-                            title="Play Rock Paper Scissors"
+                            aria-label="Play Games"
+                            title="Play Games (Bato-Pik, Tic-Tac-Toe, Truth or Dare)"
                             className={`chikata-btn relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] disabled:cursor-not-allowed disabled:opacity-40 ${
                                 rps.isOpen ? 'bg-[#FBE37A]' : 'bg-[#A8DCFF]'
                             }`}

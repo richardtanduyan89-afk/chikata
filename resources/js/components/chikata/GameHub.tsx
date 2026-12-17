@@ -1,0 +1,446 @@
+import { Flame, Grid3X3, Hand, RotateCcw, Sparkles, X } from 'lucide-react';
+import { useRef } from 'react';
+import type {
+    GameType,
+    RpsChoice,
+    RpsState,
+    TodState,
+    TttState,
+} from '@/hooks/use-chikata-webrtc';
+
+interface GameHubProps {
+    activeGame: GameType;
+    rps: RpsState;
+    ttt: TttState;
+    tod: TodState;
+    partnerNickname: string | null;
+    onSelectGame: (game: GameType) => void;
+    onPickRps: (choice: RpsChoice) => void;
+    onNextRpsRound: () => void;
+    onPlayTtt: (cellIdx: number) => void;
+    onResetTtt: () => void;
+    onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
+    onClose: () => void;
+}
+
+const TRUTHS = [
+    'Kinsa imong last crush? First letter lang!',
+    'Unsay pinaka-nakakahiya nimo nga experience?',
+    'Unsay secret talent nimo nga gamay ra nakabalo?',
+    'Naka-ghost na ba ka og someone? Ngano?',
+    'Unsay pinaka-weird nga food combo nga lami para nimo?',
+    'Kinsa ang last person nga gi-search nimo sa social media?',
+    'Unsay pinaka-dako nimo nga red flag?',
+    'If makabalik ka sa past, unsang adlawa imong balikan?',
+];
+
+const DARES = [
+    'Kanta og 10 seconds sa imong favorite OPM song!',
+    'Pakita sa cam ang pinaka-duol nga butang nimo karon!',
+    'Pag-pose og pinaka-wacky nga face for 5 seconds!',
+    'Isulti og "Chikata" gamit imong best radio DJ voice!',
+    'Sayaw og 5 seconds bisan lingkod lang!',
+    'Pag-thumbs up gamit imong ilong o siko sa cam!',
+    'I-rate ang imong current mood from 1-10 gamit facial expression lang!',
+    'Mag-act nga murag vlogger nga nag-intro for 5 seconds!',
+];
+
+function HandIcon({
+    choice,
+    className = 'h-7 w-7',
+}: {
+    choice: RpsChoice;
+    className?: string;
+}) {
+    if (choice === 'rock') {
+        return (
+            <svg
+                viewBox="0 0 32 32"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={className}
+            >
+                <path d="M9 14V11a2 2 0 0 1 4 0v2" />
+                <path d="M13 13v-3a2 2 0 0 1 4 0v3" />
+                <path d="M17 13v-2.5a2 2 0 0 1 4 0V14" />
+                <path d="M21 13.5a2 2 0 0 1 4 0V19a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8v-3.5a2 2 0 0 1 2-2h2" />
+                <path d="M11 17h6" />
+            </svg>
+        );
+    }
+
+    if (choice === 'paper') {
+        return (
+            <svg
+                viewBox="0 0 32 32"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={className}
+            >
+                <path d="M10 15V7.5a1.8 1.8 0 0 1 3.6 0V14" />
+                <path d="M13.6 14V5.5a1.8 1.8 0 0 1 3.6 0V14" />
+                <path d="M17.2 14V6.8a1.8 1.8 0 0 1 3.6 0V15" />
+                <path d="M20.8 15V10a1.8 1.8 0 0 1 3.6 0v9a8 8 0 0 1-8 8h-1.8a7.6 7.6 0 0 1-7.6-7.6V14a1.8 1.8 0 0 1 3-1.3" />
+            </svg>
+        );
+    }
+
+    return (
+        <svg
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={className}
+        >
+            <path d="M11.5 15 9.2 6.5a1.9 1.9 0 0 1 3.6-1L15 14" />
+            <path d="M16 14 18.2 5.5a1.9 1.9 0 0 1 3.7 1L19.5 15" />
+            <path d="M19.5 15a2 2 0 0 1 3.5 1.3V19a8 8 0 0 1-8 8h-1a7.5 7.5 0 0 1-7.5-7.5v-3A2 2 0 0 1 9 14.7l2.5.8" />
+        </svg>
+    );
+}
+
+const RPS_CHOICES: { value: RpsChoice; label: string; bg: string }[] = [
+    { value: 'rock', label: 'Rock', bg: 'bg-[#FBE37A]' },
+    { value: 'paper', label: 'Paper', bg: 'bg-[#A8DCFF]' },
+    { value: 'scissors', label: 'Scissors', bg: 'bg-[#FFD6E8]' },
+];
+
+function getRpsOutcome(mine: RpsChoice, theirs: RpsChoice) {
+    if (mine === theirs) {
+        return { text: 'DRAW!', bg: 'bg-[#FBE37A]' };
+    }
+    if (
+        (mine === 'rock' && theirs === 'scissors') ||
+        (mine === 'paper' && theirs === 'rock') ||
+        (mine === 'scissors' && theirs === 'paper')
+    ) {
+        return { text: 'YOU WIN!', bg: 'bg-[#9BE7B8]' };
+    }
+    return { text: 'YOU LOSE!', bg: 'bg-[#FFD6E8]' };
+}
+
+export default function GameHub({
+    activeGame,
+    rps,
+    ttt,
+    tod,
+    partnerNickname,
+    onSelectGame,
+    onPickRps,
+    onNextRpsRound,
+    onPlayTtt,
+    onResetTtt,
+    onDrawTod,
+    onClose,
+}: GameHubProps) {
+    const lastTodIdxRef = useRef(-1);
+    const partnerLabel = partnerNickname ?? 'Stranger';
+
+    const handleDrawTod = (mode: 'truth' | 'dare') => {
+        const list = mode === 'truth' ? TRUTHS : DARES;
+        let idx = Math.floor(Math.random() * list.length);
+        if (idx === lastTodIdxRef.current) {
+            idx = (idx + 1) % list.length;
+        }
+        lastTodIdxRef.current = idx;
+        onDrawTod(mode, list[idx]);
+    };
+
+    const bothRpsPicked = rps.myChoice !== null && rps.partnerChoice !== null;
+    const rpsOutcome = bothRpsPicked
+        ? getRpsOutcome(rps.myChoice!, rps.partnerChoice!)
+        : null;
+
+    return (
+        <div className="chikata-paper chikata-panel relative mx-auto w-full max-w-md rounded-2xl bg-[#FFFDF5] px-3 py-2.5 text-[#1A1D1A] sm:px-4 sm:py-3">
+            {/* Game Switcher Tabs + Close */}
+            <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => onSelectGame('rps')}
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-black uppercase transition sm:text-[11px] ${
+                            activeGame === 'rps'
+                                ? 'bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
+                                : 'bg-[#FDF6E3] opacity-75 hover:opacity-100'
+                        }`}
+                    >
+                        <Hand className="h-3 w-3" strokeWidth={2.5} />
+                        Bato-Pik
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => onSelectGame('ttt')}
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-black uppercase transition sm:text-[11px] ${
+                            activeGame === 'ttt'
+                                ? 'bg-[#9BE7B8] shadow-[2px_2px_0_#1A1D1A]'
+                                : 'bg-[#FDF6E3] opacity-75 hover:opacity-100'
+                        }`}
+                    >
+                        <Grid3X3 className="h-3 w-3" strokeWidth={2.5} />
+                        Tic-Tac-Toe
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => onSelectGame('tod')}
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-black uppercase transition sm:text-[11px] ${
+                            activeGame === 'tod'
+                                ? 'bg-[#FFD6E8] shadow-[2px_2px_0_#1A1D1A]'
+                                : 'bg-[#FDF6E3] opacity-75 hover:opacity-100'
+                        }`}
+                    >
+                        <Flame className="h-3 w-3" strokeWidth={2.5} />
+                        Truth/Dare
+                    </button>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close games"
+                    className="shrink-0 rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] p-1 text-[#1A1D1A] hover:brightness-95"
+                >
+                    <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                </button>
+            </div>
+
+            {/* 1. Bato-Bato-Pik */}
+            {activeGame === 'rps' && (
+                <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between text-[11px] font-extrabold">
+                        <span className="rounded-md border border-[#1A1D1A] bg-[#FDF6E3] px-2 py-0.5">
+                            You {rps.myScore} – {rps.partnerScore} {partnerLabel}
+                        </span>
+                        <span className="text-[#1A1D1A]/65">
+                            Round {rps.round}
+                        </span>
+                    </div>
+
+                    {bothRpsPicked && rpsOutcome ? (
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <div className="flex flex-col items-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5">
+                                    <HandIcon
+                                        choice={rps.myChoice!}
+                                        className="h-6 w-6"
+                                    />
+                                    <span className="text-[10px] font-black uppercase">
+                                        You
+                                    </span>
+                                </div>
+                                <span className="text-xs font-black text-[#1A1D1A]/60">
+                                    VS
+                                </span>
+                                <div className="flex flex-col items-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5">
+                                    <HandIcon
+                                        choice={rps.partnerChoice!}
+                                        className="h-6 w-6"
+                                    />
+                                    <span className="max-w-16 truncate text-[10px] font-black uppercase">
+                                        {partnerLabel}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col items-end gap-1.5">
+                                <span
+                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-0.5 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${rpsOutcome.bg}`}
+                                >
+                                    {rpsOutcome.text}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={onNextRpsRound}
+                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#9BE7B8] px-3 py-1 text-xs font-black uppercase"
+                                >
+                                    <RotateCcw
+                                        className="h-3 w-3"
+                                        strokeWidth={2.5}
+                                    />
+                                    Again
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="grid grid-cols-3 gap-2">
+                                {RPS_CHOICES.map((item) => {
+                                    const selected =
+                                        rps.myChoice === item.value;
+                                    return (
+                                        <button
+                                            key={item.value}
+                                            type="button"
+                                            disabled={rps.myChoice !== null}
+                                            onClick={() =>
+                                                onPickRps(item.value)
+                                            }
+                                            className={`chikata-btn flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-black uppercase disabled:cursor-default ${
+                                                selected
+                                                    ? `${item.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
+                                                    : rps.myChoice !== null
+                                                      ? 'bg-[#FDF6E3] opacity-45'
+                                                      : item.bg
+                                            }`}
+                                        >
+                                            <HandIcon
+                                                choice={item.value}
+                                                className="h-6 w-6"
+                                            />
+                                            <span>{item.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-center text-xs font-bold text-[#1A1D1A]/75">
+                                {rps.myChoice
+                                    ? `Waiting for ${partnerLabel}...`
+                                    : rps.partnerChoice
+                                      ? `${partnerLabel} picked! Your turn.`
+                                      : 'Pick your hand!'}
+                            </p>
+                        </>
+                    )}
+                </div>
+            )}
+
+            {/* 2. Tic-Tac-Toe */}
+            {activeGame === 'ttt' && (
+                <div className="flex items-center justify-between gap-4">
+                    <div className="grid w-36 shrink-0 grid-cols-3 gap-1.5">
+                        {ttt.board.map((cell, idx) => {
+                            const canClick =
+                                cell === null &&
+                                ttt.winner === null &&
+                                ttt.turn === ttt.myMark;
+                            return (
+                                <button
+                                    key={idx}
+                                    type="button"
+                                    disabled={!canClick}
+                                    onClick={() => onPlayTtt(idx)}
+                                    className={`flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#1A1D1A] text-lg font-black shadow-[2px_2px_0_#1A1D1A] transition ${
+                                        cell === 'X'
+                                            ? 'bg-[#FFD6E8] text-[#E84C3D]'
+                                            : cell === 'O'
+                                              ? 'bg-[#9BE7B8] text-[#0F7A4D]'
+                                              : canClick
+                                                ? 'bg-[#FDF6E3] hover:bg-[#FBE37A]'
+                                                : 'bg-[#FDF6E3] opacity-75'
+                                    }`}
+                                >
+                                    {cell ?? ''}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="flex grow flex-col items-start gap-2">
+                        <span className="rounded-md border border-[#1A1D1A] bg-[#FDF6E3] px-2 py-0.5 text-[11px] font-extrabold">
+                            You ({ttt.myMark}) {ttt.myScore} – {ttt.partnerScore}{' '}
+                            {partnerLabel}
+                        </span>
+
+                        {ttt.winner ? (
+                            <>
+                                <span
+                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
+                                        ttt.winner === ttt.myMark
+                                            ? 'bg-[#9BE7B8]'
+                                            : ttt.winner === 'draw'
+                                              ? 'bg-[#FBE37A]'
+                                              : 'bg-[#FFD6E8]'
+                                    }`}
+                                >
+                                    {ttt.winner === ttt.myMark
+                                        ? 'YOU WIN!'
+                                        : ttt.winner === 'draw'
+                                          ? 'DRAW!'
+                                          : 'YOU LOSE!'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={onResetTtt}
+                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-xs font-black uppercase"
+                                >
+                                    <RotateCcw
+                                        className="h-3.5 w-3.5"
+                                        strokeWidth={2.5}
+                                    />
+                                    Again
+                                </button>
+                            </>
+                        ) : (
+                            <p className="text-xs font-extrabold text-[#1A1D1A]">
+                                {ttt.turn === ttt.myMark
+                                    ? `Your turn (${ttt.myMark})`
+                                    : `${partnerLabel}'s turn...`}
+                            </p>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* 3. Pinoy Truth or Dare */}
+            {activeGame === 'tod' && (
+                <div className="flex flex-col gap-2.5">
+                    {tod.prompt ? (
+                        <div
+                            className={`rounded-xl border-2 border-[#1A1D1A] p-3 shadow-[2px_2px_0_#1A1D1A] ${
+                                tod.mode === 'truth'
+                                    ? 'bg-[#A8DCFF]'
+                                    : 'bg-[#FFD6E8]'
+                            }`}
+                        >
+                            <div className="mb-1 flex items-center justify-between text-[10px] font-black uppercase">
+                                <span>{tod.mode}</span>
+                                <span>
+                                    {tod.pickedBy === 'self'
+                                        ? 'You picked'
+                                        : `${partnerLabel} picked`}
+                                </span>
+                            </div>
+                            <p className="text-sm font-extrabold text-[#1A1D1A]">
+                                {tod.prompt}
+                            </p>
+                        </div>
+                    ) : (
+                        <p className="py-1 text-center text-xs font-bold text-[#1A1D1A]/75">
+                            Pick Truth or Dare—lalabas sa screen ninyo duha!
+                        </p>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                            type="button"
+                            onClick={() => handleDrawTod('truth')}
+                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#A8DCFF] py-2.5 text-xs font-black text-[#1A1D1A] uppercase"
+                        >
+                            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            Truth
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleDrawTod('dare')}
+                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD6E8] py-2.5 text-xs font-black text-[#1A1D1A] uppercase"
+                        >
+                            <Flame className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            Dare
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
