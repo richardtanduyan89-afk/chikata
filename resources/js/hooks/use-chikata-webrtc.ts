@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     fetchSignal as fetchSignalRoute,
     heartbeat as heartbeatRoute,
+    iceServers as iceServersRoute,
     join as joinRoute,
     leave as leaveRoute,
     message as messageRoute,
@@ -106,56 +107,13 @@ interface PeerDisconnectedEvent {
     reason: string;
 }
 
-function buildRtcConfig(): RTCConfiguration {
-    const iceServers: RTCIceServer[] = [
+const DEFAULT_RTC_CONFIG: RTCConfiguration = {
+    iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:openrelay.metered.ca:80' },
-    ];
-
-    const turnUrl = import.meta.env.VITE_TURN_URL;
-    const turnUsername = import.meta.env.VITE_TURN_USERNAME;
-    const turnCredential = import.meta.env.VITE_TURN_CREDENTIAL;
-
-    if (typeof turnUrl === 'string' && turnUrl.trim() !== '') {
-        iceServers.push({
-            urls: turnUrl
-                .split(',')
-                .map((url: string) => url.trim())
-                .filter(Boolean),
-            username: turnUsername || undefined,
-            credential: turnCredential || undefined,
-        });
-    } else {
-        // Free Open Relay TURN fallback so calls connect across mobile data & strict NATs
-        iceServers.push(
-            {
-                urls: 'turn:openrelay.metered.ca:80',
-                username: 'openrelayproject',
-                credential: 'openrelayproject',
-            },
-            {
-                urls: 'turn:openrelay.metered.ca:443',
-                username: 'openrelayproject',
-                credential: 'openrelayproject',
-            },
-            {
-                urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-                username: 'openrelayproject',
-                credential: 'openrelayproject',
-            },
-        );
-    }
-
-    const relayOnly = import.meta.env.VITE_WEBRTC_RELAY_ONLY === 'true';
-
-    return {
-        iceServers,
-        iceTransportPolicy: relayOnly ? 'relay' : 'all',
-    };
-}
-
-const RTC_CONFIG: RTCConfiguration = buildRtcConfig();
+        { urls: 'stun:stun.cloudflare.com:3478' },
+    ],
+};
 
 const INITIAL_RPS_STATE: RpsState = {
     isOpen: false,
@@ -198,6 +156,9 @@ function createSystemMessage(text: string): ChatMessage {
 
 export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [status, setStatus] = useState<CallStatus>('idle');
+    const [connectionDetail, setConnectionDetail] = useState<string>(
+        'Waiting for peer...',
+    );
     const [mediaError, setMediaError] = useState<string | null>(null);
     const [localStream, setLocalStream] = useState<MediaStream | null>(null);
     const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
@@ -221,6 +182,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     });
 
     const echoRef = useRef<ChikataEcho | null>(null);
+    const rtcConfigRef = useRef<RTCConfiguration>(DEFAULT_RTC_CONFIG);
     const localStreamRef = useRef<MediaStream | null>(null);
     const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
     const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
@@ -340,6 +302,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
+            setConnectionDetail('Waiting for peer...');
             setStatus('connecting');
 
             const introMessages: ChatMessage[] = [
@@ -358,7 +321,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             setMessages(introMessages);
 
-            const pc = new RTCPeerConnection(RTC_CONFIG);
+            const pc = new RTCPeerConnection(rtcConfigRef.current);
             peerConnectionRef.current = pc;
 
             const stream = localStreamRef.current;
@@ -390,22 +353,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             };
 
             pc.ontrack = (event) => {
-                const tracks =
-                    event.streams[0]?.getTracks().length
-                        ? event.streams[0].getTracks()
-                        : [event.track];
-
-                tracks.forEach((track) => {
+                if (event.streams[0]) {
+                    setRemoteStream(event.streams[0]);
+                } else {
                     if (
-                        track &&
+                        event.track &&
                         !incomingStream
                             .getTracks()
-                            .some((existing) => existing.id === track.id)
+                            .some((existing) => existing.id === event.track.id)
                     ) {
-                        incomingStream.addTrack(track);
+                        incomingStream.addTrack(event.track);
                     }
-                });
-                setRemoteStream(new MediaStream(incomingStream.getTracks()));
+                    setRemoteStream(incomingStream);
+                }
                 handlePeerConnected();
             };
 
@@ -427,13 +387,17 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 if (roomIdRef.current !== roomId) {
                     return;
                 }
-                if (
+                if (pc.iceConnectionState === 'checking') {
+                    setConnectionDetail('Connecting video...');
+                } else if (
                     pc.iceConnectionState === 'connected' ||
                     pc.iceConnectionState === 'completed'
                 ) {
                     handlePeerConnected();
                 } else if (pc.iceConnectionState === 'failed') {
-                    setStatus('disconnected');
+                    setConnectionDetail(
+                        'Network blocked P2P video (TURN relay needed).',
+                    );
                 }
             };
 
@@ -487,18 +451,32 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
                 try {
                     if (event.type === 'ready') {
-                        if (isInitiatorRef.current && !offerSentRef.current) {
-                            offerSentRef.current = true;
-                            const offer = await activePc.createOffer();
-                            await activePc.setLocalDescription(offer);
-                            await sendSignal(roomId, 'offer', {
-                                type: offer.type,
-                                sdp: offer.sdp,
-                            });
+                        if (isInitiatorRef.current && !activePc.remoteDescription) {
+                            setConnectionDetail('Sending video offer...');
+                            if (!offerSentRef.current || !activePc.localDescription) {
+                                offerSentRef.current = true;
+                                const offer = await activePc.createOffer();
+                                await activePc.setLocalDescription(offer);
+                                await sendSignal(roomId, 'offer', {
+                                    type: offer.type,
+                                    sdp: offer.sdp,
+                                });
+                            } else {
+                                // Re-send existing offer in case partner missed the first one
+                                await sendSignal(roomId, 'offer', {
+                                    type: activePc.localDescription.type,
+                                    sdp: activePc.localDescription.sdp,
+                                });
+                            }
                         } else if (!isInitiatorRef.current && !activePc.remoteDescription) {
+                            setConnectionDetail('Waiting for video offer...');
                             await sendSignal(roomId, 'ready');
                         }
                     } else if (event.type === 'offer' && event.payload) {
+                        if (activePc.signalingState !== 'stable') {
+                            return;
+                        }
+                        setConnectionDetail('Answering video offer...');
                         const description =
                             typeof event.payload.signal_id === 'string' &&
                             peerIdRef.current &&
@@ -524,7 +502,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             type: answer.type,
                             sdp: answer.sdp,
                         });
+                        setConnectionDetail('Connecting video...');
                     } else if (event.type === 'answer' && event.payload) {
+                        if (activePc.signalingState !== 'have-local-offer') {
+                            return;
+                        }
+                        setConnectionDetail('Connecting video...');
                         const description =
                             typeof event.payload.signal_id === 'string' &&
                             peerIdRef.current &&
@@ -717,6 +700,31 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             registerRoute.url(),
             {},
         );
+
+        // Fetch live STUN/TURN servers from Laravel (supports Render Metered/TURN env vars without rebuild)
+        try {
+            const iceRes = await fetch(iceServersRoute.url(), {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+            if (iceRes.ok) {
+                const iceData = (await iceRes.json()) as {
+                    iceServers?: RTCIceServer[];
+                    relayOnly?: boolean;
+                };
+                if (
+                    Array.isArray(iceData.iceServers) &&
+                    iceData.iceServers.length > 0
+                ) {
+                    rtcConfigRef.current = {
+                        iceServers: iceData.iceServers,
+                        iceTransportPolicy: iceData.relayOnly ? 'relay' : 'all',
+                    };
+                }
+            }
+        } catch {
+            // Keep default STUN servers
+        }
 
         peerIdRef.current = session.peer_id;
         peerTokenRef.current = session.peer_token;
@@ -1217,6 +1225,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
     return {
         status,
+        connectionDetail,
         mediaError,
         localStream,
         remoteStream,

@@ -29,6 +29,7 @@ import type {
 
 interface VideoRoomProps {
     status: CallStatus;
+    connectionDetail: string;
     localStream: MediaStream | null;
     remoteStream: MediaStream | null;
     partner: PartnerInfo | null;
@@ -86,6 +87,7 @@ const STATUS_BADGE: Record<
 
 export default function VideoRoom({
     status,
+    connectionDetail,
     localStream,
     remoteStream,
     partner,
@@ -375,7 +377,7 @@ export default function VideoRoom({
                                         </div>
                                         <p className="text-sm font-extrabold text-[#1A1D1A]">
                                             {status === 'connecting'
-                                                ? 'Connecting peer...'
+                                                ? connectionDetail
                                                 : 'Searching for a match...'}
                                         </p>
                                     </>

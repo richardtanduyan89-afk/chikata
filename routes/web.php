@@ -14,6 +14,10 @@ Route::prefix('chikata')
             ->middleware('throttle:chikata-session')
             ->name('session');
 
+        Route::get('/ice-servers', [ChikataController::class, 'iceServers'])
+            ->middleware('throttle:chikata-session')
+            ->name('ice-servers');
+
         Route::post('/queue/join', [ChikataController::class, 'join'])
             ->middleware('throttle:chikata-queue')
             ->name('queue.join');

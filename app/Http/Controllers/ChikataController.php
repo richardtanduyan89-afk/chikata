@@ -14,6 +14,7 @@ use App\Services\MatchmakingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -52,6 +53,64 @@ class ChikataController extends Controller
             $this->matchmaking->registerPeer((string) $request->ip()),
             201,
         );
+    }
+
+    public function iceServers(): JsonResponse
+    {
+        $servers = Cache::remember('chikata:ice_servers', 600, function (): array {
+            $iceServers = [
+                ['urls' => 'stun:stun.l.google.com:19302'],
+                ['urls' => 'stun:stun1.l.google.com:19302'],
+                ['urls' => 'stun:stun.cloudflare.com:3478'],
+            ];
+
+            $meteredDomain = trim((string) env('METERED_DOMAIN', ''));
+            $meteredApiKey = trim((string) env('METERED_API_KEY', ''));
+
+            if ($meteredDomain !== '' && $meteredApiKey !== '') {
+                try {
+                    $host = preg_replace('#^https?://#', '', rtrim($meteredDomain, '/')) ?? $meteredDomain;
+                    $response = Http::timeout(4)->get("https://{$host}/api/v1/turn/credentials", [
+                        'apiKey' => $meteredApiKey,
+                    ]);
+
+                    if ($response->successful()) {
+                        $fetched = $response->json();
+                        if (is_array($fetched) && $fetched !== []) {
+                            return $fetched;
+                        }
+                    }
+                } catch (\Throwable) {
+                    // Fall back to static servers below
+                }
+            }
+
+            $turnUrl = trim((string) env('TURN_URL', ''));
+            if ($turnUrl !== '') {
+                $urls = array_values(array_filter(array_map('trim', explode(',', $turnUrl))));
+                if ($urls !== []) {
+                    $entry = ['urls' => count($urls) === 1 ? $urls[0] : $urls];
+                    $turnUser = (string) env('TURN_USERNAME', '');
+                    $turnPass = (string) env('TURN_CREDENTIAL', '');
+
+                    if ($turnUser !== '') {
+                        $entry['username'] = $turnUser;
+                    }
+                    if ($turnPass !== '') {
+                        $entry['credential'] = $turnPass;
+                    }
+
+                    $iceServers[] = $entry;
+                }
+            }
+
+            return $iceServers;
+        });
+
+        return response()->json([
+            'iceServers' => $servers,
+            'relayOnly' => (bool) env('WEBRTC_RELAY_ONLY', false),
+        ]);
     }
 
     public function join(JoinQueueRequest $request): JsonResponse

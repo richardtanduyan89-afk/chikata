@@ -16,6 +16,7 @@ export default function Welcome({
 }: WelcomeProps) {
     const {
         status,
+        connectionDetail,
         mediaError,
         localStream,
         remoteStream,
@@ -66,6 +67,7 @@ export default function Welcome({
             {inSession ? (
                 <VideoRoom
                     status={status}
+                    connectionDetail={connectionDetail}
                     localStream={localStream}
                     remoteStream={remoteStream}
                     partner={partner}
