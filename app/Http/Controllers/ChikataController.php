@@ -43,6 +43,7 @@ class ChikataController extends Controller
 
         return Inertia::render('welcome', [
             'waitingCount' => $this->matchmaking->getWaitingCount(),
+            'onlineCount' => $this->matchmaking->getOnlineCount(),
             'broadcastConfig' => $broadcastConfig,
         ]);
     }

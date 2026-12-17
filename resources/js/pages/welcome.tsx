@@ -6,12 +6,12 @@ import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
 import type { BroadcastClientConfig } from '@/lib/chikata-echo';
 
 interface WelcomeProps {
-    waitingCount?: number;
+    onlineCount?: number;
     broadcastConfig?: BroadcastClientConfig;
 }
 
 export default function Welcome({
-    waitingCount = 0,
+    onlineCount = 0,
     broadcastConfig,
 }: WelcomeProps) {
     const {
@@ -53,10 +53,10 @@ export default function Welcome({
 
     const inSession = status !== 'idle' && status !== 'requesting_media';
 
-    // Poll waiting count every 3000ms while on the landing screen; pause during active calls
+    // Poll online count every 3000ms while on the landing screen; pause during active calls
     const { start: startPoll, stop: stopPoll } = usePoll(
         3000,
-        { only: ['waitingCount'] },
+        { only: ['onlineCount'] },
         { autoStart: false },
     );
 
@@ -109,7 +109,7 @@ export default function Welcome({
                 />
             ) : (
                 <Landing
-                    waitingCount={waitingCount}
+                    onlineCount={onlineCount}
                     isStarting={status === 'requesting_media'}
                     error={mediaError}
                     onStart={startChat}

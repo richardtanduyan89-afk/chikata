@@ -217,60 +217,67 @@ export default function GameHub({
 
             {/* 1. Bato-Bato-Pik */}
             {activeGame === 'rps' && (
-                <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between text-[11px] font-extrabold">
-                        <span className="rounded-md border border-[#1A1D1A] bg-[#FDF6E3] px-2 py-0.5">
-                            You {rps.myScore} – {rps.partnerScore} {partnerLabel}
-                        </span>
-                        <span className="text-[#1A1D1A]/65">
+                <div className="flex flex-col gap-3">
+                    {/* Clean Scoreboard Bar */}
+                    <div className="flex items-center justify-between rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1.5 text-xs font-black">
+                        <span>You: {rps.myScore}</span>
+                        <span className="text-[11px] font-bold text-[#1A1D1A]/60 uppercase">
                             Round {rps.round}
+                        </span>
+                        <span className="max-w-28 truncate">
+                            {partnerLabel}: {rps.partnerScore}
                         </span>
                     </div>
 
                     {bothRpsPicked && rpsOutcome ? (
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                                <div className="flex flex-col items-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5">
+                        <div className="flex flex-col gap-2.5">
+                            <div className="grid grid-cols-3 items-center gap-2">
+                                <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] py-2">
                                     <HandIcon
                                         choice={rps.myChoice!}
-                                        className="h-6 w-6"
+                                        className="h-7 w-7"
                                     />
-                                    <span className="text-[10px] font-black uppercase">
+                                    <span className="text-[11px] font-black uppercase">
+                                        {rps.myChoice}
+                                    </span>
+                                    <span className="text-[10px] font-bold text-[#1A1D1A]/60">
                                         You
                                     </span>
                                 </div>
-                                <span className="text-xs font-black text-[#1A1D1A]/60">
-                                    VS
-                                </span>
-                                <div className="flex flex-col items-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5">
+
+                                <div className="flex flex-col items-center gap-1 text-center">
+                                    <span
+                                        className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${rpsOutcome.bg}`}
+                                    >
+                                        {rpsOutcome.text}
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] py-2">
                                     <HandIcon
                                         choice={rps.partnerChoice!}
-                                        className="h-6 w-6"
+                                        className="h-7 w-7"
                                     />
-                                    <span className="max-w-16 truncate text-[10px] font-black uppercase">
+                                    <span className="text-[11px] font-black uppercase">
+                                        {rps.partnerChoice}
+                                    </span>
+                                    <span className="max-w-20 truncate text-[10px] font-bold text-[#1A1D1A]/60">
                                         {partnerLabel}
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="flex flex-col items-end gap-1.5">
-                                <span
-                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-0.5 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${rpsOutcome.bg}`}
-                                >
-                                    {rpsOutcome.text}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={onNextRpsRound}
-                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#9BE7B8] px-3 py-1 text-xs font-black uppercase"
-                                >
-                                    <RotateCcw
-                                        className="h-3 w-3"
-                                        strokeWidth={2.5}
-                                    />
-                                    Again
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={onNextRpsRound}
+                                className="chikata-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#9BE7B8] py-2 text-xs font-black uppercase"
+                            >
+                                <RotateCcw
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                                Play Again
+                            </button>
                         </div>
                     ) : (
                         <>
@@ -286,17 +293,17 @@ export default function GameHub({
                                             onClick={() =>
                                                 onPickRps(item.value)
                                             }
-                                            className={`chikata-btn flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-black uppercase disabled:cursor-default ${
+                                            className={`chikata-btn flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-xs font-black uppercase disabled:cursor-default ${
                                                 selected
                                                     ? `${item.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
                                                     : rps.myChoice !== null
-                                                      ? 'bg-[#FDF6E3] opacity-45'
+                                                      ? 'bg-[#FDF6E3] opacity-40'
                                                       : item.bg
                                             }`}
                                         >
                                             <HandIcon
                                                 choice={item.value}
-                                                className="h-6 w-6"
+                                                className="h-7 w-7"
                                             />
                                             <span>{item.label}</span>
                                         </button>
@@ -305,10 +312,10 @@ export default function GameHub({
                             </div>
                             <p className="text-center text-xs font-bold text-[#1A1D1A]/75">
                                 {rps.myChoice
-                                    ? `Waiting for ${partnerLabel}...`
+                                    ? `You picked ${rps.myChoice.toUpperCase()} — waiting for ${partnerLabel}...`
                                     : rps.partnerChoice
-                                      ? `${partnerLabel} picked! Your turn.`
-                                      : 'Pick your hand!'}
+                                      ? `${partnerLabel} is ready! Choose your move.`
+                                      : 'Choose your move'}
                             </p>
                         </>
                     )}

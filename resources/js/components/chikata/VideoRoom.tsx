@@ -1,7 +1,7 @@
 import {
     ArrowLeft,
     Flag,
-    Hand,
+    Gamepad2,
     Loader2,
     MessageSquare,
     Mic,
@@ -336,9 +336,9 @@ export default function VideoRoom({
                 <div className="grid min-h-0 grow grid-cols-1 grid-rows-2 gap-2.5 sm:gap-4 md:grid-cols-2 md:grid-rows-1">
                     {/* Left / Top Panel: Stranger Camera */}
                     <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
-                        {/* Corner Name Sticker */}
+                        {/* Corner Name Tag */}
                         <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
-                            <span className="-rotate-2 rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
                                 {partner && status !== 'searching'
                                     ? partner.nickname
                                     : 'Stranger'}
@@ -399,11 +399,8 @@ export default function VideoRoom({
                                     </>
                                 ) : (
                                     <>
-                                        <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[4px_4px_0_#1A1D1A]">
-                                            <Loader2 className="h-8 w-8 animate-spin text-[#1A1D1A]" />
-                                            <span className="absolute -top-2.5 -right-2.5 rotate-6 rounded-md border-2 border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px] font-black">
-                                                LIVE
-                                            </span>
+                                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[4px_4px_0_#1A1D1A]">
+                                            <Loader2 className="h-7 w-7 animate-spin text-[#1A1D1A]" />
                                         </div>
                                         <p className="text-sm font-extrabold text-[#1A1D1A]">
                                             {status === 'connecting'
@@ -418,9 +415,9 @@ export default function VideoRoom({
 
                     {/* Right / Bottom Panel: Local (You) Camera */}
                     <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
-                        {/* Corner Name Sticker */}
+                        {/* Corner Name Tag */}
                         <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
-                            <span className="rotate-2 rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
                                 You
                             </span>
                             {isMuted && (
@@ -560,11 +557,15 @@ export default function VideoRoom({
                             disabled={status !== 'connected'}
                             aria-label="Play Games"
                             title="Play Games (Bato-Pik, Tic-Tac-Toe, Truth or Dare)"
-                            className={`chikata-btn relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] disabled:cursor-not-allowed disabled:opacity-40 ${
+                            className={`chikata-btn relative inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm ${
                                 rps.isOpen ? 'bg-[#FBE37A]' : 'bg-[#A8DCFF]'
                             }`}
                         >
-                            <Hand className="h-5 w-5" strokeWidth={2.5} />
+                            <Gamepad2
+                                className="h-5 w-5 shrink-0"
+                                strokeWidth={2.5}
+                            />
+                            <span className="hidden sm:inline">Games</span>
                             {rps.hasChallenge && !rps.isOpen && (
                                 <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 animate-bounce rounded-full border-2 border-[#1A1D1A] bg-[#E84C3D]" />
                             )}

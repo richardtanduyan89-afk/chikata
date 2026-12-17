@@ -47,7 +47,11 @@ class MatchmakingService
 
     private const string WAITING_COUNT_KEY = 'chikata:waiting_count';
 
+    private const string ONLINE_PEERS_KEY = 'chikata:online_peers';
+
     private const int WAITING_COUNT_TTL_SECONDS = 3;
+
+    private const int ONLINE_TTL_SECONDS = 120;
 
     private const int PEER_TTL_SECONDS = 7200;
 
@@ -83,6 +87,7 @@ class MatchmakingService
         ];
 
         Cache::put($this->peerKey($peerId), $record, self::PEER_TTL_SECONDS);
+        $this->touchOnlinePeer($peerId);
 
         return [
             'peer_id' => $peerId,
@@ -237,6 +242,7 @@ class MatchmakingService
         $cleanInterests = $this->normalizeInterests($interests);
         $cleanGender = in_array($gender, ['boy', 'girl', 'other'], true) ? $gender : 'other';
         $cleanPrefer = in_array($prefer, ['any', 'boy', 'girl'], true) ? $prefer : 'any';
+        $this->touchOnlinePeer($peerId);
 
         /** @var array{
          *     status: 'waiting'|'matched',
@@ -371,6 +377,8 @@ class MatchmakingService
      */
     public function heartbeat(string $peerId): array
     {
+        $this->touchOnlinePeer($peerId);
+
         return Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId): array {
             $peer = $this->getPeer($peerId);
 
@@ -458,6 +466,41 @@ class MatchmakingService
         Cache::put(self::WAITING_COUNT_KEY, $count, self::WAITING_COUNT_TTL_SECONDS);
 
         return $count;
+    }
+
+    /**
+     * Return the current number of active online peers (in queue or in calls).
+     */
+    public function getOnlineCount(): int
+    {
+        $peers = Cache::get(self::ONLINE_PEERS_KEY, []);
+
+        if (! is_array($peers)) {
+            return 0;
+        }
+
+        $cutoff = now()->getTimestamp() - self::ONLINE_TTL_SECONDS;
+        $active = array_filter($peers, fn (mixed $ts): bool => is_int($ts) && $ts >= $cutoff);
+
+        return count($active);
+    }
+
+    private function touchOnlinePeer(string $peerId): void
+    {
+        $peers = Cache::get(self::ONLINE_PEERS_KEY, []);
+        $map = is_array($peers) ? $peers : [];
+        $now = now()->getTimestamp();
+        $cutoff = $now - self::ONLINE_TTL_SECONDS;
+
+        $active = [];
+        foreach ($map as $id => $ts) {
+            if (is_string($id) && is_int($ts) && $ts >= $cutoff) {
+                $active[$id] = $ts;
+            }
+        }
+
+        $active[$peerId] = $now;
+        Cache::put(self::ONLINE_PEERS_KEY, $active, self::ONLINE_TTL_SECONDS);
     }
 
     /**

@@ -32,14 +32,14 @@ const PREFER_OPTIONS: {
 ];
 
 interface LandingProps {
-    waitingCount: number;
+    onlineCount: number;
     isStarting: boolean;
     error: string | null;
     onStart: (profile: StartChatProfile) => void;
 }
 
 export default function Landing({
-    waitingCount,
+    onlineCount,
     isStarting,
     error,
     onStart,
@@ -183,21 +183,6 @@ export default function Landing({
 
             {/* Center Playable Paper Panel */}
             <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-8">
-                {/* Tiny playful tilted paper stickers */}
-                <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-3.5 left-3 -rotate-6 rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:-left-3"
-                >
-                    LIVE
-                </span>
-
-                <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-3 -bottom-3 rotate-6 rounded-full border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-0.5 text-[11px] font-bold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:-right-3"
-                >
-                    P2P
-                </span>
-
                 {/* Panel Header */}
                 <div className="mb-6 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -210,12 +195,10 @@ export default function Landing({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {waitingCount > 0 && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-0.5 text-xs font-bold text-[#1A1D1A]">
-                                <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
-                                {waitingCount} waiting
-                            </span>
-                        )}
+                        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-0.5 text-xs font-bold text-[#1A1D1A]">
+                            <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                            {Math.max(1, onlineCount)} online
+                        </span>
 
                         <button
                             type="button"
