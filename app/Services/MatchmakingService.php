@@ -9,6 +9,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
+ * @phpstan-type MatchPayload array{
+ *     room_id: string,
+ *     initiator: bool,
+ *     partner: array{nickname: string, interests: list<string>},
+ *     shared_interests: list<string>
+ * }
  * @phpstan-type PeerRecord array{
  *     peer_id: string,
  *     peer_token: string,
@@ -16,6 +22,7 @@ use Illuminate\Support\Str;
  *     nickname: string,
  *     interests: list<string>,
  *     room_id: ?string,
+ *     match_payload: ?MatchPayload,
  *     updated_at: int
  * }
  * @phpstan-type QueueEntry array{
@@ -46,7 +53,7 @@ class MatchmakingService
 
     private const int ROOM_TTL_SECONDS = 7200;
 
-    private const int STALE_QUEUE_SECONDS = 180;
+    private const int STALE_QUEUE_SECONDS = 12;
 
     private const int REPORT_BAN_THRESHOLD = 3;
 
@@ -71,6 +78,7 @@ class MatchmakingService
             'nickname' => 'Ka-Chika',
             'interests' => [],
             'room_id' => null,
+            'match_payload' => null,
             'updated_at' => now()->getTimestamp(),
         ];
 
@@ -254,6 +262,7 @@ class MatchmakingService
                 $peer['nickname'] = $cleanNickname;
                 $peer['interests'] = $cleanInterests;
                 $peer['room_id'] = null;
+                $peer['match_payload'] = null;
                 $peer['updated_at'] = now()->getTimestamp();
                 Cache::put($this->peerKey($peerId), $peer, self::PEER_TTL_SECONDS);
             }
@@ -295,13 +304,9 @@ class MatchmakingService
 
             Cache::put($this->roomKey($roomId), $room, self::ROOM_TTL_SECONDS);
 
-            $this->assignRoomToPeer($waitingPeer['peer_id'], $roomId);
-            $this->assignRoomToPeer($peerId, $roomId);
-
             $sharedInterests = array_values(array_intersect($cleanInterests, $waitingPeer['interests']));
 
-            return [
-                'status' => 'matched',
+            $joiningPayload = [
                 'room_id' => $roomId,
                 'initiator' => false,
                 'partner' => [
@@ -309,13 +314,28 @@ class MatchmakingService
                     'interests' => $waitingPeer['interests'],
                 ],
                 'shared_interests' => $sharedInterests,
+            ];
+
+            $waitingPayload = [
+                'room_id' => $roomId,
+                'initiator' => true,
+                'partner' => [
+                    'nickname' => $cleanNickname,
+                    'interests' => $cleanInterests,
+                ],
+                'shared_interests' => $sharedInterests,
+            ];
+
+            $this->assignRoomToPeer($waitingPeer['peer_id'], $roomId, $waitingPayload);
+            $this->assignRoomToPeer($peerId, $roomId, $joiningPayload);
+
+            return [
+                'status' => 'matched',
+                ...$joiningPayload,
                 'notify_waiting' => [
                     'recipient_peer_id' => $waitingPeer['peer_id'],
                     'room_id' => $roomId,
-                    'partner' => [
-                        'nickname' => $cleanNickname,
-                        'interests' => $cleanInterests,
-                    ],
+                    'partner' => $waitingPayload['partner'],
                     'shared_interests' => $sharedInterests,
                 ],
             ];
@@ -335,6 +355,56 @@ class MatchmakingService
         }
 
         return $result;
+    }
+
+    /**
+     * Keep a waiting peer alive in the queue (preventing ghost matches) and return
+     * any active match immediately in case a WebSocket notification was missed.
+     *
+     * @return array{
+     *     status: 'waiting'|'matched'|'idle',
+     *     room_id?: string,
+     *     initiator?: bool,
+     *     partner?: array{nickname: string, interests: list<string>},
+     *     shared_interests?: list<string>
+     * }
+     */
+    public function heartbeat(string $peerId): array
+    {
+        return Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId): array {
+            $peer = $this->getPeer($peerId);
+
+            if ($peer === null) {
+                return ['status' => 'idle'];
+            }
+
+            if ($peer['room_id'] !== null && $peer['match_payload'] !== null && $this->isPeerInRoom($peerId, $peer['room_id'])) {
+                return [
+                    'status' => 'matched',
+                    ...$peer['match_payload'],
+                ];
+            }
+
+            $queue = $this->pruneQueue($this->getQueue());
+            $found = false;
+
+            foreach ($queue as $index => $entry) {
+                if ($entry['peer_id'] === $peerId) {
+                    $queue[$index]['queued_at'] = now()->getTimestamp();
+                    $found = true;
+                    break;
+                }
+            }
+
+            if ($found) {
+                Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
+                Cache::put(self::WAITING_COUNT_KEY, count($queue), self::WAITING_COUNT_TTL_SECONDS);
+
+                return ['status' => 'waiting'];
+            }
+
+            return ['status' => 'idle'];
+        });
     }
 
     /**
@@ -412,6 +482,7 @@ class MatchmakingService
         }
 
         $roomId = $record['room_id'] ?? null;
+        $matchPayload = $this->parseMatchPayload($record['match_payload'] ?? null);
 
         return [
             'peer_id' => $record['peer_id'],
@@ -420,7 +491,39 @@ class MatchmakingService
             'nickname' => $record['nickname'],
             'interests' => array_values(array_filter($record['interests'], 'is_string')),
             'room_id' => is_string($roomId) ? $roomId : null,
+            'match_payload' => $matchPayload,
             'updated_at' => $record['updated_at'],
+        ];
+    }
+
+    /**
+     * @return MatchPayload|null
+     */
+    private function parseMatchPayload(mixed $payload): ?array
+    {
+        if (! is_array($payload)) {
+            return null;
+        }
+
+        if (
+            ! is_string($payload['room_id'] ?? null)
+            || ! is_bool($payload['initiator'] ?? null)
+            || ! is_array($payload['partner'] ?? null)
+            || ! is_string($payload['partner']['nickname'] ?? null)
+            || ! is_array($payload['partner']['interests'] ?? null)
+            || ! is_array($payload['shared_interests'] ?? null)
+        ) {
+            return null;
+        }
+
+        return [
+            'room_id' => $payload['room_id'],
+            'initiator' => $payload['initiator'],
+            'partner' => [
+                'nickname' => $payload['partner']['nickname'],
+                'interests' => array_values(array_filter($payload['partner']['interests'], 'is_string')),
+            ],
+            'shared_interests' => array_values(array_filter($payload['shared_interests'], 'is_string')),
         ];
     }
 
@@ -565,7 +668,10 @@ class MatchmakingService
         return $aAcceptsB && $bAcceptsA;
     }
 
-    private function assignRoomToPeer(string $peerId, string $roomId): void
+    /**
+     * @param  MatchPayload|null  $matchPayload
+     */
+    private function assignRoomToPeer(string $peerId, string $roomId, ?array $matchPayload = null): void
     {
         $peer = $this->getPeer($peerId);
 
@@ -574,6 +680,7 @@ class MatchmakingService
         }
 
         $peer['room_id'] = $roomId;
+        $peer['match_payload'] = $matchPayload;
         $peer['updated_at'] = now()->getTimestamp();
         Cache::put($this->peerKey($peerId), $peer, self::PEER_TTL_SECONDS);
     }
@@ -588,6 +695,7 @@ class MatchmakingService
 
                 if ($member !== null && $member['room_id'] === $roomId) {
                     $member['room_id'] = null;
+                    $member['match_payload'] = null;
                     Cache::put($this->peerKey($memberId), $member, self::PEER_TTL_SECONDS);
                 }
             }

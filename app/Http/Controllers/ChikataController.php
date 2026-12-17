@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\ChatMessageSent;
 use App\Events\WebRtcSignal;
+use App\Http\Requests\Chikata\HeartbeatRequest;
 use App\Http\Requests\Chikata\JoinQueueRequest;
 use App\Http\Requests\Chikata\LeaveQueueRequest;
 use App\Http\Requests\Chikata\ReportPeerRequest;
@@ -73,6 +74,18 @@ class ChikataController extends Controller
         $this->matchmaking->leave($peerId, $roomId, $reason);
 
         return response()->json(['status' => 'left']);
+    }
+
+    public function heartbeat(HeartbeatRequest $request): JsonResponse
+    {
+        $peerId = $request->string('peer_id')->toString();
+        $peerToken = $request->string('peer_token')->toString();
+
+        if ($this->matchmaking->authorizePeer($peerId, $peerToken) === null) {
+            return response()->json(['message' => 'Invalid peer session.'], 403);
+        }
+
+        return response()->json($this->matchmaking->heartbeat($peerId));
     }
 
     public function signal(SignalRequest $request): JsonResponse

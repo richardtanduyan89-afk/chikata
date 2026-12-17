@@ -136,6 +136,9 @@ export default function VideoRoom({
     useEffect(() => {
         if (remoteVideoRef.current) {
             remoteVideoRef.current.srcObject = remoteStream;
+            if (remoteStream) {
+                void remoteVideoRef.current.play().catch(() => {});
+            }
         }
     }, [remoteStream]);
 

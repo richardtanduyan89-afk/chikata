@@ -67,6 +67,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($key);
         });
 
+        RateLimiter::for('chikata-heartbeat', function (Request $request): Limit {
+            $key = $request->ip().'|'.$request->string('peer_id')->toString();
+
+            return Limit::perMinute(30)->by($key);
+        });
+
         RateLimiter::for('chikata-chat', function (Request $request): Limit {
             $key = $request->ip().'|'.$request->string('peer_id')->toString();
 

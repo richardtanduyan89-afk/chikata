@@ -22,6 +22,10 @@ Route::prefix('chikata')
             ->middleware('throttle:chikata-queue')
             ->name('queue.leave');
 
+        Route::post('/queue/heartbeat', [ChikataController::class, 'heartbeat'])
+            ->middleware('throttle:chikata-heartbeat')
+            ->name('queue.heartbeat');
+
         Route::post('/signal', [ChikataController::class, 'signal'])
             ->middleware('throttle:chikata-signal')
             ->name('signal');

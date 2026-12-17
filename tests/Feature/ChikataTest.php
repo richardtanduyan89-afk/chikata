@@ -308,3 +308,39 @@ test('matchmaking respects boy, girl, and anyone meet preferences', function () 
         ->assertJsonPath('status', 'matched')
         ->assertJsonPath('partner.nickname', 'Boy1');
 });
+
+test('queue heartbeat keeps waiting peers alive and recovers missed match notifications', function () {
+    Event::fake([MatchFound::class]);
+
+    $peerA = $this->postJson(route('chikata.session'))->json();
+    $peerB = $this->postJson(route('chikata.session'))->json();
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'nickname' => 'PeerA',
+    ])->assertOk()->assertJsonPath('status', 'waiting');
+
+    // Heartbeat while waiting refreshes queue status
+    $this->postJson(route('chikata.queue.heartbeat'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+    ])->assertOk()->assertJsonPath('status', 'waiting');
+
+    // Peer B joins and matches Peer A
+    $roomId = $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerB['peer_id'],
+        'peer_token' => $peerB['peer_token'],
+        'nickname' => 'PeerB',
+    ])->assertOk()->json('room_id');
+
+    // Even if Peer A missed the WebSocket MatchFound event, heartbeat immediately returns the match
+    $this->postJson(route('chikata.queue.heartbeat'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+    ])->assertOk()
+        ->assertJsonPath('status', 'matched')
+        ->assertJsonPath('room_id', $roomId)
+        ->assertJsonPath('initiator', true)
+        ->assertJsonPath('partner.nickname', 'PeerB');
+});

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+    heartbeat as heartbeatRoute,
     join as joinRoute,
     leave as leaveRoute,
     message as messageRoute,
@@ -65,7 +66,7 @@ interface SessionResponse {
 }
 
 interface JoinResponse {
-    status: 'waiting' | 'matched';
+    status: 'waiting' | 'matched' | 'idle';
     room_id?: string;
     initiator?: boolean;
     partner?: PartnerInfo;
@@ -305,6 +306,11 @@ export function useChikataWebRtc() {
             matchedPartner: PartnerInfo,
             commonInterests: string[],
         ) => {
+            // Prevent duplicate room setup if both WebSocket and heartbeat deliver the same match
+            if (roomIdRef.current === roomId && peerConnectionRef.current) {
+                return;
+            }
+
             teardownPeerConnection();
             leaveRoomChannel();
 
@@ -344,8 +350,14 @@ export function useChikataWebRtc() {
 
             const incomingStream = new MediaStream();
             pc.ontrack = (event) => {
-                event.streams[0]?.getTracks().forEach((track) => {
+                const tracks =
+                    event.streams[0]?.getTracks().length
+                        ? event.streams[0].getTracks()
+                        : [event.track];
+
+                tracks.forEach((track) => {
                     if (
+                        track &&
                         !incomingStream
                             .getTracks()
                             .some((existing) => existing.id === track.id)
@@ -366,22 +378,47 @@ export function useChikataWebRtc() {
                 }
             };
 
+            const handlePeerConnected = () => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+                if (disconnectGraceTimerRef.current !== null) {
+                    window.clearTimeout(disconnectGraceTimerRef.current);
+                    disconnectGraceTimerRef.current = null;
+                }
+                if (handshakeRetryTimerRef.current !== null) {
+                    window.clearTimeout(handshakeRetryTimerRef.current);
+                    handshakeRetryTimerRef.current = null;
+                }
+                setStatus((prev) => {
+                    if (prev !== 'connected') {
+                        playSfx(chikataSfx.match);
+                    }
+                    return 'connected';
+                });
+            };
+
+            pc.oniceconnectionstatechange = () => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+                if (
+                    pc.iceConnectionState === 'connected' ||
+                    pc.iceConnectionState === 'completed'
+                ) {
+                    handlePeerConnected();
+                } else if (pc.iceConnectionState === 'failed') {
+                    setStatus('disconnected');
+                }
+            };
+
             pc.onconnectionstatechange = () => {
                 if (roomIdRef.current !== roomId) {
                     return;
                 }
 
                 if (pc.connectionState === 'connected') {
-                    if (disconnectGraceTimerRef.current !== null) {
-                        window.clearTimeout(disconnectGraceTimerRef.current);
-                        disconnectGraceTimerRef.current = null;
-                    }
-                    if (handshakeRetryTimerRef.current !== null) {
-                        window.clearTimeout(handshakeRetryTimerRef.current);
-                        handshakeRetryTimerRef.current = null;
-                    }
-                    playSfx(chikataSfx.match);
-                    setStatus('connected');
+                    handlePeerConnected();
                 } else if (pc.connectionState === 'disconnected') {
                     // 3000ms grace period for temporary network blips before marking disconnected
                     if (disconnectGraceTimerRef.current === null) {
@@ -1022,6 +1059,58 @@ export function useChikataWebRtc() {
         },
         [leaveRoomChannel, teardownPeerConnection],
     );
+
+    // 3000ms queue heartbeat while searching: keeps peer fresh (no ghost matches)
+    // and immediately catches any missed WebSocket MatchFound events
+    useEffect(() => {
+        if (status !== 'searching') {
+            return;
+        }
+
+        const interval = window.setInterval(async () => {
+            if (!peerIdRef.current || !peerTokenRef.current) {
+                return;
+            }
+
+            try {
+                const res = await chikataPost<JoinResponse>(
+                    heartbeatRoute.url(),
+                    {
+                        peer_id: peerIdRef.current,
+                        peer_token: peerTokenRef.current,
+                    },
+                );
+
+                if (res.status === 'matched' && res.room_id && res.partner) {
+                    enterRoom(
+                        res.room_id,
+                        Boolean(res.initiator),
+                        res.partner,
+                        res.shared_interests ?? [],
+                    );
+                } else if (res.status === 'idle') {
+                    await joinQueue();
+                }
+            } catch {
+                // Retry on next 3000ms tick
+            }
+        }, 3000);
+
+        return () => window.clearInterval(interval);
+    }, [enterRoom, joinQueue, status]);
+
+    // Auto-skip if WebRTC stays stuck on 'connecting' for > 12s (ghost/unreachable peer)
+    useEffect(() => {
+        if (status !== 'connecting') {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            void nextMatch();
+        }, 12000);
+
+        return () => window.clearTimeout(timeout);
+    }, [nextMatch, status]);
 
     // Cleanly notify partner & release media when user closes the browser tab
     useEffect(() => {
