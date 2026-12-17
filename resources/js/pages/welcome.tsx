@@ -31,6 +31,7 @@ export default function Welcome({
         startChat,
         findMatch,
         nextMatch,
+        pauseChat,
         stopChat,
         toggleMute,
         toggleCamera,
@@ -80,7 +81,8 @@ export default function Welcome({
                     rps={rps}
                     onStartMatch={findMatch}
                     onNext={nextMatch}
-                    onStop={stopChat}
+                    onPause={pauseChat}
+                    onExit={stopChat}
                     onToggleMute={toggleMute}
                     onToggleCamera={toggleCamera}
                     onToggleSound={toggleSound}

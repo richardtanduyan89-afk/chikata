@@ -1,14 +1,15 @@
 import {
+    ArrowLeft,
     Flag,
     Hand,
     Loader2,
     MessageSquare,
     Mic,
     MicOff,
-    PhoneOff,
     Play,
     SkipForward,
     Sparkles,
+    Square,
     UserX,
     Video,
     VideoOff,
@@ -42,7 +43,8 @@ interface VideoRoomProps {
     rps: RpsState;
     onStartMatch: () => void;
     onNext: () => void;
-    onStop: () => void;
+    onPause: () => void;
+    onExit: () => void;
     onToggleMute: () => void;
     onToggleCamera: () => void;
     onToggleSound: () => void;
@@ -100,7 +102,8 @@ export default function VideoRoom({
     rps,
     onStartMatch,
     onNext,
-    onStop,
+    onPause,
+    onExit,
     onToggleMute,
     onToggleCamera,
     onToggleSound,
@@ -197,6 +200,16 @@ export default function VideoRoom({
                 {/* Top Header Strip */}
                 <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={onExit}
+                            aria-label="Back to home"
+                            title="Back to home"
+                            className="chikata-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFFDF5] text-[#1A1D1A] sm:h-9 sm:w-9"
+                        >
+                            <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
+                        </button>
+
                         <div className="flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A] sm:gap-2 sm:px-3 sm:py-1.5 sm:shadow-[3px_3px_0_#1A1D1A]">
                             <Video className="h-3.5 w-3.5 text-[#0F7A4D] sm:h-4 sm:w-4" />
                             <span className="text-[11px] font-black tracking-tight uppercase sm:text-xs">
@@ -558,12 +571,14 @@ export default function VideoRoom({
 
                         <button
                             type="button"
-                            onClick={onStop}
+                            onClick={onPause}
+                            disabled={status === 'ready'}
                             aria-label="Stop"
-                            className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#E84C3D] px-3.5 text-xs font-black tracking-wide text-[#FFFDF5] uppercase sm:gap-2 sm:px-5 sm:text-sm"
+                            title="Stop searching / end call"
+                            className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#E84C3D] px-3.5 text-xs font-black tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-45 sm:gap-2 sm:px-5 sm:text-sm"
                         >
-                            <PhoneOff
-                                className="h-4 w-4 shrink-0"
+                            <Square
+                                className="h-3.5 w-3.5 shrink-0 fill-current"
                                 strokeWidth={2.5}
                             />
                             <span className="hidden sm:inline">Stop</span>

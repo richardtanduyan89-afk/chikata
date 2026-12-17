@@ -930,6 +930,29 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         }
     }, [ensurePeerSession, joinQueue, leaveRoomChannel, teardownPeerConnection]);
 
+    const pauseChat = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        const activePeerId = peerIdRef.current;
+        const activePeerToken = peerTokenRef.current;
+
+        teardownPeerConnection();
+        leaveRoomChannel();
+
+        if (activePeerId && activePeerToken) {
+            await chikataPost(leaveRoute.url(), {
+                peer_id: activePeerId,
+                peer_token: activePeerToken,
+                room_id: activeRoomId,
+                reason: 'left',
+            }).catch(() => {});
+        }
+
+        setPartner(null);
+        setSharedInterests([]);
+        setMessages([]);
+        setStatus('ready');
+    }, [leaveRoomChannel, teardownPeerConnection]);
+
     const stopChat = useCallback(async () => {
         const activeRoomId = roomIdRef.current;
         const activePeerId = peerIdRef.current;
@@ -1240,6 +1263,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         startChat,
         findMatch,
         nextMatch,
+        pauseChat,
         stopChat,
         toggleMute,
         toggleCamera,
