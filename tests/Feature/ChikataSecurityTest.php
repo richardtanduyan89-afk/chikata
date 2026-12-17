@@ -129,6 +129,7 @@ test('malformed webrtc signaling payloads are rejected and extra fields are stri
 
     expect($fetched)->toHaveKeys(['type', 'sdp'])
         ->not->toHaveKey('malicious');
+    expect($fetched['sdp'])->toBe("v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n");
 });
 
 test('queue join endpoint enforces rate limiting', function () {
