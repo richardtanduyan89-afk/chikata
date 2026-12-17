@@ -31,7 +31,7 @@ class SignalRequest extends FormRequest
                 ...$base,
                 'payload' => ['required', 'array'],
                 'payload.type' => ['required', 'string', 'in:'.$type],
-                'payload.sdp' => ['required', 'string', 'min:10', 'max:16384', 'starts_with:v=0'],
+                'payload.sdp' => ['required', 'string', 'min:10', 'max:65536', 'starts_with:v=0'],
             ],
             'ice-candidate' => [
                 ...$base,

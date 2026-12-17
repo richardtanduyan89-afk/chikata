@@ -64,8 +64,8 @@ class ChikataController extends Controller
                 ['urls' => 'stun:stun.cloudflare.com:3478'],
             ];
 
-            $meteredDomain = trim((string) env('METERED_DOMAIN', ''));
-            $meteredApiKey = trim((string) env('METERED_API_KEY', ''));
+            $meteredDomain = trim((string) config('chikata.metered_domain', ''));
+            $meteredApiKey = trim((string) config('chikata.metered_api_key', ''));
 
             if ($meteredDomain !== '' && $meteredApiKey !== '') {
                 try {
@@ -85,13 +85,13 @@ class ChikataController extends Controller
                 }
             }
 
-            $turnUrl = trim((string) env('TURN_URL', ''));
+            $turnUrl = trim((string) config('chikata.turn_url', ''));
             if ($turnUrl !== '') {
                 $urls = array_values(array_filter(array_map('trim', explode(',', $turnUrl))));
                 if ($urls !== []) {
                     $entry = ['urls' => count($urls) === 1 ? $urls[0] : $urls];
-                    $turnUser = (string) env('TURN_USERNAME', '');
-                    $turnPass = (string) env('TURN_CREDENTIAL', '');
+                    $turnUser = (string) config('chikata.turn_username', '');
+                    $turnPass = (string) config('chikata.turn_credential', '');
 
                     if ($turnUser !== '') {
                         $entry['username'] = $turnUser;
@@ -109,7 +109,7 @@ class ChikataController extends Controller
 
         return response()->json([
             'iceServers' => $servers,
-            'relayOnly' => (bool) env('WEBRTC_RELAY_ONLY', false),
+            'relayOnly' => (bool) config('chikata.relay_only', false),
         ]);
     }
 

@@ -468,6 +468,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                     sdp: activePc.localDescription.sdp,
                                 });
                             }
+                            setConnectionDetail('Offer sent, waiting for answer...');
                         } else if (!isInitiatorRef.current && !activePc.remoteDescription) {
                             setConnectionDetail('Waiting for video offer...');
                             await sendSignal(roomId, 'ready');
@@ -611,6 +612,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     }
                 } catch (err) {
                     console.error('WebRTC signaling error:', err);
+                    setConnectionDetail(
+                        err instanceof Error
+                            ? `Signal error: ${err.message}`
+                            : 'Signal error, retrying...',
+                    );
                 }
             });
 
