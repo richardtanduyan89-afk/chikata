@@ -188,9 +188,14 @@ class ChikataController extends Controller
         $type = $request->string('type')->toString();
         $payload = $request->sanitizedPayload();
 
-        // Pusher enforces a 10 KB event payload limit, which WebRTC SDPs often exceed.
-        // Store offer/answer SDPs in Cache and broadcast only a tiny signal_id reference.
-        if (in_array($type, ['offer', 'answer'], true) && is_array($payload)) {
+        // Pusher enforces a 10 KB event payload limit. Broadcast smaller SDPs inline
+        // for zero extra HTTP round-trips, and cache larger SDPs (> 7.5 KB) with a signal_id.
+        if (
+            in_array($type, ['offer', 'answer'], true)
+            && is_array($payload)
+            && is_string($payload['sdp'] ?? null)
+            && strlen($payload['sdp']) > 7500
+        ) {
             $signalId = (string) Str::uuid();
             Cache::put("chikata:sdp:{$roomId}:{$signalId}", $payload, 120);
             $payload = ['signal_id' => $signalId];

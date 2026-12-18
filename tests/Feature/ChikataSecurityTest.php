@@ -96,7 +96,7 @@ test('malformed webrtc signaling payloads are rejected and extra fields are stri
         'payload' => ['type' => 'offer', 'sdp' => 'not-a-valid-sdp-payload'],
     ])->assertUnprocessable();
 
-    // Valid SDP with injected extra key -> extra key is stripped before broadcast
+    // Valid small SDP with injected extra key -> broadcast inline with malicious key stripped
     $this->postJson(route('chikata.signal'), [
         'peer_id' => $peerA['peer_id'],
         'peer_token' => $peerA['peer_token'],
@@ -105,6 +105,28 @@ test('malformed webrtc signaling payloads are rejected and extra fields are stri
         'payload' => [
             'type' => 'offer',
             'sdp' => "v=0\r\no=- 12345 2 IN IP4 127.0.0.1",
+            'malicious' => 'should-be-stripped',
+        ],
+    ])->assertOk();
+
+    Event::assertDispatched(WebRtcSignal::class, function (WebRtcSignal $event): bool {
+        return $event->type === 'offer'
+            && is_array($event->payload)
+            && ! array_key_exists('malicious', $event->payload)
+            && ($event->payload['sdp'] ?? null) === "v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n";
+    });
+
+    // Oversized SDP (> 7.5 KB) -> cached server-side and fetched via signal_id
+    $largeSdp = "v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n".str_repeat("a=extmap:1 urn:ietf:params:rtp-hdrext:ssrc-audio-level\r\n", 160);
+
+    $this->postJson(route('chikata.signal'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'room_id' => $roomId,
+        'type' => 'offer',
+        'payload' => [
+            'type' => 'offer',
+            'sdp' => $largeSdp,
             'malicious' => 'should-be-stripped',
         ],
     ])->assertOk();
@@ -131,7 +153,7 @@ test('malformed webrtc signaling payloads are rejected and extra fields are stri
 
     expect($fetched)->toHaveKeys(['type', 'sdp'])
         ->not->toHaveKey('malicious');
-    expect($fetched['sdp'])->toBe("v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n");
+    expect($fetched['sdp'])->toStartWith("v=0\r\no=- 12345 2 IN IP4 127.0.0.1\r\n");
 });
 
 test('queue join endpoint enforces rate limiting', function () {

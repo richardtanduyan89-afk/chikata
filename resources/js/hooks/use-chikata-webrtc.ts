@@ -107,7 +107,14 @@ interface MatchFoundEvent {
 interface SignalEvent {
     room_id: string;
     sender_id: string;
-    type: 'ready' | 'offer' | 'answer' | 'ice-candidate' | 'game' | 'typing';
+    type:
+        | 'ready'
+        | 'offer'
+        | 'answer'
+        | 'ice-candidate'
+        | 'ice-batch'
+        | 'game'
+        | 'typing';
     payload: Record<string, unknown> | null;
 }
 
@@ -261,6 +268,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const localStreamRef = useRef<MediaStream | null>(null);
     const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
     const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+    const outgoingIceBatchRef = useRef<Record<string, unknown>[]>([]);
+    const outgoingIceTimerRef = useRef<number | null>(null);
     const offerSentRef = useRef(false);
     const isInitiatorRef = useRef(false);
     const disconnectGraceTimerRef = useRef<number | null>(null);
@@ -284,6 +293,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 | 'offer'
                 | 'answer'
                 | 'ice-candidate'
+                | 'ice-batch'
                 | 'game'
                 | 'typing',
             payload: Record<string, unknown> | null = null,
@@ -318,6 +328,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             window.clearTimeout(typingTimeoutRef.current);
             typingTimeoutRef.current = null;
         }
+
+        if (outgoingIceTimerRef.current !== null) {
+            window.clearTimeout(outgoingIceTimerRef.current);
+            outgoingIceTimerRef.current = null;
+        }
+        outgoingIceBatchRef.current = [];
 
         setPartnerTyping(false);
 
@@ -455,19 +471,57 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 handlePeerConnected();
             };
 
+            const flushOutgoingIce = () => {
+                if (outgoingIceTimerRef.current !== null) {
+                    window.clearTimeout(outgoingIceTimerRef.current);
+                    outgoingIceTimerRef.current = null;
+                }
+                const batch = outgoingIceBatchRef.current;
+                outgoingIceBatchRef.current = [];
+                if (batch.length === 0 || roomIdRef.current !== roomId) {
+                    return;
+                }
+                void sendSignal(roomId, 'ice-batch', {
+                    candidates: batch,
+                }).catch(() => {});
+            };
+
             pc.onicecandidate = (event) => {
                 if (
                     event.candidate &&
                     event.candidate.candidate !== '' &&
                     roomIdRef.current === roomId
                 ) {
-                    void sendSignal(
-                        roomId,
-                        'ice-candidate',
+                    outgoingIceBatchRef.current.push(
                         event.candidate.toJSON() as Record<string, unknown>,
-                    ).catch(() => {});
+                    );
+                    if (outgoingIceBatchRef.current.length >= 12) {
+                        flushOutgoingIce();
+                    } else if (outgoingIceTimerRef.current === null) {
+                        outgoingIceTimerRef.current = window.setTimeout(
+                            flushOutgoingIce,
+                            120,
+                        );
+                    }
+                } else if (!event.candidate) {
+                    flushOutgoingIce();
                 }
             };
+
+            // Pre-create the offer immediately for initiator so ICE gathering runs in parallel with Pusher subscription
+            const prebuiltOfferPromise: Promise<RTCSessionDescriptionInit | null> =
+                initiator
+                    ? pc
+                          .createOffer()
+                          .then(async (offer) => {
+                              if (roomIdRef.current !== roomId) {
+                                  return null;
+                              }
+                              await pc.setLocalDescription(offer);
+                              return offer;
+                          })
+                          .catch(() => null)
+                    : Promise.resolve(null);
 
             pc.oniceconnectionstatechange = () => {
                 if (roomIdRef.current !== roomId) {
@@ -539,15 +593,25 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     if (event.type === 'ready') {
                         if (isInitiatorRef.current && !activePc.remoteDescription) {
                             setConnectionDetail('Sending video offer...');
-                            if (!offerSentRef.current || !activePc.localDescription) {
+                            if (!offerSentRef.current) {
                                 offerSentRef.current = true;
-                                const offer = await activePc.createOffer();
-                                await activePc.setLocalDescription(offer);
+                                const prebuilt = await prebuiltOfferPromise;
+                                const offer =
+                                    prebuilt ??
+                                    activePc.localDescription ??
+                                    (await (async () => {
+                                        const created =
+                                            await activePc.createOffer();
+                                        await activePc.setLocalDescription(
+                                            created,
+                                        );
+                                        return created;
+                                    })());
                                 await sendSignal(roomId, 'offer', {
                                     type: offer.type,
                                     sdp: offer.sdp,
                                 });
-                            } else {
+                            } else if (activePc.localDescription) {
                                 // Re-send existing offer in case partner missed the first one
                                 await sendSignal(roomId, 'offer', {
                                     type: activePc.localDescription.type,
@@ -636,6 +700,24 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             );
                         } else {
                             pendingCandidatesRef.current.push(candidate);
+                        }
+                    } else if (
+                        event.type === 'ice-batch' &&
+                        event.payload &&
+                        Array.isArray(event.payload.candidates)
+                    ) {
+                        for (const raw of event.payload.candidates) {
+                            const candidate =
+                                raw as unknown as RTCIceCandidateInit;
+                            if (activePc.remoteDescription) {
+                                await activePc
+                                    .addIceCandidate(
+                                        new RTCIceCandidate(candidate),
+                                    )
+                                    .catch(() => {});
+                            } else {
+                                pendingCandidatesRef.current.push(candidate);
+                            }
                         }
                     } else if (event.type === 'game' && event.payload) {
                         const gameKind =
@@ -870,7 +952,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 if (roomIdRef.current === roomId) {
                     void sendSignal(roomId, 'ready');
 
-                    // Retry 'ready' every 3000ms until remote SDP arrives so handshake never stalls
+                    // Retry 'ready' every 1200ms until remote SDP arrives for snappy connection
                     handshakeRetryTimerRef.current = window.setInterval(() => {
                         if (
                             roomIdRef.current !== roomId ||
@@ -886,7 +968,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         }
 
                         void sendSignal(roomId, 'ready').catch(() => {});
-                    }, 3000);
+                    }, 1200);
                 }
             });
         },
@@ -898,18 +980,17 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
 
-        const session = await chikataPost<SessionResponse>(
-            registerRoute.url(),
-            {},
-        );
-
-        // Fetch live STUN/TURN servers from Laravel (supports Render Metered/TURN env vars without rebuild)
-        try {
-            const iceRes = await fetch(iceServersRoute.url(), {
+        // Fetch session and live STUN/TURN servers in parallel for faster startup
+        const [session, iceRes] = await Promise.all([
+            chikataPost<SessionResponse>(registerRoute.url(), {}),
+            fetch(iceServersRoute.url(), {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' },
-            });
-            if (iceRes.ok) {
+            }).catch(() => null),
+        ]);
+
+        if (iceRes?.ok) {
+            try {
                 const iceData = (await iceRes.json()) as {
                     iceServers?: RTCIceServer[];
                     relayOnly?: boolean;
@@ -923,9 +1004,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         iceTransportPolicy: iceData.relayOnly ? 'relay' : 'all',
                     };
                 }
+            } catch {
+                // Keep default STUN servers
             }
-        } catch {
-            // Keep default STUN servers
         }
 
         peerIdRef.current = session.peer_id;

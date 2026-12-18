@@ -22,7 +22,7 @@ class SignalRequest extends FormRequest
             'peer_id' => ['required', 'uuid'],
             'peer_token' => ['required', 'string', 'size:40'],
             'room_id' => ['required', 'uuid'],
-            'type' => ['required', 'string', 'in:ready,offer,answer,ice-candidate,game,typing'],
+            'type' => ['required', 'string', 'in:ready,offer,answer,ice-candidate,ice-batch,game,typing'],
             'payload' => ['nullable', 'array'],
         ];
 
@@ -40,6 +40,15 @@ class SignalRequest extends FormRequest
                 'payload.sdpMid' => ['nullable', 'string', 'max:64'],
                 'payload.sdpMLineIndex' => ['nullable', 'integer', 'min:0', 'max:16'],
                 'payload.usernameFragment' => ['nullable', 'string', 'max:128'],
+            ],
+            'ice-batch' => [
+                ...$base,
+                'payload' => ['required', 'array'],
+                'payload.candidates' => ['required', 'array', 'min:1', 'max:30'],
+                'payload.candidates.*.candidate' => ['required', 'string', 'max:1024'],
+                'payload.candidates.*.sdpMid' => ['nullable', 'string', 'max:64'],
+                'payload.candidates.*.sdpMLineIndex' => ['nullable', 'integer', 'min:0', 'max:16'],
+                'payload.candidates.*.usernameFragment' => ['nullable', 'string', 'max:128'],
             ],
             'game' => [
                 ...$base,
@@ -80,6 +89,17 @@ class SignalRequest extends FormRequest
                 'sdpMLineIndex' => isset($payload['sdpMLineIndex']) ? (int) $payload['sdpMLineIndex'] : null,
                 'usernameFragment' => isset($payload['usernameFragment']) ? (string) $payload['usernameFragment'] : null,
             ], fn (mixed $value): bool => $value !== null),
+            'ice-batch' => [
+                'candidates' => array_values(array_map(
+                    fn (mixed $item): array => is_array($item) ? array_filter([
+                        'candidate' => (string) ($item['candidate'] ?? ''),
+                        'sdpMid' => isset($item['sdpMid']) ? (string) $item['sdpMid'] : null,
+                        'sdpMLineIndex' => isset($item['sdpMLineIndex']) ? (int) $item['sdpMLineIndex'] : null,
+                        'usernameFragment' => isset($item['usernameFragment']) ? (string) $item['usernameFragment'] : null,
+                    ], fn (mixed $value): bool => $value !== null) : [],
+                    is_array($payload['candidates'] ?? null) ? $payload['candidates'] : [],
+                )),
+            ],
             'game' => array_filter([
                 'game' => isset($payload['game']) ? (string) $payload['game'] : null,
                 'action' => (string) ($payload['action'] ?? ''),
