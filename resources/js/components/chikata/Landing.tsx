@@ -241,7 +241,7 @@ export default function Landing({
             </svg>
 
             {/* Cartoon-Paper CHIKATA Title Logo */}
-            <header className="relative z-10 -mt-2 mb-2 flex flex-col items-center">
+            <header className="relative z-10 -mt-4 mb-4 flex flex-col items-center">
                 <h1 className="sr-only">
                     Chikata — Free Pinoy Random Video Chat &amp; Mini-Games
                 </h1>
