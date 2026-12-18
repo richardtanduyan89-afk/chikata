@@ -1,5 +1,6 @@
 import { Camera, CameraOff, Video, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import ChikataLogo from '@/components/chikata/ChikataLogo';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 import type {
     MeetPreference,
@@ -215,7 +216,7 @@ export default function Landing({
     };
 
     return (
-        <div className="chikata-paper relative flex min-h-dvh items-center justify-center overflow-x-hidden bg-[#0F7A4D] px-4 py-8 text-[#1A1D1A] sm:py-10">
+        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-hidden bg-[#0F7A4D] px-4 py-8 text-[#1A1D1A] sm:gap-5 sm:py-10">
             <FallingLeaves />
 
             {/* Minimal scalloped paper top & bottom edges */}
@@ -239,41 +240,41 @@ export default function Landing({
                 <path d="M0,0 L1200,0 L1200,10 Q1185,24 1170,10 Q1155,24 1140,10 Q1125,24 1110,10 Q1095,24 1080,10 Q1065,24 1050,10 Q1035,24 1020,10 Q1005,24 990,10 Q975,24 960,10 Q945,24 930,10 Q915,24 900,10 Q885,24 870,10 Q855,24 840,10 Q825,24 810,10 Q795,24 780,10 Q765,24 750,10 Q735,24 720,10 Q705,24 690,10 Q675,24 660,10 Q645,24 630,10 Q615,24 600,10 Q585,24 570,10 Q555,24 540,10 Q525,24 510,10 Q495,24 480,10 Q465,24 450,10 Q435,24 420,10 Q405,24 390,10 Q375,24 360,10 Q345,24 330,10 Q315,24 300,10 Q285,24 270,10 Q255,24 240,10 Q225,24 210,10 Q195,24 180,10 Q165,24 150,10 Q135,24 120,10 Q105,24 90,10 Q75,24 60,10 Q45,24 30,10 Q15,24 0,10 Z" />
             </svg>
 
+            {/* Cartoon-Paper CHIKATA Title Logo */}
+            <ChikataLogo />
+
             {/* Center Playable Paper Panel */}
-            <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-8">
-                {/* Panel Header */}
-                <div className="mb-6 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[2px_2px_0_#1A1D1A]">
-                            <Video className="h-5 w-5 text-[#1A1D1A]" />
-                        </div>
-                        <h1 className="text-2xl font-black tracking-tight text-[#1A1D1A]">
-                            CHIKATA
-                        </h1>
-                    </div>
+            <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-7">
+                {/* Panel Status & Quick Cam Bar */}
+                <div className="mb-5 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-3 py-1 text-xs font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]">
+                        <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                        {Math.max(1, onlineCount)} online
+                    </span>
 
-                    <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-0.5 text-xs font-bold text-[#1A1D1A]">
-                            <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
-                            {Math.max(1, onlineCount)} online
-                        </span>
-
-                        <button
-                            type="button"
-                            onClick={() => void toggleCamCheck()}
-                            title={previewStream ? 'Close cam check' : 'Quick cam check'}
-                            className={`chikata-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold uppercase ${
-                                previewStream ? 'bg-[#FFD6E8]' : 'bg-[#A8DCFF]'
-                            }`}
-                        >
-                            {previewStream ? (
-                                <CameraOff className="h-3.5 w-3.5" strokeWidth={2.5} />
-                            ) : (
-                                <Camera className="h-3.5 w-3.5" strokeWidth={2.5} />
-                            )}
-                            <span>{previewStream ? 'Close' : 'Cam'}</span>
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => void toggleCamCheck()}
+                        title={
+                            previewStream ? 'Close cam check' : 'Quick cam check'
+                        }
+                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-extrabold uppercase ${
+                            previewStream ? 'bg-[#FFD6E8]' : 'bg-[#A8DCFF]'
+                        }`}
+                    >
+                        {previewStream ? (
+                            <CameraOff
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.5}
+                            />
+                        ) : (
+                            <Camera
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.5}
+                            />
+                        )}
+                        <span>{previewStream ? 'Close Cam' : 'Test Cam'}</span>
+                    </button>
                 </div>
 
                 {/* Quick Cam Check Preview */}
