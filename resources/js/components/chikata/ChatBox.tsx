@@ -3,16 +3,58 @@ import { useEffect, useRef, useState } from 'react';
 import type { CallStatus, ChatMessage } from '@/hooks/use-chikata-webrtc';
 
 const PINOY_ICEBREAKERS = [
+    // Food & Drinks
     'Kape or Milk Tea?',
+    'Jollibee Chickenjoy or Spicy?',
+    'Unsay favorite Pinoy street food nimo?',
+    'Unsay go-to comfort food nimo kung bad mood ka?',
+    'Sinigang or Adobo?',
+    'Pancit Canton: Calamansi, Chilimansi, or Sweet & Spicy?',
+    'Halo-halo or Mais con Yelo?',
+    'Unsay pinaka-lami nga restaurant o carenderia nga imong na-try?',
+    // Music, Movies & Entertainment
     'Unsay last song sa imong playlist?',
+    'Anime, K-Drama, or Movies?',
+    'Kinsa imong favorite OPM artist o band?',
+    'Unsay movie o series nga pwede nimo balik-balikon og tan-aw?',
+    'Horror movies or Comedy?',
+    'Unsay song nga instant good vibes para nimo?',
+    'Spotify or YouTube Music?',
+    // Lifestyle & Everyday Vibes
     'Night owl or morning person?',
     'Beach or Bukid?',
-    'Unsay favorite Pinoy street food nimo?',
     'Dogs or Cats?',
+    'Introvert, Extrovert, or Ambivert?',
+    'Rainy cozy weather or sunny beach day?',
+    'Unsay usual hobby nimo kung free imong adlaw?',
+    'Online shopping or mall strolling?',
+    'Unsay pinaka-una nimong buhaton pag-mata sa buntag?',
+    'Texting or Voice/Video call?',
+    // Travel & Dreams
     'If libre flight ugma, asa ka mo-adto?',
-    'Anime, K-Drama, or Movies?',
-    'Unsay go-to comfort food nimo?',
-    'Jollibee Chickenjoy or Spicy?',
+    'Dream country nga gusto nimo i-visit?',
+    'Local travel spot sa Pilipinas nga gusto nimo balikan?',
+    'Road trip with barkada or solo travel?',
+    'City life or probinsya life?',
+    // Gaming & Tech
+    'Unsay duwa nimo karon (ML, Valorant, Roblox, etc.)?',
+    'PC gaming, Console, or Mobile?',
+    'Unsay app nga pinaka-dugay nimo gamiton kada adlaw?',
+    'If mawala ang internet for 1 week, unsay imong buhaton?',
+    // Fun Would-You-Rather & Hypotheticals
+    'Invisible for a day or makalupad for a day?',
+    'Unlimited free coffee for life or unlimited free flights?',
+    'Time travel sa past or sa future?',
+    'Read minds or see 10 minutes into the future?',
+    'Never stuck in traffic again or never wait in line again?',
+    // Deep & Chill Late-Night Chika
+    'Unsay biggest goal nimo this year?',
+    'Unsay skill nga gusto kaayo nimo ma-learn?',
+    'Unsay best advice nga imong nadawat?',
+    'Unsay small thing nga maka-happy dayon nimo?',
+    'Unsay pinaka-memorable nga panghitabo sa imong week?',
+    'Describe your current mood in 3 words!',
+    'Unsay unpopular opinion nimo nga ipaglaban gyud nimo?',
 ];
 
 interface ChatBoxProps {
@@ -36,10 +78,17 @@ export default function ChatBox({
 }: ChatBoxProps) {
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
-    const lastTopicIdxRef = useRef<number>(-1);
+    const usedTopicsRef = useRef<Set<string>>(new Set());
     const bottomRef = useRef<HTMLDivElement | null>(null);
 
     const canSend = status === 'connected' || status === 'connecting';
+
+    // Reset per-session used topic checker whenever a new call session starts/ends
+    useEffect(() => {
+        if (messages.length <= 1 || !canSend) {
+            usedTopicsRef.current.clear();
+        }
+    }, [canSend, messages.length]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,16 +118,32 @@ export default function ChatBox({
             return;
         }
 
-        let nextIdx = Math.floor(Math.random() * PINOY_ICEBREAKERS.length);
-        if (nextIdx === lastTopicIdxRef.current) {
-            nextIdx = (nextIdx + 1) % PINOY_ICEBREAKERS.length;
+        // Collect all topics already shown in THIS call session (both yours and partner's)
+        const sessionUsed = new Set<string>(usedTopicsRef.current);
+        for (const msg of messages) {
+            if (msg.text.startsWith('Topic: ')) {
+                sessionUsed.add(msg.text.slice(7));
+            }
         }
-        lastTopicIdxRef.current = nextIdx;
+
+        let available = PINOY_ICEBREAKERS.filter(
+            (topic) => !sessionUsed.has(topic),
+        );
+
+        // Only recycle if all 45 topics were already exhausted in this single call
+        if (available.length === 0) {
+            usedTopicsRef.current.clear();
+            available = [...PINOY_ICEBREAKERS];
+        }
+
+        const chosen = available[Math.floor(Math.random() * available.length)];
+        usedTopicsRef.current.add(chosen);
 
         setSending(true);
         try {
-            await onSend(`Topic: ${PINOY_ICEBREAKERS[nextIdx]}`);
+            await onSend(`Topic: ${chosen}`);
         } catch (err) {
+            usedTopicsRef.current.delete(chosen);
             console.error('Failed to send icebreaker:', err);
         } finally {
             setSending(false);
