@@ -30,6 +30,7 @@ export default function Welcome({
         rps,
         ttt,
         tod,
+        chase,
         startChat,
         findMatch,
         nextMatch,
@@ -47,6 +48,8 @@ export default function Welcome({
         playTttMove,
         resetTtt,
         drawTruthOrDare,
+        moveChase,
+        resetChase,
         reportPartner,
     } = useChikataWebRtc(broadcastConfig);
 
@@ -77,6 +80,7 @@ export default function Welcome({
                     rps={rps}
                     ttt={ttt}
                     tod={tod}
+                    chase={chase}
                     onStartMatch={findMatch}
                     onNext={nextMatch}
                     onPause={pauseChat}
@@ -93,6 +97,8 @@ export default function Welcome({
                     onPlayTtt={playTttMove}
                     onResetTtt={resetTtt}
                     onDrawTod={drawTruthOrDare}
+                    onMoveChase={moveChase}
+                    onResetChase={resetChase}
                     onReport={reportPartner}
                 />
             ) : (

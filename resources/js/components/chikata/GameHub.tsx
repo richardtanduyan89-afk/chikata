@@ -1,6 +1,19 @@
-import { Flame, Grid3X3, Hand, RotateCcw, Sparkles, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import {
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    ChevronUp,
+    Flame,
+    Grid3X3,
+    Hand,
+    RotateCcw,
+    Sparkles,
+    X,
+    Zap,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
+    ChaseState,
     GameType,
     RpsChoice,
     RpsState,
@@ -13,6 +26,7 @@ interface GameHubProps {
     rps: RpsState;
     ttt: TttState;
     tod: TodState;
+    chase: ChaseState;
     partnerNickname: string | null;
     onSelectGame: (game: GameType) => void;
     onPickRps: (choice: RpsChoice) => void;
@@ -20,6 +34,8 @@ interface GameHubProps {
     onPlayTtt: (cellIdx: number) => void;
     onResetTtt: () => void;
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
+    onMoveChase: (targetCell: number) => void;
+    onResetChase: () => void;
     onClose: () => void;
 }
 
@@ -165,6 +181,7 @@ export default function GameHub({
     rps,
     ttt,
     tod,
+    chase,
     partnerNickname,
     onSelectGame,
     onPickRps,
@@ -172,41 +189,119 @@ export default function GameHub({
     onPlayTtt,
     onResetTtt,
     onDrawTod,
+    onMoveChase,
+    onResetChase,
     onClose,
 }: GameHubProps) {
     const recentTodRef = useRef<string[]>([]);
-    const todClicksRef = useRef<number[]>([]);
     const [todCooldown, setTodCooldown] = useState(0);
+    const [chaseTimeLeft, setChaseTimeLeft] = useState(20);
     const partnerLabel = partnerNickname ?? 'Stranger';
 
+    const stepChase = useCallback(
+        (dRow: number, dCol: number) => {
+            if (chase.winner !== null) {
+                return;
+            }
+            const curRow = Math.floor(chase.myPos / 7);
+            const curCol = chase.myPos % 7;
+            const nextRow = curRow + dRow;
+            const nextCol = curCol + dCol;
+            if (nextRow < 0 || nextRow >= 5 || nextCol < 0 || nextCol >= 7) {
+                return;
+            }
+            onMoveChase(nextRow * 7 + nextCol);
+        },
+        [chase.myPos, chase.winner, onMoveChase],
+    );
+
+    // Live 20s timer display for Chase
     useEffect(() => {
-        if (todCooldown <= 0) {
+        if (!chase.startedAt || chase.winner !== null) {
+            setChaseTimeLeft(chase.startedAt ? 0 : 20);
             return;
         }
 
-        const timer = window.setInterval(() => {
-            setTodCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
-        }, 1000);
+        const updateTimer = () => {
+            const left = Math.ceil(
+                (chase.startedAt! + 20000 - Date.now()) / 1000,
+            );
+            setChaseTimeLeft(Math.max(0, left));
+        };
 
+        updateTimer();
+        const timer = window.setInterval(updateTimer, 200);
         return () => window.clearInterval(timer);
-    }, [todCooldown]);
+    }, [chase.startedAt, chase.winner]);
+
+    // Arrow keys & WASD controls when Chase tab is active
+    useEffect(() => {
+        if (activeGame !== 'chase') {
+            return;
+        }
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+
+            if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
+                event.preventDefault();
+                stepChase(-1, 0);
+            } else if (
+                event.key === 'ArrowDown' ||
+                event.key === 's' ||
+                event.key === 'S'
+            ) {
+                event.preventDefault();
+                stepChase(1, 0);
+            } else if (
+                event.key === 'ArrowLeft' ||
+                event.key === 'a' ||
+                event.key === 'A'
+            ) {
+                event.preventDefault();
+                stepChase(0, -1);
+            } else if (
+                event.key === 'ArrowRight' ||
+                event.key === 'd' ||
+                event.key === 'D'
+            ) {
+                event.preventDefault();
+                stepChase(0, 1);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [activeGame, stepChase]);
+
+    useEffect(() => {
+        const updateRemaining = () => {
+            const remaining = Math.ceil(
+                (tod.cooldownUntil - Date.now()) / 1000,
+            );
+            setTodCooldown(remaining > 0 ? remaining : 0);
+        };
+
+        updateRemaining();
+
+        if (tod.cooldownUntil <= Date.now()) {
+            return;
+        }
+
+        const timer = window.setInterval(updateRemaining, 250);
+        return () => window.clearInterval(timer);
+    }, [tod.cooldownUntil]);
 
     const handleDrawTod = (mode: 'truth' | 'dare') => {
         if (todCooldown > 0) {
-            return;
-        }
-
-        const now = Date.now();
-        const recentClicks = todClicksRef.current.filter(
-            (ts) => now - ts < 3000,
-        );
-        recentClicks.push(now);
-        todClicksRef.current = recentClicks;
-
-        // 1-2 clicks are instant; reaching 3 rapid clicks triggers a 10-second cooldown
-        if (recentClicks.length >= 3) {
-            todClicksRef.current = [];
-            setTodCooldown(10);
             return;
         }
 
@@ -266,6 +361,19 @@ export default function GameHub({
                     >
                         <Flame className="h-3 w-3" strokeWidth={2.5} />
                         Truth/Dare
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => onSelectGame('chase')}
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-black uppercase transition sm:text-[11px] ${
+                            activeGame === 'chase'
+                                ? 'bg-[#A8DCFF] shadow-[2px_2px_0_#1A1D1A]'
+                                : 'bg-[#FDF6E3] opacity-75 hover:opacity-100'
+                        }`}
+                    >
+                        <Zap className="h-3 w-3" strokeWidth={2.5} />
+                        Chase
                     </button>
                 </div>
 
@@ -519,6 +627,161 @@ export default function GameHub({
                                     : 'Dare'}
                             </span>
                         </button>
+                    </div>
+                </div>
+            )}
+
+            {/* 4. Real-Time Chase (Habolan!) */}
+            {activeGame === 'chase' && (
+                <div className="flex flex-col gap-2.5">
+                    {/* Role, Timer & Score Bar */}
+                    <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5 text-[11px] font-black">
+                        <span
+                            className={`rounded-md border border-[#1A1D1A] px-1.5 py-0.5 uppercase ${
+                                chase.amChaser
+                                    ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                    : 'bg-[#9BE7B8] text-[#1A1D1A]'
+                            }`}
+                        >
+                            {chase.amChaser ? 'Catch!' : 'Run!'}
+                        </span>
+                        <span>
+                            You {chase.myScore} – {chase.partnerScore}{' '}
+                            {partnerLabel}
+                        </span>
+                        <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5">
+                            {chaseTimeLeft}s
+                        </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                        {/* 7x5 Arena Grid */}
+                        <div className="grid grow grid-cols-7 gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5">
+                            {Array.from({ length: 35 }).map((_, idx) => {
+                                const isMe = idx === chase.myPos;
+                                const isPartner = idx === chase.partnerPos;
+                                const isCaughtTile = isMe && isPartner;
+
+                                const myR = Math.floor(chase.myPos / 7);
+                                const myC = chase.myPos % 7;
+                                const r = Math.floor(idx / 7);
+                                const c = idx % 7;
+                                const isAdjacent =
+                                    Math.abs(myR - r) + Math.abs(myC - c) === 1;
+
+                                return (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        disabled={
+                                            !isAdjacent || chase.winner !== null
+                                        }
+                                        onClick={() => onMoveChase(idx)}
+                                        className={`flex aspect-square items-center justify-center rounded-md border text-[10px] font-black transition ${
+                                            isCaughtTile
+                                                ? 'border-[#1A1D1A] bg-[#FBE37A] text-[#1A1D1A]'
+                                                : isMe
+                                                  ? chase.amChaser
+                                                      ? 'border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5]'
+                                                      : 'border-[#1A1D1A] bg-[#9BE7B8] text-[#1A1D1A]'
+                                                  : isPartner
+                                                    ? chase.amChaser
+                                                        ? 'border-[#1A1D1A] bg-[#9BE7B8] text-[#1A1D1A]'
+                                                        : 'border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5]'
+                                                    : isAdjacent &&
+                                                        chase.winner === null
+                                                      ? 'border-[#1A1D1A]/30 bg-[#FFFDF5]/85 hover:bg-[#FBE37A]'
+                                                      : 'border-[#1A1D1A]/20 bg-[#FDF6E3]/90'
+                                        }`}
+                                    >
+                                        {isCaughtTile
+                                            ? '!'
+                                            : isMe
+                                              ? 'U'
+                                              : isPartner
+                                                ? 'P'
+                                                : ''}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* D-Pad or Result */}
+                        {chase.winner ? (
+                            <div className="flex w-28 shrink-0 flex-col items-center gap-2 text-center">
+                                <span
+                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
+                                        chase.winner === 'self'
+                                            ? 'bg-[#9BE7B8]'
+                                            : 'bg-[#FFD6E8]'
+                                    }`}
+                                >
+                                    {chase.winner === 'self'
+                                        ? 'YOU WIN!'
+                                        : 'YOU LOSE!'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={onResetChase}
+                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-xs font-black uppercase"
+                                >
+                                    <RotateCcw
+                                        className="h-3.5 w-3.5"
+                                        strokeWidth={2.5}
+                                    />
+                                    Swap
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="grid w-28 shrink-0 grid-cols-3 gap-1">
+                                <div />
+                                <button
+                                    type="button"
+                                    aria-label="Move up"
+                                    onClick={() => stepChase(-1, 0)}
+                                    className="chikata-btn flex h-8 items-center justify-center rounded-lg bg-[#FDF6E3]"
+                                >
+                                    <ChevronUp
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                </button>
+                                <div />
+                                <button
+                                    type="button"
+                                    aria-label="Move left"
+                                    onClick={() => stepChase(0, -1)}
+                                    className="chikata-btn flex h-8 items-center justify-center rounded-lg bg-[#FDF6E3]"
+                                >
+                                    <ChevronLeft
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label="Move down"
+                                    onClick={() => stepChase(1, 0)}
+                                    className="chikata-btn flex h-8 items-center justify-center rounded-lg bg-[#FDF6E3]"
+                                >
+                                    <ChevronDown
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label="Move right"
+                                    onClick={() => stepChase(0, 1)}
+                                    className="chikata-btn flex h-8 items-center justify-center rounded-lg bg-[#FDF6E3]"
+                                >
+                                    <ChevronRight
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

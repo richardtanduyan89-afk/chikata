@@ -24,6 +24,7 @@ import ChatBox from '@/components/chikata/ChatBox';
 import GameHub from '@/components/chikata/GameHub';
 import type {
     CallStatus,
+    ChaseState,
     ChatMessage,
     GameType,
     PartnerInfo,
@@ -53,6 +54,7 @@ interface VideoRoomProps {
     rps: RpsState;
     ttt: TttState;
     tod: TodState;
+    chase: ChaseState;
     onStartMatch: () => void;
     onNext: () => void;
     onPause: () => void;
@@ -69,6 +71,8 @@ interface VideoRoomProps {
     onPlayTtt: (cellIdx: number) => void;
     onResetTtt: () => void;
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
+    onMoveChase: (targetCell: number) => void;
+    onResetChase: () => void;
     onReport: (reason: ReportReason) => Promise<void>;
 }
 
@@ -120,6 +124,7 @@ export default function VideoRoom({
     rps,
     ttt,
     tod,
+    chase,
     onStartMatch,
     onNext,
     onPause,
@@ -136,6 +141,8 @@ export default function VideoRoom({
     onPlayTtt,
     onResetTtt,
     onDrawTod,
+    onMoveChase,
+    onResetChase,
     onReport,
 }: VideoRoomProps) {
     const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -521,6 +528,7 @@ export default function VideoRoom({
                             rps={rps}
                             ttt={ttt}
                             tod={tod}
+                            chase={chase}
                             partnerNickname={partner?.nickname ?? null}
                             onSelectGame={onSelectGame}
                             onPickRps={onPickRps}
@@ -528,6 +536,8 @@ export default function VideoRoom({
                             onPlayTtt={onPlayTtt}
                             onResetTtt={onResetTtt}
                             onDrawTod={onDrawTod}
+                            onMoveChase={onMoveChase}
+                            onResetChase={onResetChase}
                             onClose={onToggleRps}
                         />
                     </div>
