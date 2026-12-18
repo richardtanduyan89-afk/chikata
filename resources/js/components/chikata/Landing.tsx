@@ -92,7 +92,7 @@ const GENDER_OPTIONS: {
     { value: 'girl', label: 'Girl', icon: 'girl', activeBg: 'bg-[#FFD6E8]' },
     {
         value: 'other',
-        label: 'LGBT+',
+        label: 'Anyone',
         icon: 'rainbow',
         activeBg: 'bg-[#FBE37A]',
     },
@@ -104,14 +104,14 @@ const PREFER_OPTIONS: {
     icon: 'boy' | 'girl' | 'rainbow';
     activeBg: string;
 }[] = [
+    { value: 'boy', label: 'Boy', icon: 'boy', activeBg: 'bg-[#A8DCFF]' },
+    { value: 'girl', label: 'Girl', icon: 'girl', activeBg: 'bg-[#FFD6E8]' },
     {
         value: 'any',
         label: 'Anyone',
         icon: 'rainbow',
         activeBg: 'bg-[#9BE7B8]',
     },
-    { value: 'girl', label: 'Girl', icon: 'girl', activeBg: 'bg-[#FFD6E8]' },
-    { value: 'boy', label: 'Boy', icon: 'boy', activeBg: 'bg-[#A8DCFF]' },
 ];
 
 interface LandingProps {
