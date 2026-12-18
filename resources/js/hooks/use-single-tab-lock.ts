@@ -197,12 +197,31 @@ export function useSingleTabLock(): {
             }
         };
 
+        const handleVisibility = () => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+            const current = readLock();
+            if (
+                current &&
+                current.tabId !== myId &&
+                Date.now() - current.ts < LOCK_TTL_MS
+            ) {
+                isDuplicateRef.current = true;
+                setIsDuplicateTab(true);
+            } else if (!isDuplicateRef.current) {
+                writeLock(myId);
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibility);
         window.addEventListener('pagehide', release);
         window.addEventListener('beforeunload', release);
 
         return () => {
             window.clearInterval(heartbeat);
             window.removeEventListener('storage', handleStorage);
+            document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('pagehide', release);
             window.removeEventListener('beforeunload', release);
             release();

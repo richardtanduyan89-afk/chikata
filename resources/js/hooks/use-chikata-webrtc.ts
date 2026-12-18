@@ -2249,15 +2249,43 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         [leaveRoomChannel, teardownPeerConnection],
     );
 
-    // 3000ms queue heartbeat while searching: keeps peer fresh (no ghost matches)
-    // and immediately catches any missed WebSocket MatchFound events
+    // 3000ms queue heartbeat while searching: keeps peer fresh (no ghost matches),
+    // catches any missed WebSocket MatchFound events, and auto-pauses searching if
+    // the browser/app moves to background (prevents FB in-app browser + Chrome self-match on CP)
     useEffect(() => {
         if (status !== 'searching') {
             return;
         }
 
+        const handleVisibilityChange = () => {
+            if (document.visibilityState !== 'hidden') {
+                return;
+            }
+
+            if (peerIdRef.current && peerTokenRef.current) {
+                void chikataPost(
+                    leaveRoute.url(),
+                    {
+                        peer_id: peerIdRef.current,
+                        peer_token: peerTokenRef.current,
+                        room_id: roomIdRef.current,
+                        reason: 'left',
+                    },
+                    { keepalive: true },
+                ).catch(() => {});
+            }
+
+            setStatus('ready');
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
         const interval = window.setInterval(async () => {
-            if (!peerIdRef.current || !peerTokenRef.current) {
+            if (
+                document.visibilityState === 'hidden' ||
+                !peerIdRef.current ||
+                !peerTokenRef.current
+            ) {
                 return;
             }
 
@@ -2285,7 +2313,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             }
         }, 3000);
 
-        return () => window.clearInterval(interval);
+        return () => {
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
+            window.clearInterval(interval);
+        };
     }, [enterRoom, joinQueue, status]);
 
     // Cleanly notify partner & release media when user closes the browser tab
