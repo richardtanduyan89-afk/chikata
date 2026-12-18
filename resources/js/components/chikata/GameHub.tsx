@@ -1,5 +1,5 @@
 import { Flame, Grid3X3, Hand, RotateCcw, Sparkles, X } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
     GameType,
     RpsChoice,
@@ -32,6 +32,22 @@ const TRUTHS = [
     'Kinsa ang last person nga gi-search nimo sa social media?',
     'Unsay pinaka-dako nimo nga red flag?',
     'If makabalik ka sa past, unsang adlawa imong balikan?',
+    'Unsay pinaka-dugay nimo nga pagka-late ug unsay rason?',
+    'Naka-stalk na ba ka sa imong ex lately? Honest answer!',
+    'Unsay song nga guilty pleasure nimo pero di ka mo-angkon?',
+    'Kinsa imong celebrity crush karon?',
+    'Unsay pinaka-mahal nga impulse buy nimo nga gi-regret nimo?',
+    'Naka-send na ba ka og message sa wrong person? Unsay sulod?',
+    'Unsay imong biggest green flag?',
+    'Unsay first impression nimo nako pag-appear sa akong cam?',
+    'If makadaog kag 1 million pesos ugma, unsay una nimong paliton?',
+    'Unsay pinaka-dugay nimo nga wala nakatulog ug ngano?',
+    'Naka-pretend na ba ka nga busy para lang dili mo-reply?',
+    'Unsay pinaka-sweet nga gibuhat sa usa ka tao para nimo?',
+    'Unsay pinaka-dili nimo malimtan nga late-night chika?',
+    'Love at first sight or slow burn?',
+    'Unsay habit nimo nga gusto nimo i-change this year?',
+    'If mag-movie about sa imong life, unsay title?',
 ];
 
 const DARES = [
@@ -43,6 +59,22 @@ const DARES = [
     'Pag-thumbs up gamit imong ilong o siko sa cam!',
     'I-rate ang imong current mood from 1-10 gamit facial expression lang!',
     'Mag-act nga murag vlogger nga nag-intro for 5 seconds!',
+    'I-compliment ko in 3 different ways in 10 seconds!',
+    'Mag-finger heart sa cam while doing your cutest smile!',
+    'Isulti imong nickname backwards as fast as you can!',
+    'Mag-acting nga murag artista sa teleserye nga nag-drama for 5 seconds!',
+    'I-balance og 5 seconds ang bisan unsang gamay nga butang sa imong kamot!',
+    'Mag-beatbox o mag-hum og sikat nga TikTok sound for 5 seconds!',
+    'Pakita imong best "model pose" sa cam for 5 seconds!',
+    'Sulti og tongue twister 3 times fast: "Minekaniko ni Moniko ang makina!"',
+    'Mag-slow motion wave sa camera for 5 seconds!',
+    'I-describe imong adlaw karon using ONLY hand gestures (no talking)!',
+    'Mag-wink gamit ang left eye then right eye!',
+    'I-announce imong favorite food nga murag news anchor!',
+    'Mag-rockstar air guitar solo for 5 seconds!',
+    'I-spell imong name sa hangin gamit imong tudlo!',
+    'Mag-pose og peace sign tapos i-freeze for 5 seconds!',
+    'Hatagi ko og 10/10 movie trailer voiceover para sa "Chikata"!',
 ];
 
 function HandIcon({
@@ -142,17 +174,49 @@ export default function GameHub({
     onDrawTod,
     onClose,
 }: GameHubProps) {
-    const lastTodIdxRef = useRef(-1);
+    const recentTodRef = useRef<string[]>([]);
+    const todClicksRef = useRef<number[]>([]);
+    const [todCooldown, setTodCooldown] = useState(0);
     const partnerLabel = partnerNickname ?? 'Stranger';
 
-    const handleDrawTod = (mode: 'truth' | 'dare') => {
-        const list = mode === 'truth' ? TRUTHS : DARES;
-        let idx = Math.floor(Math.random() * list.length);
-        if (idx === lastTodIdxRef.current) {
-            idx = (idx + 1) % list.length;
+    useEffect(() => {
+        if (todCooldown <= 0) {
+            return;
         }
-        lastTodIdxRef.current = idx;
-        onDrawTod(mode, list[idx]);
+
+        const timer = window.setInterval(() => {
+            setTodCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+
+        return () => window.clearInterval(timer);
+    }, [todCooldown]);
+
+    const handleDrawTod = (mode: 'truth' | 'dare') => {
+        if (todCooldown > 0) {
+            return;
+        }
+
+        const now = Date.now();
+        const recentClicks = todClicksRef.current.filter(
+            (ts) => now - ts < 3000,
+        );
+        recentClicks.push(now);
+        todClicksRef.current = recentClicks;
+
+        // 1-2 clicks are instant; reaching 3 rapid clicks triggers a 10-second cooldown
+        if (recentClicks.length >= 3) {
+            todClicksRef.current = [];
+            setTodCooldown(10);
+            return;
+        }
+
+        const list = mode === 'truth' ? TRUTHS : DARES;
+        const pool = list.filter((item) => !recentTodRef.current.includes(item));
+        const source = pool.length > 0 ? pool : list;
+        const chosen = source[Math.floor(Math.random() * source.length)];
+
+        recentTodRef.current = [...recentTodRef.current.slice(-7), chosen];
+        onDrawTod(mode, chosen);
     };
 
     const bothRpsPicked = rps.myChoice !== null && rps.partnerChoice !== null;
@@ -428,19 +492,27 @@ export default function GameHub({
                         </p>
                     )}
 
+                    {todCooldown > 0 && (
+                        <p className="text-center text-xs font-extrabold text-[#E84C3D]">
+                            Hinay-hinay lang! Cooldown: {todCooldown}s
+                        </p>
+                    )}
+
                     <div className="grid grid-cols-2 gap-2.5">
                         <button
                             type="button"
+                            disabled={todCooldown > 0}
                             onClick={() => handleDrawTod('truth')}
-                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#A8DCFF] py-2.5 text-xs font-black text-[#1A1D1A] uppercase"
+                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#A8DCFF] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-45"
                         >
                             <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
                             Truth
                         </button>
                         <button
                             type="button"
+                            disabled={todCooldown > 0}
                             onClick={() => handleDrawTod('dare')}
-                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD6E8] py-2.5 text-xs font-black text-[#1A1D1A] uppercase"
+                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD6E8] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-45"
                         >
                             <Flame className="h-3.5 w-3.5" strokeWidth={2.5} />
                             Dare
