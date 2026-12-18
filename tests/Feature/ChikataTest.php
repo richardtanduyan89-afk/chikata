@@ -426,3 +426,17 @@ test('online count does not double-count active callers and drops immediately wh
     $matchmaking->removeOnlinePeer('visitor:'.$visitorSessionId);
     expect($matchmaking->getOnlineCount())->toBe(0);
 });
+
+test('seo sitemap and public meta tags render cleanly', function () {
+    $this->get(route('sitemap'))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+        ->assertSee('<urlset', false)
+        ->assertSee('<loc>', false);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('rel="canonical"', false)
+        ->assertSee('property="og:title"', false)
+        ->assertSee('application/ld+json', false);
+});

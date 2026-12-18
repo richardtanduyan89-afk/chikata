@@ -136,7 +136,13 @@ export default function Welcome({
 
     return (
         <>
-            <Head title="Chikata" />
+            <Head title="Chikata — Free Pinoy Random Video Chat & Mini-Games">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Tambay ug chika live sa Chikata! Free Pinoy random video chat with no sign-up, plus built-in Truth or Dare, Chess, Chase, Tic-Tac-Toe, Bato-Pik, and Duo Selfie."
+                />
+            </Head>
 
             {!isDuplicateTab && showSplash && (
                 <SplashLoader onFinish={handleSplashFinish} />

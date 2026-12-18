@@ -5,6 +5,7 @@ use App\Http\Controllers\ChikataController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ChikataController::class, 'index'])->name('home');
+Route::get('/sitemap.xml', [ChikataController::class, 'sitemap'])->name('sitemap');
 
 Route::prefix('chikata')
     ->name('chikata.')
