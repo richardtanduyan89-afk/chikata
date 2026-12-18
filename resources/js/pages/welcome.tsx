@@ -1,7 +1,10 @@
 import { Head, usePoll } from '@inertiajs/react';
+import { Layers, MonitorCheck } from 'lucide-react';
+import FallingLeaves from '@/components/chikata/FallingLeaves';
 import Landing from '@/components/chikata/Landing';
 import VideoRoom from '@/components/chikata/VideoRoom';
 import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
+import { useSingleTabLock } from '@/hooks/use-single-tab-lock';
 import type { BroadcastClientConfig } from '@/lib/chikata-echo';
 
 interface WelcomeProps {
@@ -9,7 +12,7 @@ interface WelcomeProps {
     broadcastConfig?: BroadcastClientConfig;
 }
 
-export default function Welcome({
+function ActiveChikataSession({
     onlineCount = 0,
     broadcastConfig,
 }: WelcomeProps) {
@@ -61,58 +64,107 @@ export default function Welcome({
     // Poll online count every 10s (keeps Render Free CPU/RAM light; auto-pauses when tab is hidden)
     usePoll(10000, { only: ['onlineCount'] });
 
+    return inSession ? (
+        <VideoRoom
+            status={status}
+            onlineCount={onlineCount}
+            connectionDetail={connectionDetail}
+            localStream={localStream}
+            remoteStream={remoteStream}
+            partner={partner}
+            sharedInterests={sharedInterests}
+            messages={messages}
+            isMuted={isMuted}
+            isCameraOff={isCameraOff}
+            isSoundMuted={isSoundMuted}
+            partnerTyping={partnerTyping}
+            activeGame={activeGame}
+            rps={rps}
+            ttt={ttt}
+            tod={tod}
+            chase={chase}
+            chess={chess}
+            onStartMatch={findMatch}
+            onNext={nextMatch}
+            onPause={pauseChat}
+            onExit={stopChat}
+            onToggleMute={toggleMute}
+            onToggleCamera={toggleCamera}
+            onToggleSound={toggleSound}
+            onSendMessage={sendChatMessage}
+            onTyping={notifyTyping}
+            onToggleRps={toggleRps}
+            onSelectGame={selectGame}
+            onPickRps={pickRps}
+            onNextRpsRound={nextRpsRound}
+            onPlayTtt={playTttMove}
+            onResetTtt={resetTtt}
+            onDrawTod={drawTruthOrDare}
+            onMoveChase={moveChase}
+            onResetChase={resetChase}
+            onPlayChess={playChessMove}
+            onResetChess={resetChess}
+            onReport={reportPartner}
+        />
+    ) : (
+        <Landing
+            onlineCount={onlineCount}
+            isStarting={status === 'requesting_media'}
+            error={mediaError}
+            onStart={startChat}
+        />
+    );
+}
+
+export default function Welcome({
+    onlineCount = 0,
+    broadcastConfig,
+}: WelcomeProps) {
+    const { isDuplicateTab, takeOverTab } = useSingleTabLock();
+
     return (
         <>
             <Head title="Chikata" />
 
-            {inSession ? (
-                <VideoRoom
-                    status={status}
-                    onlineCount={onlineCount}
-                    connectionDetail={connectionDetail}
-                    localStream={localStream}
-                    remoteStream={remoteStream}
-                    partner={partner}
-                    sharedInterests={sharedInterests}
-                    messages={messages}
-                    isMuted={isMuted}
-                    isCameraOff={isCameraOff}
-                    isSoundMuted={isSoundMuted}
-                    partnerTyping={partnerTyping}
-                    activeGame={activeGame}
-                    rps={rps}
-                    ttt={ttt}
-                    tod={tod}
-                    chase={chase}
-                    chess={chess}
-                    onStartMatch={findMatch}
-                    onNext={nextMatch}
-                    onPause={pauseChat}
-                    onExit={stopChat}
-                    onToggleMute={toggleMute}
-                    onToggleCamera={toggleCamera}
-                    onToggleSound={toggleSound}
-                    onSendMessage={sendChatMessage}
-                    onTyping={notifyTyping}
-                    onToggleRps={toggleRps}
-                    onSelectGame={selectGame}
-                    onPickRps={pickRps}
-                    onNextRpsRound={nextRpsRound}
-                    onPlayTtt={playTttMove}
-                    onResetTtt={resetTtt}
-                    onDrawTod={drawTruthOrDare}
-                    onMoveChase={moveChase}
-                    onResetChase={resetChase}
-                    onPlayChess={playChessMove}
-                    onResetChess={resetChess}
-                    onReport={reportPartner}
-                />
+            {isDuplicateTab ? (
+                <div className="chikata-dots relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#0F7A4D] p-4 text-[#1A1D1A]">
+                    <FallingLeaves />
+
+                    <div className="chikata-paper chikata-panel chikata-panel-in relative z-10 flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-[#FFFDF5] p-6 text-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] shadow-[3px_3px_0_#1A1D1A]">
+                            <Layers
+                                className="h-7 w-7 text-[#1A1D1A]"
+                                strokeWidth={2.5}
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <h1 className="text-lg font-black tracking-tight uppercase">
+                                Chikata is already open
+                            </h1>
+                            <p className="text-xs leading-relaxed font-bold text-[#1A1D1A]/75">
+                                Only one active tab is allowed per browser so
+                                you don&apos;t match with yourself.
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={takeOverTab}
+                            className="chikata-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#9BE7B8] px-4 py-3 text-xs font-black tracking-wide text-[#1A1D1A] uppercase"
+                        >
+                            <MonitorCheck
+                                className="h-4 w-4"
+                                strokeWidth={2.5}
+                            />
+                            <span>Use This Tab Instead</span>
+                        </button>
+                    </div>
+                </div>
             ) : (
-                <Landing
+                <ActiveChikataSession
                     onlineCount={onlineCount}
-                    isStarting={status === 'requesting_media'}
-                    error={mediaError}
-                    onStart={startChat}
+                    broadcastConfig={broadcastConfig}
                 />
             )}
         </>

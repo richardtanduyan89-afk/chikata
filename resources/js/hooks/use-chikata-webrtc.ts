@@ -2204,8 +2204,14 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         return () => {
             window.removeEventListener('pagehide', handlePageHide);
             window.removeEventListener('beforeunload', handlePageHide);
+            handlePageHide();
+            teardownPeerConnection();
+            leaveRoomChannel();
+            if (peerIdRef.current && echoRef.current) {
+                echoRef.current.leave(`chikata.peer.${peerIdRef.current}`);
+            }
         };
-    }, []);
+    }, [leaveRoomChannel, teardownPeerConnection]);
 
     return {
         status,
