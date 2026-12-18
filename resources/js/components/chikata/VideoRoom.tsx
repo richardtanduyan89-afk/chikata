@@ -38,6 +38,7 @@ import { chikataSfx } from '@/lib/chikata-sfx';
 
 interface VideoRoomProps {
     status: CallStatus;
+    onlineCount: number;
     connectionDetail: string;
     localStream: MediaStream | null;
     remoteStream: MediaStream | null;
@@ -104,6 +105,7 @@ const STATUS_BADGE: Record<
 
 export default function VideoRoom({
     status,
+    onlineCount,
     connectionDetail,
     localStream,
     remoteStream,
@@ -280,6 +282,11 @@ export default function VideoRoom({
                                 className={`h-2 w-2 rounded-full ${currentStatus.dot}`}
                             />
                             <span>{currentStatus.text}</span>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-1 text-[11px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A]">
+                            <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                            <span>{Math.max(1, onlineCount)} online</span>
                         </div>
                     </div>
 

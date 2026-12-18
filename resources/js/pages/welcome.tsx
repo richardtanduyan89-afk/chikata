@@ -1,5 +1,4 @@
 import { Head, usePoll } from '@inertiajs/react';
-import { useEffect } from 'react';
 import Landing from '@/components/chikata/Landing';
 import VideoRoom from '@/components/chikata/VideoRoom';
 import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
@@ -53,20 +52,8 @@ export default function Welcome({
 
     const inSession = status !== 'idle' && status !== 'requesting_media';
 
-    // Poll online count every 3000ms while on the landing screen; pause during active calls
-    const { start: startPoll, stop: stopPoll } = usePoll(
-        3000,
-        { only: ['onlineCount'] },
-        { autoStart: false },
-    );
-
-    useEffect(() => {
-        if (inSession) {
-            stopPoll();
-        } else {
-            startPoll();
-        }
-    }, [inSession, startPoll, stopPoll]);
+    // Poll online count every 3000ms (auto-pauses when browser tab is hidden)
+    usePoll(3000, { only: ['onlineCount'] });
 
     return (
         <>
@@ -75,6 +62,7 @@ export default function Welcome({
             {inSession ? (
                 <VideoRoom
                     status={status}
+                    onlineCount={onlineCount}
                     connectionDetail={connectionDetail}
                     localStream={localStream}
                     remoteStream={remoteStream}
