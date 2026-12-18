@@ -249,12 +249,102 @@ function FallingItemSvg({
     );
 }
 
+interface WindGustSpec {
+    id: number;
+    top: string;
+    width: number;
+    duration: number;
+    delay: number;
+    variant: 0 | 1;
+}
+
+const WIND_GUSTS: WindGustSpec[] = [
+    { id: 1, top: '14%', width: 210, duration: 10.5, delay: -1.5, variant: 0 },
+    { id: 2, top: '34%', width: 170, duration: 12.5, delay: -6.2, variant: 1 },
+    { id: 3, top: '56%', width: 230, duration: 11.2, delay: -3.8, variant: 0 },
+    { id: 4, top: '76%', width: 185, duration: 13.4, delay: -9.1, variant: 1 },
+    { id: 5, top: '88%', width: 160, duration: 11.8, delay: -5.0, variant: 0 },
+];
+
+function WindGustSvg({
+    width,
+    variant,
+}: {
+    width: number;
+    variant: 0 | 1;
+}) {
+    const height = Math.round(width * 0.28);
+
+    if (variant === 0) {
+        // Curled cartoon breeze streak with upper swirl
+        return (
+            <svg width={width} height={height} viewBox="0 0 220 62" fill="none">
+                <path
+                    d="M8 38C56 38 112 36 164 36C184 36 196 28 196 18C196 10 189 6 181 6C174 6 169 11 169 17C169 22 173 25 178 25"
+                    stroke="#FFFDF5"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M38 50C82 50 124 49 162 49C174 49 182 53 182 57"
+                    stroke="#9BE7B8"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M24 24C56 24 88 23 118 23"
+                    stroke="#FFFDF5"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeDasharray="10 12"
+                />
+            </svg>
+        );
+    }
+
+    // Playful double-ribbon wind gust
+    return (
+        <svg width={width} height={height} viewBox="0 0 220 62" fill="none">
+            <path
+                d="M12 24C64 24 120 26 172 26C190 26 202 33 202 42C202 49 196 54 189 54C183 54 179 49 179 44"
+                stroke="#FFFDF5"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+            />
+            <path
+                d="M44 12C88 12 132 13 170 13"
+                stroke="#FBE37A"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeDasharray="14 10"
+            />
+        </svg>
+    );
+}
+
 const FallingLeaves = memo(function FallingLeaves() {
     return (
         <div
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
         >
+            {/* Cartoon Wind Gusts Gliding Across Background */}
+            {WIND_GUSTS.map((gust, index) => (
+                <div
+                    key={`wind-${gust.id}`}
+                    className={`chikata-wind-glide absolute left-0 ${
+                        index % 2 === 1 ? 'hidden sm:block' : ''
+                    }`}
+                    style={{
+                        top: gust.top,
+                        animationDuration: `${gust.duration}s`,
+                        animationDelay: `${gust.delay}s`,
+                    }}
+                >
+                    <WindGustSvg width={gust.width} variant={gust.variant} />
+                </div>
+            ))}
+
             {FALLING_ITEMS.map((item, index) => (
                 <div
                     key={item.id}

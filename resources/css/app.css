@@ -240,6 +240,30 @@
     animation-iteration-count: infinite;
 }
 
+@keyframes chikata-wind-glide {
+    0% {
+        transform: translate3d(-260px, 0, 0);
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.34;
+    }
+    75% {
+        opacity: 0.28;
+    }
+    100% {
+        transform: translate3d(calc(100vw + 260px), -14px, 0);
+        opacity: 0;
+    }
+}
+
+.chikata-wind-glide {
+    will-change: transform, opacity;
+    animation-name: chikata-wind-glide;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    animation-iteration-count: infinite;
+}
+
 .chikata-panel-in {
     animation: chikata-panel-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -247,6 +271,7 @@
 @media (prefers-reduced-motion: reduce) {
     .chikata-leaf-fall,
     .chikata-leaf-sway,
+    .chikata-wind-glide,
     .chikata-panel-in {
         animation: none;
     }
