@@ -41,6 +41,20 @@
         <x-inertia::head>
             <title>{{ config('app.name', 'Chikata') }}</title>
         </x-inertia::head>
+
+        @if (config('chikata.ga_measurement_id'))
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode((string) config('chikata.ga_measurement_id')) }}"></script>
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', @js((string) config('chikata.ga_measurement_id')));
+            </script>
+        @endif
+
+        @if (config('chikata.cf_analytics_token'))
+            <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ e((string) config('chikata.cf_analytics_token')) }}"}'></script>
+        @endif
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />

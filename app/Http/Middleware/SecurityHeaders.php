@@ -52,6 +52,18 @@ class SecurityHeaders
             $connectSrc[] = "https://sockjs-{$cluster}.pusher.com";
         }
 
+        if (config('chikata.ga_measurement_id', '') !== '') {
+            $scriptSrc[] = 'https://www.googletagmanager.com';
+            $connectSrc[] = 'https://www.google-analytics.com';
+            $connectSrc[] = 'https://*.google-analytics.com';
+            $connectSrc[] = 'https://*.analytics.google.com';
+        }
+
+        if (config('chikata.cf_analytics_token', '') !== '') {
+            $scriptSrc[] = 'https://static.cloudflareinsights.com';
+            $connectSrc[] = 'https://cloudflareinsights.com';
+        }
+
         if (app()->isLocal()) {
             $scriptSrc[] = 'http://localhost:5173';
             $scriptSrc[] = 'http://127.0.0.1:5173';
