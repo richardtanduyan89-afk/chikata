@@ -27,6 +27,7 @@ export default function ChatBox({
 }: ChatBoxProps) {
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
+    const [outOfTopics, setOutOfTopics] = useState(false);
     const topicDeckRef = useRef<string[]>(createShuffledDeck(CHIKATA_TOPICS));
     const usedTopicsRef = useRef<Set<string>>(new Set());
     const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -38,6 +39,7 @@ export default function ChatBox({
         if (messages.length <= 1 || !canSend) {
             usedTopicsRef.current.clear();
             topicDeckRef.current = createShuffledDeck(CHIKATA_TOPICS);
+            setOutOfTopics(false);
         }
     }, [canSend, messages.length]);
 
@@ -86,18 +88,16 @@ export default function ChatBox({
             }
         }
 
-        // Only reshuffle if all 110 topics were already exhausted in this single call
+        // If all 110 topics were already used in this session, notify the user
         if (!chosen) {
-            usedTopicsRef.current.clear();
-            topicDeckRef.current = createShuffledDeck(CHIKATA_TOPICS);
-            chosen = topicDeckRef.current.pop();
-        }
-
-        if (!chosen) {
+            setOutOfTopics(true);
             return;
         }
 
         usedTopicsRef.current.add(chosen);
+        if (usedTopicsRef.current.size >= CHIKATA_TOPICS.length) {
+            setOutOfTopics(true);
+        }
 
         setSending(true);
         try {
@@ -125,13 +125,19 @@ export default function ChatBox({
                     {canSend && (
                         <button
                             type="button"
-                            disabled={sending}
+                            disabled={sending || outOfTopics}
                             onClick={() => void sendIcebreaker()}
-                            title="Send random Pinoy icebreaker topic"
-                            className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-1 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase disabled:opacity-50"
+                            title={
+                                outOfTopics
+                                    ? 'Out of topics for this call'
+                                    : 'Send random Pinoy icebreaker topic'
+                            }
+                            className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-1 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <Sparkles className="h-3 w-3" strokeWidth={2.5} />
-                            <span>Topic?</span>
+                            <span>
+                                {outOfTopics ? 'Out of Topics' : 'Topic?'}
+                            </span>
                         </button>
                     )}
 
@@ -148,6 +154,12 @@ export default function ChatBox({
                     )}
                 </div>
             </div>
+
+            {outOfTopics && canSend && (
+                <div className="border-b-2 border-[#1A1D1A] bg-[#FFD6E8] px-3.5 py-2 text-center text-xs font-extrabold text-[#1A1D1A]">
+                    Out of topics for this call!
+                </div>
+            )}
 
             <div className="flex grow flex-col gap-2.5 overflow-y-auto px-3.5 py-4">
                 {messages.map((msg) => {

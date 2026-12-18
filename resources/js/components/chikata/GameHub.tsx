@@ -492,30 +492,32 @@ export default function GameHub({
                         </p>
                     )}
 
-                    {todCooldown > 0 && (
-                        <p className="text-center text-xs font-extrabold text-[#E84C3D]">
-                            Hinay-hinay lang! Cooldown: {todCooldown}s
-                        </p>
-                    )}
-
                     <div className="grid grid-cols-2 gap-2.5">
                         <button
                             type="button"
                             disabled={todCooldown > 0}
                             onClick={() => handleDrawTod('truth')}
-                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#A8DCFF] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-45"
+                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#A8DCFF] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55"
                         >
                             <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
-                            Truth
+                            <span>
+                                {todCooldown > 0
+                                    ? `Truth (${todCooldown}s)`
+                                    : 'Truth'}
+                            </span>
                         </button>
                         <button
                             type="button"
                             disabled={todCooldown > 0}
                             onClick={() => handleDrawTod('dare')}
-                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD6E8] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-45"
+                            className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFD6E8] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55"
                         >
                             <Flame className="h-3.5 w-3.5" strokeWidth={2.5} />
-                            Dare
+                            <span>
+                                {todCooldown > 0
+                                    ? `Dare (${todCooldown}s)`
+                                    : 'Dare'}
+                            </span>
                         </button>
                     </div>
                 </div>
