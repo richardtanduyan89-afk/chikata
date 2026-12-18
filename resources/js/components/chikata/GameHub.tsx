@@ -26,6 +26,8 @@ import type {
     TttState,
 } from '@/hooks/use-chikata-webrtc';
 import { getLegalChessMoves, PIECE_GLYPHS } from '@/lib/chikata-chess';
+import { getChikataDares, getChikataTruths } from '@/lib/chikata-tod';
+import { createShuffledDeck } from '@/lib/chikata-topics';
 
 interface GameHubProps {
     activeGame: GameType;
@@ -49,60 +51,6 @@ interface GameHubProps {
     onResetChess: () => void;
     onClose: () => void;
 }
-
-const TRUTHS = [
-    'Kinsa imong last crush? First letter lang!',
-    'Unsay pinaka-nakakahiya nimo nga experience?',
-    'Unsay secret talent nimo nga gamay ra nakabalo?',
-    'Naka-ghost na ba ka og someone? Ngano?',
-    'Unsay pinaka-weird nga food combo nga lami para nimo?',
-    'Kinsa ang last person nga gi-search nimo sa social media?',
-    'Unsay pinaka-dako nimo nga red flag?',
-    'If makabalik ka sa past, unsang adlawa imong balikan?',
-    'Unsay pinaka-dugay nimo nga pagka-late ug unsay rason?',
-    'Naka-stalk na ba ka sa imong ex lately? Honest answer!',
-    'Unsay song nga guilty pleasure nimo pero di ka mo-angkon?',
-    'Kinsa imong celebrity crush karon?',
-    'Unsay pinaka-mahal nga impulse buy nimo nga gi-regret nimo?',
-    'Naka-send na ba ka og message sa wrong person? Unsay sulod?',
-    'Unsay imong biggest green flag?',
-    'Unsay first impression nimo nako pag-appear sa akong cam?',
-    'If makadaog kag 1 million pesos ugma, unsay una nimong paliton?',
-    'Unsay pinaka-dugay nimo nga wala nakatulog ug ngano?',
-    'Naka-pretend na ba ka nga busy para lang dili mo-reply?',
-    'Unsay pinaka-sweet nga gibuhat sa usa ka tao para nimo?',
-    'Unsay pinaka-dili nimo malimtan nga late-night chika?',
-    'Love at first sight or slow burn?',
-    'Unsay habit nimo nga gusto nimo i-change this year?',
-    'If mag-movie about sa imong life, unsay title?',
-];
-
-const DARES = [
-    'Kanta og 10 seconds sa imong favorite OPM song!',
-    'Pakita sa cam ang pinaka-duol nga butang nimo karon!',
-    'Pag-pose og pinaka-wacky nga face for 5 seconds!',
-    'Isulti og "Chikata" gamit imong best radio DJ voice!',
-    'Sayaw og 5 seconds bisan lingkod lang!',
-    'Pag-thumbs up gamit imong ilong o siko sa cam!',
-    'I-rate ang imong current mood from 1-10 gamit facial expression lang!',
-    'Mag-act nga murag vlogger nga nag-intro for 5 seconds!',
-    'I-compliment ko in 3 different ways in 10 seconds!',
-    'Mag-finger heart sa cam while doing your cutest smile!',
-    'Isulti imong nickname backwards as fast as you can!',
-    'Mag-acting nga murag artista sa teleserye nga nag-drama for 5 seconds!',
-    'I-balance og 5 seconds ang bisan unsang gamay nga butang sa imong kamot!',
-    'Mag-beatbox o mag-hum og sikat nga TikTok sound for 5 seconds!',
-    'Pakita imong best "model pose" sa cam for 5 seconds!',
-    'Sulti og tongue twister 3 times fast: "Minekaniko ni Moniko ang makina!"',
-    'Mag-slow motion wave sa camera for 5 seconds!',
-    'I-describe imong adlaw karon using ONLY hand gestures (no talking)!',
-    'Mag-wink gamit ang left eye then right eye!',
-    'I-announce imong favorite food nga murag news anchor!',
-    'Mag-rockstar air guitar solo for 5 seconds!',
-    'I-spell imong name sa hangin gamit imong tudlo!',
-    'Mag-pose og peace sign tapos i-freeze for 5 seconds!',
-    'Hatagi ko og 10/10 movie trailer voiceover para sa "Chikata"!',
-];
 
 function HandIcon({
     choice,
@@ -209,7 +157,8 @@ export default function GameHub({
     onResetChess,
     onClose,
 }: GameHubProps) {
-    const recentTodRef = useRef<string[]>([]);
+    const truthDeckRef = useRef<string[]>([]);
+    const dareDeckRef = useRef<string[]>([]);
     const [todCooldown, setTodCooldown] = useState(0);
     const [chaseTimeLeft, setChaseTimeLeft] = useState(20);
     const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
@@ -348,13 +297,17 @@ export default function GameHub({
             return;
         }
 
-        const list = mode === 'truth' ? TRUTHS : DARES;
-        const pool = list.filter((item) => !recentTodRef.current.includes(item));
-        const source = pool.length > 0 ? pool : list;
-        const chosen = source[Math.floor(Math.random() * source.length)];
+        const deckRef = mode === 'truth' ? truthDeckRef : dareDeckRef;
+        if (deckRef.current.length === 0) {
+            deckRef.current = createShuffledDeck(
+                mode === 'truth' ? getChikataTruths() : getChikataDares(),
+            );
+        }
 
-        recentTodRef.current = [...recentTodRef.current.slice(-7), chosen];
-        onDrawTod(mode, chosen);
+        const chosen = deckRef.current.pop();
+        if (chosen) {
+            onDrawTod(mode, chosen);
+        }
     };
 
     const bothRpsPicked = rps.myChoice !== null && rps.partnerChoice !== null;

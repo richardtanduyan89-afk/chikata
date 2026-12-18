@@ -2,8 +2,8 @@ import { Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { CallStatus, ChatMessage } from '@/hooks/use-chikata-webrtc';
 import {
-    CHIKATA_TOPICS,
     createShuffledDeck,
+    getChikataTopics,
 } from '@/lib/chikata-topics';
 
 interface ChatBoxProps {
@@ -28,7 +28,7 @@ export default function ChatBox({
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
     const [outOfTopics, setOutOfTopics] = useState(false);
-    const topicDeckRef = useRef<string[]>(createShuffledDeck(CHIKATA_TOPICS));
+    const topicDeckRef = useRef<string[]>([]);
     const usedTopicsRef = useRef<Set<string>>(new Set());
     const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -38,7 +38,7 @@ export default function ChatBox({
     useEffect(() => {
         if (messages.length <= 1 || !canSend) {
             usedTopicsRef.current.clear();
-            topicDeckRef.current = createShuffledDeck(CHIKATA_TOPICS);
+            topicDeckRef.current = createShuffledDeck(getChikataTopics());
             setOutOfTopics(false);
         }
     }, [canSend, messages.length]);
@@ -78,6 +78,10 @@ export default function ChatBox({
             }
         }
 
+        if (topicDeckRef.current.length === 0 && usedTopicsRef.current.size === 0) {
+            topicDeckRef.current = createShuffledDeck(getChikataTopics());
+        }
+
         // O(1) pop from shuffled deck, skipping any already used in this session
         let chosen: string | undefined;
         while (topicDeckRef.current.length > 0) {
@@ -88,14 +92,14 @@ export default function ChatBox({
             }
         }
 
-        // If all 110 topics were already used in this session, notify the user
+        // If all 1,000+ topics were already used in this session, notify the user
         if (!chosen) {
             setOutOfTopics(true);
             return;
         }
 
         usedTopicsRef.current.add(chosen);
-        if (usedTopicsRef.current.size >= CHIKATA_TOPICS.length) {
+        if (usedTopicsRef.current.size >= getChikataTopics().length) {
             setOutOfTopics(true);
         }
 
