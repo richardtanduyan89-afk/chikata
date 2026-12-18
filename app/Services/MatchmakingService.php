@@ -54,9 +54,11 @@ class MatchmakingService
 
     private const int WAITING_COUNT_TTL_SECONDS = 3;
 
-    private const int ONLINE_COUNT_TTL_SECONDS = 5;
+    private const int ONLINE_COUNT_TTL_SECONDS = 3;
 
-    private const int ONLINE_TTL_SECONDS = 45;
+    private const int ONLINE_TTL_SECONDS = 22;
+
+    private const int ONLINE_TOUCH_THROTTLE_SECONDS = 5;
 
     private const int FAIR_RANDOM_WINDOW = 4;
 
@@ -99,7 +101,6 @@ class MatchmakingService
         ];
 
         Cache::put($this->peerKey($peerId), $record, self::PEER_TTL_SECONDS);
-        $this->touchOnlinePeer($peerId);
 
         return [
             'peer_id' => $peerId,
@@ -254,7 +255,6 @@ class MatchmakingService
         $cleanInterests = $this->normalizeInterests($interests);
         $cleanGender = in_array($gender, ['boy', 'girl', 'other'], true) ? $gender : 'other';
         $cleanPrefer = in_array($prefer, ['any', 'boy', 'girl'], true) ? $prefer : 'any';
-        $this->touchOnlinePeer($peerId);
 
         /** @var array{
          *     status: 'waiting'|'matched',
@@ -351,8 +351,6 @@ class MatchmakingService
      */
     public function heartbeat(string $peerId): array
     {
-        $this->touchOnlinePeer($peerId);
-
         /** @var array{
          *     status: 'waiting'|'matched'|'idle',
          *     room_id?: string,
@@ -533,14 +531,44 @@ class MatchmakingService
         $cutoff = $now - self::ONLINE_TTL_SECONDS;
 
         $active = [];
+        $pruned = false;
         foreach ($map as $id => $ts) {
             if (is_string($id) && is_int($ts) && $ts >= $cutoff) {
+                $active[$id] = $ts;
+            } else {
+                $pruned = true;
+            }
+        }
+
+        // Throttle redundant cache writes when this visitor was already touched recently
+        $lastSeen = $active[$peerId] ?? null;
+        if (! $pruned && $lastSeen !== null && ($now - $lastSeen) < self::ONLINE_TOUCH_THROTTLE_SECONDS) {
+            return;
+        }
+
+        $active[$peerId] = $now;
+        Cache::put(self::ONLINE_PEERS_KEY, $active, self::ONLINE_TTL_SECONDS + 10);
+        Cache::put(self::ONLINE_COUNT_KEY, count($active), self::ONLINE_COUNT_TTL_SECONDS);
+    }
+
+    public function removeOnlinePeer(string $peerId): void
+    {
+        $peers = Cache::get(self::ONLINE_PEERS_KEY, []);
+        if (! is_array($peers)) {
+            return;
+        }
+
+        $now = now()->getTimestamp();
+        $cutoff = $now - self::ONLINE_TTL_SECONDS;
+        $active = [];
+
+        foreach ($peers as $id => $ts) {
+            if (is_string($id) && $id !== $peerId && is_int($ts) && $ts >= $cutoff) {
                 $active[$id] = $ts;
             }
         }
 
-        $active[$peerId] = $now;
-        Cache::put(self::ONLINE_PEERS_KEY, $active, self::ONLINE_TTL_SECONDS);
+        Cache::put(self::ONLINE_PEERS_KEY, $active, self::ONLINE_TTL_SECONDS + 10);
         Cache::put(self::ONLINE_COUNT_KEY, count($active), self::ONLINE_COUNT_TTL_SECONDS);
     }
 

@@ -156,6 +156,13 @@ class ChikataController extends Controller
 
         $this->matchmaking->leave($peerId, $roomId, $reason);
 
+        if ($reason === 'closed') {
+            $sessionId = $request->session()->getId();
+            if ($sessionId !== '') {
+                $this->matchmaking->removeOnlinePeer('visitor:'.$sessionId);
+            }
+        }
+
         return response()->json(['status' => 'left']);
     }
 
@@ -200,8 +207,6 @@ class ChikataController extends Controller
             Cache::put("chikata:sdp:{$roomId}:{$signalId}", $payload, 120);
             $payload = ['signal_id' => $signalId];
         }
-
-        $this->matchmaking->touchOnlinePeer($peerId);
 
         broadcast(new WebRtcSignal(
             roomId: $roomId,

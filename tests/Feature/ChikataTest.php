@@ -4,6 +4,7 @@ use App\Events\ChatMessageSent;
 use App\Events\MatchFound;
 use App\Events\PeerDisconnected;
 use App\Events\WebRtcSignal;
+use App\Services\MatchmakingService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -399,4 +400,29 @@ test('skipping a partner avoids immediate rematch and pairs with a fresh peer in
         ->assertJsonPath('status', 'matched');
 
     expect($gammaMatch->json('partner.nickname'))->toBeIn(['Alpha', 'Beta']);
+});
+
+test('online count does not double-count active callers and drops immediately when closed', function () {
+    $matchmaking = app(MatchmakingService::class);
+
+    // Visit landing page (creates 1 session visitor)
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('onlineCount', 1));
+    $visitorSessionId = session()->getId();
+
+    // Register peer & join queue — must NOT double-count as 2 online
+    $peer = $this->postJson(route('chikata.session'))->assertCreated()->json();
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peer['peer_id'],
+        'peer_token' => $peer['peer_token'],
+        'nickname' => 'SoloUser',
+    ])->assertOk();
+
+    expect($matchmaking->getOnlineCount())->toBe(1);
+
+    // Removing the visitor immediately drops online count to 0
+    $matchmaking->removeOnlinePeer('visitor:'.$visitorSessionId);
+    expect($matchmaking->getOnlineCount())->toBe(0);
 });
