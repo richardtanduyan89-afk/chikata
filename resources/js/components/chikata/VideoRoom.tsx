@@ -26,6 +26,7 @@ import type {
     CallStatus,
     ChaseState,
     ChatMessage,
+    ChessState,
     GameType,
     PartnerInfo,
     ReportReason,
@@ -55,6 +56,7 @@ interface VideoRoomProps {
     ttt: TttState;
     tod: TodState;
     chase: ChaseState;
+    chess: ChessState;
     onStartMatch: () => void;
     onNext: () => void;
     onPause: () => void;
@@ -73,6 +75,8 @@ interface VideoRoomProps {
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
     onMoveChase: (targetCell: number) => void;
     onResetChase: () => void;
+    onPlayChess: (from: number, to: number) => void;
+    onResetChess: () => void;
     onReport: (reason: ReportReason) => Promise<void>;
 }
 
@@ -125,6 +129,7 @@ export default function VideoRoom({
     ttt,
     tod,
     chase,
+    chess,
     onStartMatch,
     onNext,
     onPause,
@@ -143,6 +148,8 @@ export default function VideoRoom({
     onDrawTod,
     onMoveChase,
     onResetChase,
+    onPlayChess,
+    onResetChess,
     onReport,
 }: VideoRoomProps) {
     const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -529,6 +536,7 @@ export default function VideoRoom({
                             ttt={ttt}
                             tod={tod}
                             chase={chase}
+                            chess={chess}
                             partnerNickname={partner?.nickname ?? null}
                             onSelectGame={onSelectGame}
                             onPickRps={onPickRps}
@@ -538,6 +546,8 @@ export default function VideoRoom({
                             onDrawTod={onDrawTod}
                             onMoveChase={onMoveChase}
                             onResetChase={onResetChase}
+                            onPlayChess={onPlayChess}
+                            onResetChess={onResetChess}
                             onClose={onToggleRps}
                         />
                     </div>

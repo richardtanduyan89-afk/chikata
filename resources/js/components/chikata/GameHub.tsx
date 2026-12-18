@@ -3,6 +3,7 @@ import {
     ChevronLeft,
     ChevronRight,
     ChevronUp,
+    Crown,
     Flame,
     Grid3X3,
     Hand,
@@ -14,12 +15,14 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
     ChaseState,
+    ChessState,
     GameType,
     RpsChoice,
     RpsState,
     TodState,
     TttState,
 } from '@/hooks/use-chikata-webrtc';
+import { getLegalChessMoves, PIECE_GLYPHS } from '@/lib/chikata-chess';
 
 interface GameHubProps {
     activeGame: GameType;
@@ -27,6 +30,7 @@ interface GameHubProps {
     ttt: TttState;
     tod: TodState;
     chase: ChaseState;
+    chess: ChessState;
     partnerNickname: string | null;
     onSelectGame: (game: GameType) => void;
     onPickRps: (choice: RpsChoice) => void;
@@ -36,6 +40,8 @@ interface GameHubProps {
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
     onMoveChase: (targetCell: number) => void;
     onResetChase: () => void;
+    onPlayChess: (from: number, to: number) => void;
+    onResetChess: () => void;
     onClose: () => void;
 }
 
@@ -182,6 +188,7 @@ export default function GameHub({
     ttt,
     tod,
     chase,
+    chess,
     partnerNickname,
     onSelectGame,
     onPickRps,
@@ -191,12 +198,41 @@ export default function GameHub({
     onDrawTod,
     onMoveChase,
     onResetChase,
+    onPlayChess,
+    onResetChess,
     onClose,
 }: GameHubProps) {
     const recentTodRef = useRef<string[]>([]);
     const [todCooldown, setTodCooldown] = useState(0);
     const [chaseTimeLeft, setChaseTimeLeft] = useState(20);
+    const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
     const partnerLabel = partnerNickname ?? 'Stranger';
+
+    const chessLegalTargets =
+        selectedChessSq !== null &&
+        chess.winner === null &&
+        chess.turn === chess.myColor &&
+        chess.board[selectedChessSq]?.color === chess.myColor
+            ? getLegalChessMoves(chess.board, selectedChessSq)
+            : [];
+
+    const handleChessSquareClick = (sqIdx: number) => {
+        if (chess.winner !== null || chess.turn !== chess.myColor) {
+            return;
+        }
+
+        if (selectedChessSq !== null && chessLegalTargets.includes(sqIdx)) {
+            onPlayChess(selectedChessSq, sqIdx);
+            setSelectedChessSq(null);
+            return;
+        }
+
+        if (chess.board[sqIdx]?.color === chess.myColor) {
+            setSelectedChessSq((prev) => (prev === sqIdx ? null : sqIdx));
+        } else {
+            setSelectedChessSq(null);
+        }
+    };
 
     const stepChase = useCallback(
         (dRow: number, dCol: number) => {
@@ -374,6 +410,19 @@ export default function GameHub({
                     >
                         <Zap className="h-3 w-3" strokeWidth={2.5} />
                         Chase
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => onSelectGame('chess')}
+                        className={`inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-black uppercase transition sm:text-[11px] ${
+                            activeGame === 'chess'
+                                ? 'bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
+                                : 'bg-[#FDF6E3] opacity-75 hover:opacity-100'
+                        }`}
+                    >
+                        <Crown className="h-3 w-3" strokeWidth={2.5} />
+                        Chess
                     </button>
                 </div>
 
@@ -782,6 +831,128 @@ export default function GameHub({
                                 </button>
                             </div>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* 5. Real-Time 2-Player Chess */}
+            {activeGame === 'chess' && (
+                <div className="flex flex-col gap-2">
+                    {/* Chess Status & Score Bar */}
+                    <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1 text-[11px] font-black">
+                        <span>
+                            You ({chess.myColor === 'w' ? 'White' : 'Black'}){' '}
+                            {chess.myScore} – {chess.partnerScore}{' '}
+                            {partnerLabel}
+                        </span>
+                        {chess.winner ? (
+                            <div className="flex items-center gap-1.5">
+                                <span
+                                    className={`rounded-md border border-[#1A1D1A] px-1.5 py-0.5 uppercase ${
+                                        chess.winner === chess.myColor
+                                            ? 'bg-[#9BE7B8]'
+                                            : chess.winner === 'draw'
+                                              ? 'bg-[#FBE37A]'
+                                              : 'bg-[#FFD6E8]'
+                                    }`}
+                                >
+                                    {chess.winner === chess.myColor
+                                        ? 'You Win!'
+                                        : chess.winner === 'draw'
+                                          ? 'Draw!'
+                                          : 'Checkmate'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedChessSq(null);
+                                        onResetChess();
+                                    }}
+                                    className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 uppercase hover:brightness-95"
+                                >
+                                    Again
+                                </button>
+                            </div>
+                        ) : (
+                            <span
+                                className={`rounded-md border border-[#1A1D1A] px-1.5 py-0.5 uppercase ${
+                                    chess.inCheck
+                                        ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                        : chess.turn === chess.myColor
+                                          ? 'bg-[#9BE7B8]'
+                                          : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                {chess.inCheck
+                                    ? 'Check!'
+                                    : chess.turn === chess.myColor
+                                      ? 'Your Turn'
+                                      : `${partnerLabel}'s Turn`}
+                            </span>
+                        )}
+                    </div>
+
+                    {/* 8x8 Cartoon-Paper Chessboard (flipped cleanly for Black) */}
+                    <div className="mx-auto grid aspect-square w-full max-w-[272px] grid-cols-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A]">
+                        {Array.from({ length: 64 }).map((_, displayIdx) => {
+                            const sqIdx =
+                                chess.myColor === 'w'
+                                    ? displayIdx
+                                    : 63 - displayIdx;
+                            const row = Math.floor(sqIdx / 8);
+                            const col = sqIdx % 8;
+                            const isDarkSquare = (row + col) % 2 === 1;
+                            const piece = chess.board[sqIdx];
+                            const isSelected = selectedChessSq === sqIdx;
+                            const isLegalTarget =
+                                chessLegalTargets.includes(sqIdx);
+                            const isLastMove =
+                                chess.lastMove?.[0] === sqIdx ||
+                                chess.lastMove?.[1] === sqIdx;
+
+                            return (
+                                <button
+                                    key={sqIdx}
+                                    type="button"
+                                    onClick={() =>
+                                        handleChessSquareClick(sqIdx)
+                                    }
+                                    className={`relative flex aspect-square items-center justify-center text-xl leading-none select-none sm:text-2xl ${
+                                        isSelected
+                                            ? 'bg-[#FBE37A]'
+                                            : isLastMove
+                                              ? isDarkSquare
+                                                  ? 'bg-[#9BE7B8]'
+                                                  : 'bg-[#FFF3B0]'
+                                              : isDarkSquare
+                                                ? 'bg-[#5CB486]'
+                                                : 'bg-[#FDF6E3]'
+                                    }`}
+                                >
+                                    {piece && (
+                                        <span
+                                            className={
+                                                piece.color === 'w'
+                                                    ? 'text-[#FFFDF5] [text-shadow:0_1px_0_#1A1D1A,1px_0_0_#1A1D1A,-1px_0_0_#1A1D1A,0_-1px_0_#1A1D1A]'
+                                                    : 'text-[#1A1D1A]'
+                                            }
+                                        >
+                                            {PIECE_GLYPHS[piece.color][piece.type]}
+                                        </span>
+                                    )}
+
+                                    {isLegalTarget && (
+                                        <span
+                                            className={`pointer-events-none absolute rounded-full ${
+                                                piece
+                                                    ? 'inset-0.5 border-[3px] border-[#E84C3D]'
+                                                    : 'h-2.5 w-2.5 border border-[#1A1D1A] bg-[#FBE37A]'
+                                            }`}
+                                        />
+                                    )}
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
             )}

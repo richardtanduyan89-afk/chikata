@@ -31,6 +31,7 @@ export default function Welcome({
         ttt,
         tod,
         chase,
+        chess,
         startChat,
         findMatch,
         nextMatch,
@@ -50,13 +51,15 @@ export default function Welcome({
         drawTruthOrDare,
         moveChase,
         resetChase,
+        playChessMove,
+        resetChess,
         reportPartner,
     } = useChikataWebRtc(broadcastConfig);
 
     const inSession = status !== 'idle' && status !== 'requesting_media';
 
-    // Poll online count every 3000ms (auto-pauses when browser tab is hidden)
-    usePoll(3000, { only: ['onlineCount'] });
+    // Poll online count every 10s (keeps Render Free CPU/RAM light; auto-pauses when tab is hidden)
+    usePoll(10000, { only: ['onlineCount'] });
 
     return (
         <>
@@ -81,6 +84,7 @@ export default function Welcome({
                     ttt={ttt}
                     tod={tod}
                     chase={chase}
+                    chess={chess}
                     onStartMatch={findMatch}
                     onNext={nextMatch}
                     onPause={pauseChat}
@@ -99,6 +103,8 @@ export default function Welcome({
                     onDrawTod={drawTruthOrDare}
                     onMoveChase={moveChase}
                     onResetChase={resetChase}
+                    onPlayChess={playChessMove}
+                    onResetChess={resetChess}
                     onReport={reportPartner}
                 />
             ) : (

@@ -11,6 +11,14 @@ import {
     signal as signalRoute,
 } from '@/actions/App/Http/Controllers/ChikataController';
 import {
+    applyChessMove,
+    type ChessBoard,
+    type ChessColor,
+    createInitialChessBoard,
+    evaluateChessStatus,
+    getLegalChessMoves,
+} from '@/lib/chikata-chess';
+import {
     type BroadcastClientConfig,
     type ChikataEcho,
     chikataGet,
@@ -40,7 +48,18 @@ export interface StartChatProfile {
 
 export type ReportReason = 'inappropriate' | 'harassment' | 'spam' | 'other';
 
-export type GameType = 'rps' | 'ttt' | 'tod' | 'chase';
+export type GameType = 'rps' | 'ttt' | 'tod' | 'chase' | 'chess';
+
+export interface ChessState {
+    board: ChessBoard;
+    myColor: ChessColor;
+    turn: ChessColor;
+    inCheck: boolean;
+    winner: ChessColor | 'draw' | null;
+    lastMove: [number, number] | null;
+    myScore: number;
+    partnerScore: number;
+}
 
 export type RpsChoice = 'rock' | 'paper' | 'scissors';
 
@@ -192,6 +211,19 @@ const INITIAL_CHASE_STATE: ChaseState = {
     partnerScore: 0,
 };
 
+function createInitialChessState(myColor: ChessColor = 'w'): ChessState {
+    return {
+        board: createInitialChessBoard(),
+        myColor,
+        turn: 'w',
+        inCheck: false,
+        winner: null,
+        lastMove: null,
+        myScore: 0,
+        partnerScore: 0,
+    };
+}
+
 const TTT_WIN_LINES: [number, number, number][] = [
     [0, 1, 2],
     [3, 4, 5],
@@ -262,12 +294,26 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [ttt, setTtt] = useState<TttState>(INITIAL_TTT_STATE);
     const [tod, setTod] = useState<TodState>(INITIAL_TOD_STATE);
     const [chase, setChase] = useState<ChaseState>(INITIAL_CHASE_STATE);
+    const [chess, setChess] = useState<ChessState>(() =>
+        createInitialChessState('w'),
+    );
 
     const rpsRef = useRef<RpsState>(INITIAL_RPS_STATE);
     const tttRef = useRef<TttState>(INITIAL_TTT_STATE);
     const chaseRef = useRef<ChaseState>(INITIAL_CHASE_STATE);
+    const chessRef = useRef<ChessState>(createInitialChessState('w'));
     const lastChaseMoveAtRef = useRef(0);
     const todClicksRef = useRef<number[]>([]);
+
+    const updateChess = useCallback(
+        (updater: (prev: ChessState) => ChessState) => {
+            const next = updater(chessRef.current);
+            chessRef.current = next;
+            setChess(next);
+            return next;
+        },
+        [],
+    );
 
     const updateChase = useCallback(
         (updater: (prev: ChaseState) => ChaseState) => {
@@ -307,6 +353,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const rtcConfigRef = useRef<RTCConfiguration>(DEFAULT_RTC_CONFIG);
     const localStreamRef = useRef<MediaStream | null>(null);
     const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
+    const dataChannelRef = useRef<RTCDataChannel | null>(null);
     const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
     const outgoingIceBatchRef = useRef<Record<string, unknown>[]>([]);
     const outgoingIceTimerRef = useRef<number | null>(null);
@@ -340,6 +387,29 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         ) => {
             if (!peerIdRef.current || !peerTokenRef.current) {
                 return;
+            }
+
+            // Send high-frequency game & typing events directly P2P over WebRTC DataChannel
+            // (0 server load on Render, ~15ms latency!) with automatic HTTP fallback
+            const dc = dataChannelRef.current;
+            if (
+                (type === 'game' || type === 'typing') &&
+                dc &&
+                dc.readyState === 'open'
+            ) {
+                try {
+                    dc.send(
+                        JSON.stringify({
+                            room_id: roomId,
+                            sender_id: peerIdRef.current,
+                            type,
+                            payload,
+                        }),
+                    );
+                    return;
+                } catch {
+                    // Fall back to HTTP signaling below
+                }
             }
 
             await chikataPost(signalRoute.url(), {
@@ -377,6 +447,14 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
         setPartnerTyping(false);
 
+        if (dataChannelRef.current) {
+            dataChannelRef.current.onmessage = null;
+            dataChannelRef.current.onopen = null;
+            dataChannelRef.current.onclose = null;
+            dataChannelRef.current.close();
+            dataChannelRef.current = null;
+        }
+
         if (peerConnectionRef.current) {
             peerConnectionRef.current.onicecandidate = null;
             peerConnectionRef.current.ontrack = null;
@@ -398,6 +476,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         setTod(INITIAL_TOD_STATE);
         chaseRef.current = INITIAL_CHASE_STATE;
         setChase(INITIAL_CHASE_STATE);
+        const resetBoard = createInitialChessState('w');
+        chessRef.current = resetBoard;
+        setChess(resetBoard);
     }, []);
 
     const leaveRoomChannel = useCallback(() => {
@@ -454,6 +535,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             chaseRef.current = freshChase;
             setChase(freshChase);
 
+            const freshChess = createInitialChessState(initiator ? 'w' : 'b');
+            chessRef.current = freshChess;
+            setChess(freshChess);
+
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
             setConnectionDetail('Waiting for peer...');
@@ -478,157 +563,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             const pc = new RTCPeerConnection(rtcConfigRef.current);
             peerConnectionRef.current = pc;
 
-            const stream = localStreamRef.current;
-            if (stream) {
-                stream.getTracks().forEach((track) => {
-                    pc.addTrack(track, stream);
-                });
-            }
-
-            const incomingStream = new MediaStream();
-            const handlePeerConnected = () => {
-                if (roomIdRef.current !== roomId) {
-                    return;
-                }
-                if (disconnectGraceTimerRef.current !== null) {
-                    window.clearTimeout(disconnectGraceTimerRef.current);
-                    disconnectGraceTimerRef.current = null;
-                }
-                if (handshakeRetryTimerRef.current !== null) {
-                    window.clearInterval(handshakeRetryTimerRef.current);
-                    handshakeRetryTimerRef.current = null;
-                }
-                setStatus((prev) => {
-                    if (prev !== 'connected') {
-                        playSfx(chikataSfx.match);
-                    }
-                    return 'connected';
-                });
-            };
-
-            pc.ontrack = (event) => {
-                if (event.streams[0]) {
-                    setRemoteStream(event.streams[0]);
-                } else {
-                    if (
-                        event.track &&
-                        !incomingStream
-                            .getTracks()
-                            .some((existing) => existing.id === event.track.id)
-                    ) {
-                        incomingStream.addTrack(event.track);
-                    }
-                    setRemoteStream(incomingStream);
-                }
-                handlePeerConnected();
-            };
-
-            const flushOutgoingIce = () => {
-                if (outgoingIceTimerRef.current !== null) {
-                    window.clearTimeout(outgoingIceTimerRef.current);
-                    outgoingIceTimerRef.current = null;
-                }
-                const batch = outgoingIceBatchRef.current;
-                outgoingIceBatchRef.current = [];
-                if (batch.length === 0 || roomIdRef.current !== roomId) {
-                    return;
-                }
-                void sendSignal(roomId, 'ice-batch', {
-                    candidates: batch,
-                }).catch(() => {});
-            };
-
-            pc.onicecandidate = (event) => {
-                if (
-                    event.candidate &&
-                    event.candidate.candidate !== '' &&
-                    roomIdRef.current === roomId
-                ) {
-                    outgoingIceBatchRef.current.push(
-                        event.candidate.toJSON() as Record<string, unknown>,
-                    );
-                    if (outgoingIceBatchRef.current.length >= 12) {
-                        flushOutgoingIce();
-                    } else if (outgoingIceTimerRef.current === null) {
-                        outgoingIceTimerRef.current = window.setTimeout(
-                            flushOutgoingIce,
-                            120,
-                        );
-                    }
-                } else if (!event.candidate) {
-                    flushOutgoingIce();
-                }
-            };
-
-            // Pre-create the offer immediately for initiator so ICE gathering runs in parallel with Pusher subscription
-            const prebuiltOfferPromise: Promise<RTCSessionDescriptionInit | null> =
-                initiator
-                    ? pc
-                          .createOffer()
-                          .then(async (offer) => {
-                              if (roomIdRef.current !== roomId) {
-                                  return null;
-                              }
-                              await pc.setLocalDescription(offer);
-                              return offer;
-                          })
-                          .catch(() => null)
-                    : Promise.resolve(null);
-
-            pc.oniceconnectionstatechange = () => {
-                if (roomIdRef.current !== roomId) {
-                    return;
-                }
-                if (pc.iceConnectionState === 'checking') {
-                    setConnectionDetail('Connecting video...');
-                } else if (
-                    pc.iceConnectionState === 'connected' ||
-                    pc.iceConnectionState === 'completed'
-                ) {
-                    handlePeerConnected();
-                } else if (pc.iceConnectionState === 'failed') {
-                    setConnectionDetail(
-                        'Network blocked P2P video (TURN relay needed).',
-                    );
-                }
-            };
-
-            pc.onconnectionstatechange = () => {
-                if (roomIdRef.current !== roomId) {
-                    return;
-                }
-
-                if (pc.connectionState === 'connected') {
-                    handlePeerConnected();
-                } else if (pc.connectionState === 'disconnected') {
-                    // 3000ms grace period for temporary network blips before marking disconnected
-                    if (disconnectGraceTimerRef.current === null) {
-                        disconnectGraceTimerRef.current = window.setTimeout(() => {
-                            disconnectGraceTimerRef.current = null;
-                            if (
-                                roomIdRef.current === roomId &&
-                                peerConnectionRef.current?.connectionState !== 'connected'
-                            ) {
-                                setStatus('disconnected');
-                            }
-                        }, 3000);
-                    }
-                } else if (
-                    pc.connectionState === 'failed' ||
-                    pc.connectionState === 'closed'
-                ) {
-                    setStatus('disconnected');
-                }
-            };
-
-            const echo = echoRef.current;
-            if (!echo) {
-                return;
-            }
-
-            const roomChannel = echo.private(`chikata.room.${roomId}`);
-
-            roomChannel.listen('.webrtc.signal', async (event: SignalEvent) => {
+            const handleIncomingSignal = async (event: SignalEvent) => {
                 if (
                     event.sender_id === peerIdRef.current ||
                     roomIdRef.current !== roomId
@@ -776,6 +711,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             event.payload.game === 'ttt' ||
                             event.payload.game === 'tod' ||
                             event.payload.game === 'chase' ||
+                            event.payload.game === 'chess' ||
                             event.payload.game === 'rps'
                                 ? event.payload.game
                                 : 'rps';
@@ -841,6 +777,81 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                     board: Array<TttMark | null>(9).fill(null),
                                     turn: 'X',
                                     winner: null,
+                                }));
+                            }
+                        } else if (gameKind === 'chess') {
+                            if (
+                                action === 'move' &&
+                                typeof event.payload.cell === 'number'
+                            ) {
+                                const encoded = event.payload.cell;
+                                const from = Math.floor(encoded / 64);
+                                const to = encoded % 64;
+                                setActiveGame('chess');
+                                updateRps((prev) => ({
+                                    ...prev,
+                                    hasChallenge: !prev.isOpen,
+                                }));
+                                updateChess((prev) => {
+                                    const partnerColor: ChessColor =
+                                        prev.myColor === 'w' ? 'b' : 'w';
+                                    if (
+                                        prev.winner !== null ||
+                                        prev.turn !== partnerColor ||
+                                        prev.board[from]?.color !== partnerColor
+                                    ) {
+                                        return prev;
+                                    }
+                                    const legal = getLegalChessMoves(
+                                        prev.board,
+                                        from,
+                                    );
+                                    if (!legal.includes(to)) {
+                                        return prev;
+                                    }
+
+                                    const nextBoard = applyChessMove(
+                                        prev.board,
+                                        from,
+                                        to,
+                                    );
+                                    const { inCheck, winner } =
+                                        evaluateChessStatus(
+                                            nextBoard,
+                                            prev.myColor,
+                                        );
+
+                                    if (winner === partnerColor) {
+                                        playSfx(chikataSfx.lose);
+                                    } else if (winner === 'draw') {
+                                        playSfx(chikataSfx.draw);
+                                    } else {
+                                        playSfx(chikataSfx.message);
+                                    }
+
+                                    return {
+                                        ...prev,
+                                        board: nextBoard,
+                                        turn: prev.myColor,
+                                        inCheck,
+                                        winner,
+                                        lastMove: [from, to],
+                                        partnerScore:
+                                            winner === partnerColor
+                                                ? prev.partnerScore + 1
+                                                : prev.partnerScore,
+                                    };
+                                });
+                            } else if (action === 'reset') {
+                                setActiveGame('chess');
+                                updateChess((prev) => ({
+                                    ...prev,
+                                    board: createInitialChessBoard(),
+                                    myColor: prev.myColor === 'w' ? 'b' : 'w',
+                                    turn: 'w',
+                                    inCheck: false,
+                                    winner: null,
+                                    lastMove: null,
                                 }));
                             }
                         } else if (gameKind === 'chase') {
@@ -1051,6 +1062,184 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             : 'Signal error, retrying...',
                     );
                 }
+            };
+
+            const attachDataChannel = (channel: RTCDataChannel) => {
+                dataChannelRef.current = channel;
+                channel.onmessage = (msgEvent) => {
+                    try {
+                        const parsed = JSON.parse(
+                            String(msgEvent.data),
+                        ) as SignalEvent;
+                        void handleIncomingSignal(parsed);
+                    } catch {
+                        // Ignore malformed P2P data
+                    }
+                };
+            };
+
+            if (initiator) {
+                attachDataChannel(
+                    pc.createDataChannel('chikata-data', { ordered: true }),
+                );
+            } else {
+                pc.ondatachannel = (event) => {
+                    attachDataChannel(event.channel);
+                };
+            }
+
+            const stream = localStreamRef.current;
+            if (stream) {
+                stream.getTracks().forEach((track) => {
+                    pc.addTrack(track, stream);
+                });
+            }
+
+            const incomingStream = new MediaStream();
+            const handlePeerConnected = () => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+                if (disconnectGraceTimerRef.current !== null) {
+                    window.clearTimeout(disconnectGraceTimerRef.current);
+                    disconnectGraceTimerRef.current = null;
+                }
+                if (handshakeRetryTimerRef.current !== null) {
+                    window.clearInterval(handshakeRetryTimerRef.current);
+                    handshakeRetryTimerRef.current = null;
+                }
+                setStatus((prev) => {
+                    if (prev !== 'connected') {
+                        playSfx(chikataSfx.match);
+                    }
+                    return 'connected';
+                });
+            };
+
+            pc.ontrack = (event) => {
+                if (event.streams[0]) {
+                    setRemoteStream(event.streams[0]);
+                } else {
+                    if (
+                        event.track &&
+                        !incomingStream
+                            .getTracks()
+                            .some((existing) => existing.id === event.track.id)
+                    ) {
+                        incomingStream.addTrack(event.track);
+                    }
+                    setRemoteStream(incomingStream);
+                }
+                handlePeerConnected();
+            };
+
+            const flushOutgoingIce = () => {
+                if (outgoingIceTimerRef.current !== null) {
+                    window.clearTimeout(outgoingIceTimerRef.current);
+                    outgoingIceTimerRef.current = null;
+                }
+                const batch = outgoingIceBatchRef.current;
+                outgoingIceBatchRef.current = [];
+                if (batch.length === 0 || roomIdRef.current !== roomId) {
+                    return;
+                }
+                void sendSignal(roomId, 'ice-batch', {
+                    candidates: batch,
+                }).catch(() => {});
+            };
+
+            pc.onicecandidate = (event) => {
+                if (
+                    event.candidate &&
+                    event.candidate.candidate !== '' &&
+                    roomIdRef.current === roomId
+                ) {
+                    outgoingIceBatchRef.current.push(
+                        event.candidate.toJSON() as Record<string, unknown>,
+                    );
+                    if (outgoingIceBatchRef.current.length >= 12) {
+                        flushOutgoingIce();
+                    } else if (outgoingIceTimerRef.current === null) {
+                        outgoingIceTimerRef.current = window.setTimeout(
+                            flushOutgoingIce,
+                            120,
+                        );
+                    }
+                } else if (!event.candidate) {
+                    flushOutgoingIce();
+                }
+            };
+
+            // Pre-create the offer immediately for initiator so ICE gathering runs in parallel with Pusher subscription
+            const prebuiltOfferPromise: Promise<RTCSessionDescriptionInit | null> =
+                initiator
+                    ? pc
+                          .createOffer()
+                          .then(async (offer) => {
+                              if (roomIdRef.current !== roomId) {
+                                  return null;
+                              }
+                              await pc.setLocalDescription(offer);
+                              return offer;
+                          })
+                          .catch(() => null)
+                    : Promise.resolve(null);
+
+            pc.oniceconnectionstatechange = () => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+                if (pc.iceConnectionState === 'checking') {
+                    setConnectionDetail('Connecting video...');
+                } else if (
+                    pc.iceConnectionState === 'connected' ||
+                    pc.iceConnectionState === 'completed'
+                ) {
+                    handlePeerConnected();
+                } else if (pc.iceConnectionState === 'failed') {
+                    setConnectionDetail(
+                        'Network blocked P2P video (TURN relay needed).',
+                    );
+                }
+            };
+
+            pc.onconnectionstatechange = () => {
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
+
+                if (pc.connectionState === 'connected') {
+                    handlePeerConnected();
+                } else if (pc.connectionState === 'disconnected') {
+                    // 3000ms grace period for temporary network blips before marking disconnected
+                    if (disconnectGraceTimerRef.current === null) {
+                        disconnectGraceTimerRef.current = window.setTimeout(() => {
+                            disconnectGraceTimerRef.current = null;
+                            if (
+                                roomIdRef.current === roomId &&
+                                peerConnectionRef.current?.connectionState !== 'connected'
+                            ) {
+                                setStatus('disconnected');
+                            }
+                        }, 3000);
+                    }
+                } else if (
+                    pc.connectionState === 'failed' ||
+                    pc.connectionState === 'closed'
+                ) {
+                    setStatus('disconnected');
+                }
+            };
+
+            const echo = echoRef.current;
+            if (!echo) {
+                return;
+            }
+
+            const roomChannel = echo.private(`chikata.room.${roomId}`);
+
+            roomChannel.listen('.webrtc.signal', (event: SignalEvent) => {
+                void handleIncomingSignal(event);
             });
 
             roomChannel.listen('.chat.message', (event: ChatBroadcastEvent) => {
@@ -1818,6 +2007,84 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         return () => window.clearTimeout(timeout);
     }, [chase.startedAt, chase.winner, playSfx, updateChase]);
 
+    const playChessMove = useCallback(
+        async (from: number, to: number) => {
+            const activeRoomId = roomIdRef.current;
+            const current = chessRef.current;
+            if (
+                !activeRoomId ||
+                current.winner !== null ||
+                current.turn !== current.myColor ||
+                current.board[from]?.color !== current.myColor
+            ) {
+                return;
+            }
+
+            const legal = getLegalChessMoves(current.board, from);
+            if (!legal.includes(to)) {
+                return;
+            }
+
+            const partnerColor: ChessColor = current.myColor === 'w' ? 'b' : 'w';
+
+            updateChess((prev) => {
+                const nextBoard = applyChessMove(prev.board, from, to);
+                const { inCheck, winner } = evaluateChessStatus(
+                    nextBoard,
+                    partnerColor,
+                );
+
+                if (winner === prev.myColor) {
+                    playSfx(chikataSfx.win);
+                } else if (winner === 'draw') {
+                    playSfx(chikataSfx.draw);
+                } else {
+                    playSfx(chikataSfx.message);
+                }
+
+                return {
+                    ...prev,
+                    board: nextBoard,
+                    turn: partnerColor,
+                    inCheck,
+                    winner,
+                    lastMove: [from, to],
+                    myScore:
+                        winner === prev.myColor
+                            ? prev.myScore + 1
+                            : prev.myScore,
+                };
+            });
+
+            await sendSignal(activeRoomId, 'game', {
+                game: 'chess',
+                action: 'move',
+                cell: from * 64 + to,
+            }).catch(() => {});
+        },
+        [playSfx, sendSignal, updateChess],
+    );
+
+    const resetChess = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        updateChess((prev) => ({
+            ...prev,
+            board: createInitialChessBoard(),
+            myColor: prev.myColor === 'w' ? 'b' : 'w',
+            turn: 'w',
+            inCheck: false,
+            winner: null,
+            lastMove: null,
+        }));
+
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'chess',
+                action: 'reset',
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateChess]);
+
     const notifyTyping = useCallback(() => {
         const activeRoomId = roomIdRef.current;
         if (!activeRoomId) {
@@ -1958,6 +2225,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         ttt,
         tod,
         chase,
+        chess,
         startChat,
         findMatch,
         nextMatch,
@@ -1977,6 +2245,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         drawTruthOrDare,
         moveChase,
         resetChase,
+        playChessMove,
+        resetChess,
         reportPartner,
     };
 }

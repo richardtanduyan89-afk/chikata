@@ -51,7 +51,7 @@ class MatchmakingService
 
     private const int WAITING_COUNT_TTL_SECONDS = 3;
 
-    private const int ONLINE_TTL_SECONDS = 30;
+    private const int ONLINE_TTL_SECONDS = 45;
 
     private const int PEER_TTL_SECONDS = 7200;
 
