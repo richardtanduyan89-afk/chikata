@@ -54,6 +54,7 @@ interface VideoRoomProps {
     isSoundMuted: boolean;
     partnerTyping: boolean;
     activeGame: GameType;
+    isGamesExpanded: boolean;
     rps: RpsState;
     ttt: TttState;
     tod: TodState;
@@ -69,6 +70,7 @@ interface VideoRoomProps {
     onSendMessage: (text: string) => Promise<void>;
     onTyping: () => void;
     onToggleRps: () => void;
+    onToggleGamesExpanded: () => void;
     onSelectGame: (game: GameType) => void;
     onPickRps: (choice: RpsChoice) => void;
     onNextRpsRound: () => void;
@@ -128,6 +130,7 @@ export default function VideoRoom({
     isSoundMuted,
     partnerTyping,
     activeGame,
+    isGamesExpanded,
     rps,
     ttt,
     tod,
@@ -143,6 +146,7 @@ export default function VideoRoom({
     onSendMessage,
     onTyping,
     onToggleRps,
+    onToggleGamesExpanded,
     onSelectGame,
     onPickRps,
     onNextRpsRound,
@@ -162,6 +166,8 @@ export default function VideoRoom({
     const [seenMessageCount, setSeenMessageCount] = useState(0);
     const [selfieFlash, setSelfieFlash] = useState(false);
     const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
+    const [isRemoteVideoReady, setIsRemoteVideoReady] = useState(false);
+    const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
 
     const handleSnapSelfie = () => {
         if (!remoteVideoRef.current || !localVideoRef.current) {
@@ -216,16 +222,26 @@ export default function VideoRoom({
     };
 
     useEffect(() => {
-        if (localVideoRef.current) {
-            localVideoRef.current.srcObject = localStream;
+        setIsLocalVideoReady(false);
+        const video = localVideoRef.current;
+        if (video) {
+            video.srcObject = localStream;
+            if (localStream && video.readyState >= 2 && video.videoWidth > 0) {
+                setIsLocalVideoReady(true);
+            }
         }
     }, [localStream]);
 
     useEffect(() => {
-        if (remoteVideoRef.current) {
-            remoteVideoRef.current.srcObject = remoteStream;
+        setIsRemoteVideoReady(false);
+        const video = remoteVideoRef.current;
+        if (video) {
+            video.srcObject = remoteStream;
             if (remoteStream) {
-                void remoteVideoRef.current.play().catch(() => {});
+                void video.play().catch(() => {});
+                if (video.readyState >= 2 && video.videoWidth > 0) {
+                    setIsRemoteVideoReady(true);
+                }
             }
         }
     }, [remoteStream]);
@@ -413,16 +429,26 @@ export default function VideoRoom({
                     </div>
                 </header>
 
-                {/* Main Stage: 50/50 Cameras (side-by-side normally; stacked cleanly beside Games on desktop) */}
+                {/* Main Stage: 50/50 Cameras (full split normally; minimized cleanly when Games is in Full View) */}
                 <div
                     className={`flex min-h-0 grow flex-col ${
                         status === 'connected' && rps.isOpen
-                            ? 'md:flex-row md:items-stretch md:gap-4'
+                            ? isGamesExpanded
+                                ? 'gap-2.5 md:flex-row md:items-stretch md:gap-4'
+                                : 'md:flex-row md:items-stretch md:gap-4'
                             : ''
                     }`}
                 >
-                    {/* 50/50 Split Video Cameras — identical size always (side-by-side vertical panels on desktop) */}
-                    <div className="grid min-h-0 grow grid-cols-1 grid-rows-2 gap-2.5 sm:gap-4 md:grid-cols-2 md:grid-rows-1">
+                    {/* 50/50 Split Video Cameras — minimized strip in Full Game Mode, full split otherwise */}
+                    <div
+                        className={`grid min-h-0 gap-2.5 sm:gap-4 ${
+                            status === 'connected' &&
+                            rps.isOpen &&
+                            isGamesExpanded
+                                ? 'h-28 shrink-0 grid-cols-2 grid-rows-1 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
+                                : 'grow grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1'
+                        }`}
+                    >
                         {/* Left / Top Panel: Stranger Camera */}
                         <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
                             {/* Corner Name Tag */}
@@ -444,12 +470,36 @@ export default function VideoRoom({
                                 ref={remoteVideoRef}
                                 autoPlay
                                 playsInline
-                                className={`absolute inset-0 h-full w-full object-cover ${
-                                    remoteStream && !partnerCameraOff
+                                onLoadedData={(e) => {
+                                    if (e.currentTarget.videoWidth > 0) {
+                                        setIsRemoteVideoReady(true);
+                                    }
+                                }}
+                                onPlaying={() => setIsRemoteVideoReady(true)}
+                                onWaiting={() => setIsRemoteVideoReady(false)}
+                                onEmptied={() => setIsRemoteVideoReady(false)}
+                                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+                                    remoteStream &&
+                                    !partnerCameraOff &&
+                                    isRemoteVideoReady
                                         ? 'opacity-100'
                                         : 'opacity-0'
                                 }`}
                             />
+
+                            {/* Partner Video Buffering / Decoding Loader */}
+                            {status === 'connected' &&
+                                !partnerCameraOff &&
+                                !isRemoteVideoReady && (
+                                    <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] p-6 text-center text-[#1A1D1A]">
+                                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] shadow-[4px_4px_0_#1A1D1A]">
+                                            <Loader2 className="h-7 w-7 animate-spin text-[#1A1D1A]" />
+                                        </div>
+                                        <p className="text-sm font-extrabold text-[#1A1D1A]">
+                                            Loading video...
+                                        </p>
+                                    </div>
+                                )}
 
                             {/* Partner Camera Off Paper State */}
                             {status === 'connected' && partnerCameraOff && (
@@ -547,10 +597,32 @@ export default function VideoRoom({
                                 autoPlay
                                 muted
                                 playsInline
-                                className={`absolute inset-0 h-full w-full -scale-x-100 object-cover ${
-                                    isCameraOff ? 'hidden' : 'block'
+                                onLoadedData={(e) => {
+                                    if (e.currentTarget.videoWidth > 0) {
+                                        setIsLocalVideoReady(true);
+                                    }
+                                }}
+                                onPlaying={() => setIsLocalVideoReady(true)}
+                                onEmptied={() => setIsLocalVideoReady(false)}
+                                className={`absolute inset-0 h-full w-full -scale-x-100 object-cover transition-opacity duration-200 ${
+                                    isCameraOff
+                                        ? 'hidden'
+                                        : isLocalVideoReady
+                                          ? 'block opacity-100'
+                                          : 'block opacity-0'
                                 }`}
                             />
+
+                            {!isCameraOff && !isLocalVideoReady && (
+                                <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] text-[#1A1D1A]">
+                                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] shadow-[4px_4px_0_#1A1D1A]">
+                                        <Loader2 className="h-7 w-7 animate-spin text-[#1A1D1A]" />
+                                    </div>
+                                    <span className="text-xs font-extrabold uppercase">
+                                        Starting camera...
+                                    </span>
+                                </div>
+                            )}
 
                             {isCameraOff && (
                                 <div className="chikata-paper absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] text-[#1A1D1A]">
@@ -565,11 +637,18 @@ export default function VideoRoom({
                         </section>
                     </div>
 
-                    {/* Games Hub Panel — floating bottom sheet on mobile, cleanly docked side column on desktop */}
+                    {/* Games Hub Panel — Full View expands to fill stage & minimizes cams for both users */}
                     {status === 'connected' && rps.isOpen && (
-                        <div className="fixed inset-x-3 bottom-20 z-25 max-h-[62dvh] overflow-y-auto md:static md:inset-auto md:flex md:max-h-none md:w-[400px] md:shrink-0 md:items-center md:overflow-visible lg:w-[430px]">
+                        <div
+                            className={
+                                isGamesExpanded
+                                    ? 'flex min-h-0 grow items-center justify-center overflow-y-auto py-1'
+                                    : 'fixed inset-x-3 bottom-20 z-25 max-h-[62dvh] overflow-y-auto md:static md:inset-auto md:flex md:max-h-none md:w-[400px] md:shrink-0 md:items-center md:overflow-visible lg:w-[430px]'
+                            }
+                        >
                             <GameHub
                                 activeGame={activeGame}
+                                isExpanded={isGamesExpanded}
                                 rps={rps}
                                 ttt={ttt}
                                 tod={tod}
@@ -577,6 +656,7 @@ export default function VideoRoom({
                                 chess={chess}
                                 partnerNickname={partner?.nickname ?? null}
                                 onSelectGame={onSelectGame}
+                                onToggleExpand={onToggleGamesExpanded}
                                 onPickRps={onPickRps}
                                 onNextRpsRound={onNextRpsRound}
                                 onPlayTtt={onPlayTtt}

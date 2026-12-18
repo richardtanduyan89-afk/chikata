@@ -33,6 +33,7 @@ function ActiveChikataSession({
         isSoundMuted,
         partnerTyping,
         activeGame,
+        isGamesExpanded,
         rps,
         ttt,
         tod,
@@ -49,6 +50,7 @@ function ActiveChikataSession({
         sendChatMessage,
         notifyTyping,
         toggleRps,
+        toggleGamesExpanded,
         selectGame,
         pickRps,
         nextRpsRound,
@@ -83,6 +85,7 @@ function ActiveChikataSession({
             isSoundMuted={isSoundMuted}
             partnerTyping={partnerTyping}
             activeGame={activeGame}
+            isGamesExpanded={isGamesExpanded}
             rps={rps}
             ttt={ttt}
             tod={tod}
@@ -98,6 +101,7 @@ function ActiveChikataSession({
             onSendMessage={sendChatMessage}
             onTyping={notifyTyping}
             onToggleRps={toggleRps}
+            onToggleGamesExpanded={toggleGamesExpanded}
             onSelectGame={selectGame}
             onPickRps={pickRps}
             onNextRpsRound={nextRpsRound}

@@ -293,6 +293,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [partnerTyping, setPartnerTyping] = useState(false);
     const isCameraOffRef = useRef(false);
     const [activeGame, setActiveGame] = useState<GameType>('rps');
+    const [isGamesExpanded, setIsGamesExpanded] = useState(false);
+    const isGamesExpandedRef = useRef(false);
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
     const [ttt, setTtt] = useState<TttState>(INITIAL_TTT_STATE);
     const [tod, setTod] = useState<TodState>(INITIAL_TOD_STATE);
@@ -473,6 +475,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         isInitiatorRef.current = false;
         setRemoteStream(null);
         setActiveGame('rps');
+        isGamesExpandedRef.current = false;
+        setIsGamesExpanded(false);
         rpsRef.current = INITIAL_RPS_STATE;
         setRps(INITIAL_RPS_STATE);
         tttRef.current = INITIAL_TTT_STATE;
@@ -731,6 +735,18 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 ...prev,
                                 hasChallenge: !prev.isOpen,
                             }));
+                        } else if (action === 'expand') {
+                            setActiveGame(gameKind);
+                            isGamesExpandedRef.current = true;
+                            setIsGamesExpanded(true);
+                            updateRps((prev) => ({
+                                ...prev,
+                                isOpen: true,
+                                hasChallenge: false,
+                            }));
+                        } else if (action === 'collapse') {
+                            isGamesExpandedRef.current = false;
+                            setIsGamesExpanded(false);
                         } else if (gameKind === 'ttt') {
                             if (
                                 action === 'move' &&
@@ -1734,12 +1750,42 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     }, []);
 
     const toggleRps = useCallback(() => {
+        const nextOpen = !rpsRef.current.isOpen;
+        if (!nextOpen && isGamesExpandedRef.current) {
+            isGamesExpandedRef.current = false;
+            setIsGamesExpanded(false);
+            if (roomIdRef.current) {
+                void sendSignal(roomIdRef.current, 'game', {
+                    action: 'collapse',
+                }).catch(() => {});
+            }
+        }
         updateRps((prev) => ({
             ...prev,
-            isOpen: !prev.isOpen,
+            isOpen: nextOpen,
             hasChallenge: false,
         }));
-    }, [updateRps]);
+    }, [sendSignal, updateRps]);
+
+    const toggleGamesExpanded = useCallback(() => {
+        const nextExpanded = !isGamesExpandedRef.current;
+        isGamesExpandedRef.current = nextExpanded;
+        setIsGamesExpanded(nextExpanded);
+
+        if (nextExpanded && !rpsRef.current.isOpen) {
+            updateRps((prev) => ({
+                ...prev,
+                isOpen: true,
+                hasChallenge: false,
+            }));
+        }
+
+        if (roomIdRef.current) {
+            void sendSignal(roomIdRef.current, 'game', {
+                action: nextExpanded ? 'expand' : 'collapse',
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateRps]);
 
     const pickRps = useCallback(
         async (choice: RpsChoice) => {
@@ -2295,6 +2341,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         isSoundMuted,
         partnerTyping,
         activeGame,
+        isGamesExpanded,
         rps,
         ttt,
         tod,
@@ -2311,6 +2358,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         sendChatMessage,
         notifyTyping,
         toggleRps,
+        toggleGamesExpanded,
         selectGame,
         pickRps,
         nextRpsRound,

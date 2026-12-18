@@ -8,6 +8,8 @@ import {
     Gamepad2,
     Grid3X3,
     Hand,
+    Maximize2,
+    Minimize2,
     RotateCcw,
     Sparkles,
     X,
@@ -27,6 +29,7 @@ import { getLegalChessMoves, PIECE_GLYPHS } from '@/lib/chikata-chess';
 
 interface GameHubProps {
     activeGame: GameType;
+    isExpanded: boolean;
     rps: RpsState;
     ttt: TttState;
     tod: TodState;
@@ -34,6 +37,7 @@ interface GameHubProps {
     chess: ChessState;
     partnerNickname: string | null;
     onSelectGame: (game: GameType) => void;
+    onToggleExpand: () => void;
     onPickRps: (choice: RpsChoice) => void;
     onNextRpsRound: () => void;
     onPlayTtt: (cellIdx: number) => void;
@@ -185,6 +189,7 @@ function getRpsOutcome(mine: RpsChoice, theirs: RpsChoice) {
 
 export default function GameHub({
     activeGame,
+    isExpanded,
     rps,
     ttt,
     tod,
@@ -192,6 +197,7 @@ export default function GameHub({
     chess,
     partnerNickname,
     onSelectGame,
+    onToggleExpand,
     onPickRps,
     onNextRpsRound,
     onPlayTtt,
@@ -357,7 +363,11 @@ export default function GameHub({
         : null;
 
     return (
-        <div className="chikata-panel chikata-panel-in relative mx-auto w-full max-w-md overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A]">
+        <div
+            className={`chikata-panel chikata-panel-in relative mx-auto w-full overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200 ${
+                isExpanded ? 'max-w-2xl' : 'max-w-md'
+            }`}
+        >
             {/* Orchard-Green Cartoon Paper Header Strip */}
             <div className="chikata-dots flex flex-col gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3 py-2.5 sm:px-4">
                 <div className="flex items-center justify-between gap-2">
@@ -369,14 +379,45 @@ export default function GameHub({
                         <span>Games</span>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close games"
-                        className="chikata-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
-                    >
-                        <X className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={onToggleExpand}
+                            aria-label={
+                                isExpanded
+                                    ? 'Minimize games'
+                                    : 'Full view games'
+                            }
+                            title={
+                                isExpanded
+                                    ? 'Minimize Games'
+                                    : 'Full View Games (syncs both users)'
+                            }
+                            className="chikata-btn inline-flex h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2 text-[10px] font-black text-[#1A1D1A] uppercase"
+                        >
+                            {isExpanded ? (
+                                <Minimize2
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                            ) : (
+                                <Maximize2
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                            )}
+                            <span>{isExpanded ? 'Mini' : 'Full'}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            aria-label="Close games"
+                            className="chikata-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
+                        >
+                            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Aligned 5-Game Switcher Row */}
@@ -928,7 +969,13 @@ export default function GameHub({
                         </div>
 
                         {/* 8x8 Cartoon-Paper Chessboard (flipped cleanly for Black) */}
-                        <div className="chikata-dots mx-auto w-full max-w-[284px] rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[3px_3px_0_#1A1D1A]">
+                        <div
+                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[3px_3px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'max-w-[340px] sm:max-w-[420px]'
+                                    : 'max-w-[284px]'
+                            }`}
+                        >
                             <div className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A]">
                                 {Array.from({ length: 64 }).map(
                                     (_, displayIdx) => {
