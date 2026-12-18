@@ -14,7 +14,7 @@ const TAG_COLORS = [
     'bg-[#9BE7B8]',
 ];
 
-function GenderIcon({ kind }: { kind: 'boy' | 'girl' | 'rainbow' }) {
+function GenderIcon({ kind }: { kind: 'boy' | 'girl' }) {
     if (kind === 'boy') {
         return (
             <svg
@@ -33,51 +33,19 @@ function GenderIcon({ kind }: { kind: 'boy' | 'girl' | 'rainbow' }) {
         );
     }
 
-    if (kind === 'girl') {
-        return (
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4 shrink-0"
-            >
-                <circle cx="12" cy="9" r="5" />
-                <path d="M12 14v7" />
-                <path d="M9 18h6" />
-            </svg>
-        );
-    }
-
-    // Cartoon rainbow icon for LGBT / Anyone
     return (
-        <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 shrink-0">
-            <path
-                d="M3 17a9 9 0 0 1 18 0"
-                stroke="#E84C3D"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-            />
-            <path
-                d="M5.5 17a6.5 6.5 0 0 1 13 0"
-                stroke="#F59E0B"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-            />
-            <path
-                d="M8 17a4 4 0 0 1 8 0"
-                stroke="#10B981"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-            />
-            <path
-                d="M10.5 17a1.5 1.5 0 0 1 3 0"
-                stroke="#6366F1"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-            />
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0"
+        >
+            <circle cx="12" cy="9" r="5" />
+            <path d="M12 14v7" />
+            <path d="M9 18h6" />
         </svg>
     );
 }
@@ -85,7 +53,7 @@ function GenderIcon({ kind }: { kind: 'boy' | 'girl' | 'rainbow' }) {
 const GENDER_OPTIONS: {
     value: PeerGender;
     label: string;
-    icon: 'boy' | 'girl' | 'rainbow';
+    icon?: 'boy' | 'girl';
     activeBg: string;
 }[] = [
     { value: 'boy', label: 'Boy', icon: 'boy', activeBg: 'bg-[#A8DCFF]' },
@@ -93,7 +61,6 @@ const GENDER_OPTIONS: {
     {
         value: 'other',
         label: 'Anyone',
-        icon: 'rainbow',
         activeBg: 'bg-[#FBE37A]',
     },
 ];
@@ -101,7 +68,7 @@ const GENDER_OPTIONS: {
 const PREFER_OPTIONS: {
     value: MeetPreference;
     label: string;
-    icon: 'boy' | 'girl' | 'rainbow';
+    icon?: 'boy' | 'girl';
     activeBg: string;
 }[] = [
     { value: 'boy', label: 'Boy', icon: 'boy', activeBg: 'bg-[#A8DCFF]' },
@@ -109,7 +76,6 @@ const PREFER_OPTIONS: {
     {
         value: 'any',
         label: 'Anyone',
-        icon: 'rainbow',
         activeBg: 'bg-[#9BE7B8]',
     },
 ];
@@ -390,7 +356,9 @@ export default function Landing({
                                                 : 'bg-[#FDF6E3] text-[#1A1D1A]/75'
                                         }`}
                                     >
-                                        <GenderIcon kind={option.icon} />
+                                        {option.icon && (
+                                            <GenderIcon kind={option.icon} />
+                                        )}
                                         <span>{option.label}</span>
                                     </button>
                                 );
@@ -417,7 +385,9 @@ export default function Landing({
                                                 : 'bg-[#FDF6E3] text-[#1A1D1A]/75'
                                         }`}
                                     >
-                                        <GenderIcon kind={option.icon} />
+                                        {option.icon && (
+                                            <GenderIcon kind={option.icon} />
+                                        )}
                                         <span>{option.label}</span>
                                     </button>
                                 );
