@@ -416,14 +416,8 @@ export default function VideoRoom({
                             : ''
                     }`}
                 >
-                    {/* 50/50 Split Video Cameras — identical size always */}
-                    <div
-                        className={`grid min-h-0 grow grid-cols-1 grid-rows-2 gap-2.5 sm:gap-4 ${
-                            status === 'connected' && rps.isOpen
-                                ? 'md:grid-cols-1 md:grid-rows-2 md:gap-3'
-                                : 'md:grid-cols-2 md:grid-rows-1'
-                        }`}
-                    >
+                    {/* 50/50 Split Video Cameras — identical size always (side-by-side vertical panels on desktop) */}
+                    <div className="grid min-h-0 grow grid-cols-1 grid-rows-2 gap-2.5 sm:gap-4 md:grid-cols-2 md:grid-rows-1">
                         {/* Left / Top Panel: Stranger Camera */}
                         <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
                             {/* Corner Name Tag */}
