@@ -27,6 +27,7 @@ function ActiveChikataSession({
         messages,
         isMuted,
         isCameraOff,
+        partnerCameraOff,
         isSoundMuted,
         partnerTyping,
         activeGame,
@@ -76,6 +77,7 @@ function ActiveChikataSession({
             messages={messages}
             isMuted={isMuted}
             isCameraOff={isCameraOff}
+            partnerCameraOff={partnerCameraOff}
             isSoundMuted={isSoundMuted}
             partnerTyping={partnerTyping}
             activeGame={activeGame}

@@ -22,7 +22,7 @@ class SignalRequest extends FormRequest
             'peer_id' => ['required', 'uuid'],
             'peer_token' => ['required', 'string', 'size:40'],
             'room_id' => ['required', 'uuid'],
-            'type' => ['required', 'string', 'in:ready,offer,answer,ice-candidate,ice-batch,game,typing'],
+            'type' => ['required', 'string', 'in:ready,offer,answer,ice-candidate,ice-batch,game,typing,media'],
             'payload' => ['nullable', 'array'],
         ];
 
@@ -59,6 +59,11 @@ class SignalRequest extends FormRequest
                 'payload.choice' => ['nullable', 'string', 'in:rock,paper,scissors,truth,dare'],
                 'payload.cell' => ['nullable', 'integer', 'min:0', 'max:4095'],
                 'payload.prompt' => ['nullable', 'string', 'max:240'],
+            ],
+            'media' => [
+                ...$base,
+                'payload' => ['required', 'array'],
+                'payload.camera_off' => ['required', 'boolean'],
             ],
             default => $base,
         };
@@ -108,6 +113,9 @@ class SignalRequest extends FormRequest
                 'cell' => isset($payload['cell']) ? (int) $payload['cell'] : null,
                 'prompt' => isset($payload['prompt']) ? trim(strip_tags((string) $payload['prompt'])) : null,
             ], fn (mixed $value): bool => $value !== null),
+            'media' => [
+                'camera_off' => (bool) ($payload['camera_off'] ?? false),
+            ],
             default => null,
         };
     }

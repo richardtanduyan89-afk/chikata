@@ -144,7 +144,8 @@ interface SignalEvent {
         | 'ice-candidate'
         | 'ice-batch'
         | 'game'
-        | 'typing';
+        | 'typing'
+        | 'media';
     payload: Record<string, unknown> | null;
 }
 
@@ -287,8 +288,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isMuted, setIsMuted] = useState(false);
     const [isCameraOff, setIsCameraOff] = useState(false);
+    const [partnerCameraOff, setPartnerCameraOff] = useState(false);
     const [isSoundMuted, setIsSoundMuted] = useState(false);
     const [partnerTyping, setPartnerTyping] = useState(false);
+    const isCameraOffRef = useRef(false);
     const [activeGame, setActiveGame] = useState<GameType>('rps');
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
     const [ttt, setTtt] = useState<TttState>(INITIAL_TTT_STATE);
@@ -382,18 +385,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 | 'ice-candidate'
                 | 'ice-batch'
                 | 'game'
-                | 'typing',
+                | 'typing'
+                | 'media',
             payload: Record<string, unknown> | null = null,
         ) => {
             if (!peerIdRef.current || !peerTokenRef.current) {
                 return;
             }
 
-            // Send high-frequency game & typing events directly P2P over WebRTC DataChannel
+            // Send high-frequency game, typing & media state events directly P2P over WebRTC DataChannel
             // (0 server load on Render, ~15ms latency!) with automatic HTTP fallback
             const dc = dataChannelRef.current;
             if (
-                (type === 'game' || type === 'typing') &&
+                (type === 'game' || type === 'typing' || type === 'media') &&
                 dc &&
                 dc.readyState === 'open'
             ) {
@@ -446,6 +450,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         outgoingIceBatchRef.current = [];
 
         setPartnerTyping(false);
+        setPartnerCameraOff(false);
 
         if (dataChannelRef.current) {
             dataChannelRef.current.onmessage = null;
@@ -1056,6 +1061,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             typingTimeoutRef.current = null;
                             setPartnerTyping(false);
                         }, 2500);
+                    } else if (event.type === 'media' && event.payload) {
+                        if (typeof event.payload.camera_off === 'boolean') {
+                            setPartnerCameraOff(event.payload.camera_off);
+                        }
                     }
                 } catch (err) {
                     console.error('WebRTC signaling error:', err);
@@ -1069,6 +1078,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             const attachDataChannel = (channel: RTCDataChannel) => {
                 dataChannelRef.current = channel;
+                channel.onopen = () => {
+                    if (roomIdRef.current === roomId && isCameraOffRef.current) {
+                        void sendSignal(roomId, 'media', {
+                            camera_off: true,
+                        }).catch(() => {});
+                    }
+                };
                 channel.onmessage = (msgEvent) => {
                     try {
                         const parsed = JSON.parse(
@@ -1659,7 +1675,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         setSharedInterests([]);
         setMessages([]);
         setIsMuted(false);
+        isCameraOffRef.current = false;
         setIsCameraOff(false);
+        setPartnerCameraOff(false);
         setStatus('idle');
     }, [leaveRoomChannel, teardownPeerConnection]);
 
@@ -1686,8 +1704,15 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         stream.getVideoTracks().forEach((track) => {
             track.enabled = !nextOff;
         });
+        isCameraOffRef.current = nextOff;
         setIsCameraOff(nextOff);
-    }, [isCameraOff]);
+
+        if (roomIdRef.current) {
+            void sendSignal(roomIdRef.current, 'media', {
+                camera_off: nextOff,
+            }).catch(() => {});
+        }
+    }, [isCameraOff, sendSignal]);
 
     const sendChatMessage = useCallback(async (text: string) => {
         const trimmed = text.trim();
@@ -2266,6 +2291,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         messages,
         isMuted,
         isCameraOff,
+        partnerCameraOff,
         isSoundMuted,
         partnerTyping,
         activeGame,

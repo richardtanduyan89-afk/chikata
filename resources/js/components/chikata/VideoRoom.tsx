@@ -49,6 +49,7 @@ interface VideoRoomProps {
     messages: ChatMessage[];
     isMuted: boolean;
     isCameraOff: boolean;
+    partnerCameraOff: boolean;
     isSoundMuted: boolean;
     partnerTyping: boolean;
     activeGame: GameType;
@@ -122,6 +123,7 @@ export default function VideoRoom({
     messages,
     isMuted,
     isCameraOff,
+    partnerCameraOff,
     isSoundMuted,
     partnerTyping,
     activeGame,
@@ -427,6 +429,12 @@ export default function VideoRoom({
                                         ? partner.nickname
                                         : 'Stranger'}
                                 </span>
+                                {status === 'connected' && partnerCameraOff && (
+                                    <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#A8DCFF] px-2 py-1 text-[11px] font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]">
+                                        <VideoOff className="h-3 w-3" />
+                                        Cam Off
+                                    </span>
+                                )}
                             </div>
 
                             <video
@@ -434,9 +442,28 @@ export default function VideoRoom({
                                 autoPlay
                                 playsInline
                                 className={`absolute inset-0 h-full w-full object-cover ${
-                                    remoteStream ? 'opacity-100' : 'opacity-0'
+                                    remoteStream && !partnerCameraOff
+                                        ? 'opacity-100'
+                                        : 'opacity-0'
                                 }`}
                             />
+
+                            {/* Partner Camera Off Paper State */}
+                            {status === 'connected' && partnerCameraOff && (
+                                <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] p-6 text-center text-[#1A1D1A]">
+                                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] shadow-[4px_4px_0_#1A1D1A]">
+                                        <VideoOff
+                                            className="h-7 w-7 text-[#1A1D1A]"
+                                            strokeWidth={2.5}
+                                        />
+                                    </div>
+                                    <span className="text-xs font-extrabold uppercase">
+                                        {partner
+                                            ? `${partner.nickname}'s Camera is Off`
+                                            : 'Camera Off'}
+                                    </span>
+                                </div>
+                            )}
 
                             {/* Ready / Searching / Connecting / Disconnected Full-Panel Paper State */}
                             {!remoteStream && status !== 'connected' && (
