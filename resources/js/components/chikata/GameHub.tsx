@@ -364,8 +364,8 @@ export default function GameHub({
 
     return (
         <div
-            className={`chikata-panel chikata-panel-in relative mx-auto w-full overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200 ${
-                isExpanded ? 'max-w-2xl' : 'max-w-md'
+            className={`chikata-panel chikata-panel-in relative mx-auto flex w-full flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200 ${
+                isExpanded ? 'h-full' : 'max-w-md'
             }`}
         >
             {/* Orchard-Green Cartoon Paper Header Strip */}
@@ -493,54 +493,128 @@ export default function GameHub({
             </div>
 
             {/* Cartoon Paper Game Body */}
-            <div className="chikata-paper relative bg-[#FFFDF5] px-3 py-3 sm:px-4 sm:py-3.5">
+            <div
+                className={`chikata-paper relative bg-[#FFFDF5] ${
+                    isExpanded
+                        ? 'flex min-h-0 grow flex-col justify-center overflow-y-auto px-4 py-4 sm:px-6 sm:py-5'
+                        : 'px-3 py-3 sm:px-4 sm:py-3.5'
+                }`}
+            >
                 {/* 1. Bato-Bato-Pik */}
                 {activeGame === 'rps' && (
-                    <div className="flex flex-col gap-3">
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded ? 'max-w-xl gap-5' : 'gap-3'
+                        }`}
+                    >
                         {/* Clean Scoreboard Bar */}
-                        <div className="flex items-center justify-between rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1.5 text-xs font-black shadow-[2px_2px_0_#1A1D1A]">
+                        <div
+                            className={`flex items-center justify-between rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'px-4 py-2.5 text-sm sm:text-base'
+                                    : 'px-3 py-1.5 text-xs'
+                            }`}
+                        >
                             <span>You: {rps.myScore}</span>
-                            <span className="rounded-lg border border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase">
+                            <span
+                                className={`rounded-lg border border-[#1A1D1A] bg-[#FFFDF5] font-black text-[#1A1D1A] uppercase ${
+                                    isExpanded
+                                        ? 'px-3 py-1 text-xs'
+                                        : 'px-2 py-0.5 text-[10px]'
+                                }`}
+                            >
                                 Round {rps.round}
                             </span>
-                            <span className="max-w-28 truncate">
+                            <span className="max-w-36 truncate">
                                 {partnerLabel}: {rps.partnerScore}
                             </span>
                         </div>
 
                         {bothRpsPicked && rpsOutcome ? (
-                            <div className="flex flex-col gap-2.5">
-                                <div className="grid grid-cols-3 items-center gap-2">
-                                    <div className="chikata-paper relative flex flex-col items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] py-2.5 shadow-[2px_2px_0_#1A1D1A]">
+                            <div
+                                className={`flex flex-col ${
+                                    isExpanded ? 'gap-4' : 'gap-2.5'
+                                }`}
+                            >
+                                <div
+                                    className={`grid grid-cols-3 items-center ${
+                                        isExpanded ? 'gap-4' : 'gap-2'
+                                    }`}
+                                >
+                                    <div
+                                        className={`chikata-paper relative flex flex-col items-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[2px_2px_0_#1A1D1A] ${
+                                            isExpanded ? 'py-6 sm:py-8' : 'py-2.5'
+                                        }`}
+                                    >
                                         <HandIcon
                                             choice={rps.myChoice!}
-                                            className="h-7 w-7"
+                                            className={
+                                                isExpanded
+                                                    ? 'h-12 w-12 sm:h-14 sm:w-14'
+                                                    : 'h-7 w-7'
+                                            }
                                         />
-                                        <span className="text-[11px] font-black uppercase">
+                                        <span
+                                            className={`font-black uppercase ${
+                                                isExpanded
+                                                    ? 'text-sm sm:text-base'
+                                                    : 'text-[11px]'
+                                            }`}
+                                        >
                                             {rps.myChoice}
                                         </span>
-                                        <span className="text-[10px] font-bold text-[#1A1D1A]/60">
+                                        <span
+                                            className={`font-bold text-[#1A1D1A]/60 ${
+                                                isExpanded
+                                                    ? 'text-xs'
+                                                    : 'text-[10px]'
+                                            }`}
+                                        >
                                             You
                                         </span>
                                     </div>
 
                                     <div className="flex flex-col items-center gap-1 text-center">
                                         <span
-                                            className={`rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${rpsOutcome.bg}`}
+                                            className={`rounded-xl border-2 border-[#1A1D1A] font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${rpsOutcome.bg} ${
+                                                isExpanded
+                                                    ? 'px-4 py-2 text-sm sm:text-base'
+                                                    : 'px-2.5 py-1 text-xs'
+                                            }`}
                                         >
                                             {rpsOutcome.text}
                                         </span>
                                     </div>
 
-                                    <div className="chikata-paper relative flex flex-col items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] py-2.5 shadow-[2px_2px_0_#1A1D1A]">
+                                    <div
+                                        className={`chikata-paper relative flex flex-col items-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[2px_2px_0_#1A1D1A] ${
+                                            isExpanded ? 'py-6 sm:py-8' : 'py-2.5'
+                                        }`}
+                                    >
                                         <HandIcon
                                             choice={rps.partnerChoice!}
-                                            className="h-7 w-7"
+                                            className={
+                                                isExpanded
+                                                    ? 'h-12 w-12 sm:h-14 sm:w-14'
+                                                    : 'h-7 w-7'
+                                            }
                                         />
-                                        <span className="text-[11px] font-black uppercase">
+                                        <span
+                                            className={`font-black uppercase ${
+                                                isExpanded
+                                                    ? 'text-sm sm:text-base'
+                                                    : 'text-[11px]'
+                                            }`}
+                                        >
                                             {rps.partnerChoice}
                                         </span>
-                                        <span className="max-w-20 truncate text-[10px] font-bold text-[#1A1D1A]/60">
+                                        <span
+                                            className={`max-w-24 truncate font-bold text-[#1A1D1A]/60 ${
+                                                isExpanded
+                                                    ? 'text-xs'
+                                                    : 'text-[10px]'
+                                            }`}
+                                        >
                                             {partnerLabel}
                                         </span>
                                     </div>
@@ -549,10 +623,14 @@ export default function GameHub({
                                 <button
                                     type="button"
                                     onClick={onNextRpsRound}
-                                    className="chikata-btn inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[#9BE7B8] py-2 text-xs font-black uppercase"
+                                    className={`chikata-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#9BE7B8] font-black uppercase ${
+                                        isExpanded
+                                            ? 'py-3.5 text-sm'
+                                            : 'py-2 text-xs'
+                                    }`}
                                 >
                                     <RotateCcw
-                                        className="h-3.5 w-3.5"
+                                        className="h-4 w-4"
                                         strokeWidth={2.5}
                                     />
                                     Play Again
@@ -560,7 +638,11 @@ export default function GameHub({
                             </div>
                         ) : (
                             <>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div
+                                    className={`grid grid-cols-3 ${
+                                        isExpanded ? 'gap-3.5 sm:gap-4' : 'gap-2'
+                                    }`}
+                                >
                                     {RPS_CHOICES.map((item) => {
                                         const selected =
                                             rps.myChoice === item.value;
@@ -572,7 +654,11 @@ export default function GameHub({
                                                 onClick={() =>
                                                     onPickRps(item.value)
                                                 }
-                                                className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center gap-1 rounded-2xl py-2.5 text-xs font-black uppercase disabled:cursor-default ${
+                                                className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center rounded-2xl font-black uppercase disabled:cursor-default ${
+                                                    isExpanded
+                                                        ? 'gap-2.5 py-7 text-sm sm:py-9 sm:text-base'
+                                                        : 'gap-1 py-2.5 text-xs'
+                                                } ${
                                                     selected
                                                         ? `${item.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
                                                         : rps.myChoice !== null
@@ -582,14 +668,22 @@ export default function GameHub({
                                             >
                                                 <HandIcon
                                                     choice={item.value}
-                                                    className="h-7 w-7"
+                                                    className={
+                                                        isExpanded
+                                                            ? 'h-12 w-12 sm:h-16 sm:w-16'
+                                                            : 'h-7 w-7'
+                                                    }
                                                 />
                                                 <span>{item.label}</span>
                                             </button>
                                         );
                                     })}
                                 </div>
-                                <p className="text-center text-xs font-extrabold text-[#1A1D1A]/75">
+                                <p
+                                    className={`text-center font-extrabold text-[#1A1D1A]/75 ${
+                                        isExpanded ? 'text-sm' : 'text-xs'
+                                    }`}
+                                >
                                     {rps.myChoice
                                         ? `You picked ${rps.myChoice.toUpperCase()} — waiting for ${partnerLabel}...`
                                         : rps.partnerChoice
@@ -603,8 +697,20 @@ export default function GameHub({
 
                 {/* 2. Tic-Tac-Toe */}
                 {activeGame === 'ttt' && (
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="chikata-dots grid w-40 shrink-0 grid-cols-3 gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[3px_3px_0_#1A1D1A]">
+                    <div
+                        className={`mx-auto flex w-full items-center ${
+                            isExpanded
+                                ? 'max-w-xl flex-col justify-center gap-6 sm:flex-row sm:gap-8'
+                                : 'justify-between gap-4'
+                        }`}
+                    >
+                        <div
+                            className={`chikata-dots grid shrink-0 grid-cols-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'w-60 gap-2.5 p-3 sm:w-72'
+                                    : 'w-40 gap-1.5 p-2'
+                            }`}
+                        >
                             {ttt.board.map((cell, idx) => {
                                 const canClick =
                                     cell === null &&
@@ -616,7 +722,11 @@ export default function GameHub({
                                         type="button"
                                         disabled={!canClick}
                                         onClick={() => onPlayTtt(idx)}
-                                        className={`chikata-paper relative flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#1A1D1A] text-lg font-black shadow-[2px_2px_0_#1A1D1A] transition ${
+                                        className={`chikata-paper relative flex aspect-square items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
+                                            isExpanded
+                                                ? 'text-3xl sm:text-4xl'
+                                                : 'h-11 w-11 text-lg'
+                                        } ${
                                             cell === 'X'
                                                 ? 'bg-[#FFD6E8] text-[#E84C3D]'
                                                 : cell === 'O'
@@ -632,8 +742,20 @@ export default function GameHub({
                             })}
                         </div>
 
-                        <div className="flex grow flex-col items-start gap-2.5">
-                            <span className="rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1 text-[11px] font-black shadow-[2px_2px_0_#1A1D1A]">
+                        <div
+                            className={`flex flex-col gap-3 ${
+                                isExpanded
+                                    ? 'items-center text-center sm:items-start sm:text-left'
+                                    : 'grow items-start'
+                            }`}
+                        >
+                            <span
+                                className={`rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                    isExpanded
+                                        ? 'px-4 py-2 text-sm'
+                                        : 'px-2.5 py-1 text-[11px]'
+                                }`}
+                            >
                                 You ({ttt.myMark}) {ttt.myScore} –{' '}
                                 {ttt.partnerScore} {partnerLabel}
                             </span>
@@ -641,7 +763,11 @@ export default function GameHub({
                             {ttt.winner ? (
                                 <>
                                     <span
-                                        className={`rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
+                                        className={`rounded-xl border-2 border-[#1A1D1A] font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
+                                            isExpanded
+                                                ? 'px-4 py-2 text-base'
+                                                : 'px-2.5 py-1 text-xs'
+                                        } ${
                                             ttt.winner === ttt.myMark
                                                 ? 'bg-[#9BE7B8]'
                                                 : ttt.winner === 'draw'
@@ -658,10 +784,14 @@ export default function GameHub({
                                     <button
                                         type="button"
                                         onClick={onResetTtt}
-                                        className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-xs font-black uppercase"
+                                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
+                                            isExpanded
+                                                ? 'px-5 py-2.5 text-sm'
+                                                : 'px-3 py-1.5 text-xs'
+                                        }`}
                                     >
                                         <RotateCcw
-                                            className="h-3.5 w-3.5"
+                                            className="h-4 w-4"
                                             strokeWidth={2.5}
                                         />
                                         Again
@@ -669,7 +799,11 @@ export default function GameHub({
                                 </>
                             ) : (
                                 <span
-                                    className={`rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black ${
+                                    className={`rounded-xl border-2 border-[#1A1D1A] font-black ${
+                                        isExpanded
+                                            ? 'px-4 py-2 text-sm'
+                                            : 'px-2.5 py-1 text-xs'
+                                    } ${
                                         ttt.turn === ttt.myMark
                                             ? 'bg-[#9BE7B8] shadow-[2px_2px_0_#1A1D1A]'
                                             : 'bg-[#FDF6E3]'
@@ -686,44 +820,76 @@ export default function GameHub({
 
                 {/* 3. Pinoy Truth or Dare */}
                 {activeGame === 'tod' && (
-                    <div className="flex flex-col gap-3">
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded ? 'max-w-xl gap-5' : 'gap-3'
+                        }`}
+                    >
                         {tod.prompt ? (
                             <div
-                                className={`chikata-paper relative overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-3.5 shadow-[3px_3px_0_#1A1D1A] ${
+                                className={`chikata-paper relative overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
+                                    isExpanded ? 'p-6 sm:p-8' : 'p-3.5'
+                                } ${
                                     tod.mode === 'truth'
                                         ? 'bg-[#A8DCFF]'
                                         : 'bg-[#FFD6E8]'
                                 }`}
                             >
-                                <div className="mb-1.5 flex items-center justify-between text-[10px] font-black uppercase">
-                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5">
+                                <div
+                                    className={`mb-2.5 flex items-center justify-between font-black uppercase ${
+                                        isExpanded ? 'text-xs' : 'text-[10px]'
+                                    }`}
+                                >
+                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5">
                                         {tod.mode}
                                     </span>
-                                    <span className="rounded-lg border border-[#1A1D1A] bg-[#FFFDF5]/80 px-2 py-0.5">
+                                    <span className="rounded-lg border border-[#1A1D1A] bg-[#FFFDF5]/80 px-2.5 py-0.5">
                                         {tod.pickedBy === 'self'
                                             ? 'You picked'
                                             : `${partnerLabel} picked`}
                                     </span>
                                 </div>
-                                <p className="text-sm leading-snug font-extrabold text-[#1A1D1A]">
+                                <p
+                                    className={`leading-snug font-black text-[#1A1D1A] ${
+                                        isExpanded
+                                            ? 'text-lg sm:text-2xl'
+                                            : 'text-sm font-extrabold'
+                                    }`}
+                                >
                                     {tod.prompt}
                                 </p>
                             </div>
                         ) : (
-                            <div className="chikata-paper relative rounded-2xl border-2 border-dashed border-[#1A1D1A]/40 bg-[#FDF6E3] px-3 py-3 text-center text-xs font-extrabold text-[#1A1D1A]/75">
+                            <div
+                                className={`chikata-paper relative rounded-2xl border-2 border-dashed border-[#1A1D1A]/40 bg-[#FDF6E3] text-center font-extrabold text-[#1A1D1A]/75 ${
+                                    isExpanded
+                                        ? 'px-6 py-10 text-base'
+                                        : 'px-3 py-3 text-xs'
+                                }`}
+                            >
                                 Pick Truth or Dare—lalabas sa screen ninyo duha!
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        <div
+                            className={`grid grid-cols-2 ${
+                                isExpanded ? 'gap-4' : 'gap-2.5'
+                            }`}
+                        >
                             <button
                                 type="button"
                                 disabled={todCooldown > 0}
                                 onClick={() => handleDrawTod('truth')}
-                                className="chikata-btn chikata-paper relative inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#A8DCFF] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55"
+                                className={`chikata-btn chikata-paper relative inline-flex items-center justify-center gap-2 rounded-2xl bg-[#A8DCFF] font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55 ${
+                                    isExpanded
+                                        ? 'py-4 text-sm sm:text-base'
+                                        : 'py-2.5 text-xs'
+                                }`}
                             >
                                 <Sparkles
-                                    className="h-3.5 w-3.5"
+                                    className={
+                                        isExpanded ? 'h-5 w-5' : 'h-3.5 w-3.5'
+                                    }
                                     strokeWidth={2.5}
                                 />
                                 <span>
@@ -736,10 +902,16 @@ export default function GameHub({
                                 type="button"
                                 disabled={todCooldown > 0}
                                 onClick={() => handleDrawTod('dare')}
-                                className="chikata-btn chikata-paper relative inline-flex items-center justify-center gap-1.5 rounded-2xl bg-[#FFD6E8] py-2.5 text-xs font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55"
+                                className={`chikata-btn chikata-paper relative inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FFD6E8] font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55 ${
+                                    isExpanded
+                                        ? 'py-4 text-sm sm:text-base'
+                                        : 'py-2.5 text-xs'
+                                }`}
                             >
                                 <Flame
-                                    className="h-3.5 w-3.5"
+                                    className={
+                                        isExpanded ? 'h-5 w-5' : 'h-3.5 w-3.5'
+                                    }
                                     strokeWidth={2.5}
                                 />
                                 <span>
@@ -754,11 +926,25 @@ export default function GameHub({
 
                 {/* 4. Real-Time Chase (Habolan!) */}
                 {activeGame === 'chase' && (
-                    <div className="flex flex-col gap-2.5">
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded ? 'max-w-2xl gap-4' : 'gap-2.5'
+                        }`}
+                    >
                         {/* Role, Timer & Score Bar */}
-                        <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5 text-[11px] font-black shadow-[2px_2px_0_#1A1D1A]">
+                        <div
+                            className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'px-4 py-2 text-sm'
+                                    : 'px-2.5 py-1.5 text-[11px]'
+                            }`}
+                        >
                             <span
-                                className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
+                                className={`rounded-lg border-2 border-[#1A1D1A] uppercase ${
+                                    isExpanded
+                                        ? 'px-2.5 py-0.5 text-xs'
+                                        : 'px-2 py-0.5 text-[10px]'
+                                } ${
                                     chase.amChaser
                                         ? 'bg-[#E84C3D] text-[#FFFDF5]'
                                         : 'bg-[#9BE7B8] text-[#1A1D1A]'
@@ -770,14 +956,32 @@ export default function GameHub({
                                 You {chase.myScore} – {chase.partnerScore}{' '}
                                 {partnerLabel}
                             </span>
-                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px]">
+                            <span
+                                className={`rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] ${
+                                    isExpanded
+                                        ? 'px-2.5 py-0.5 text-xs'
+                                        : 'px-2 py-0.5 text-[10px]'
+                                }`}
+                            >
                                 {chaseTimeLeft}s
                             </span>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3">
+                        <div
+                            className={`flex items-center justify-between ${
+                                isExpanded
+                                    ? 'flex-col gap-4 sm:flex-row sm:gap-5'
+                                    : 'gap-3'
+                            }`}
+                        >
                             {/* 7x5 Cartoon Orchard Arena Grid */}
-                            <div className="chikata-dots grid grow grid-cols-7 gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[3px_3px_0_#1A1D1A]">
+                            <div
+                                className={`chikata-dots grid w-full grow grid-cols-7 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
+                                    isExpanded
+                                        ? 'max-w-[460px] gap-1.5 p-2.5'
+                                        : 'gap-1 p-2'
+                                }`}
+                            >
                                 {Array.from({ length: 35 }).map((_, idx) => {
                                     const isMe = idx === chase.myPos;
                                     const isPartner = idx === chase.partnerPos;
@@ -801,7 +1005,11 @@ export default function GameHub({
                                                 chase.winner !== null
                                             }
                                             onClick={() => onMoveChase(idx)}
-                                            className={`flex aspect-square items-center justify-center rounded-lg border-2 text-[10px] font-black transition ${
+                                            className={`flex aspect-square items-center justify-center rounded-lg border-2 font-black transition ${
+                                                isExpanded
+                                                    ? 'text-sm sm:text-base'
+                                                    : 'text-[10px]'
+                                            } ${
                                                 isCaughtTile
                                                     ? 'border-[#1A1D1A] bg-[#FBE37A] text-[#1A1D1A] shadow-[1px_1px_0_#1A1D1A]'
                                                     : isMe
@@ -833,9 +1041,17 @@ export default function GameHub({
 
                             {/* D-Pad or Result */}
                             {chase.winner ? (
-                                <div className="flex w-28 shrink-0 flex-col items-center gap-2 text-center">
+                                <div
+                                    className={`flex shrink-0 flex-col items-center gap-2.5 text-center ${
+                                        isExpanded ? 'w-36' : 'w-28'
+                                    }`}
+                                >
                                     <span
-                                        className={`rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
+                                        className={`rounded-xl border-2 border-[#1A1D1A] font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
+                                            isExpanded
+                                                ? 'px-4 py-1.5 text-sm'
+                                                : 'px-2.5 py-1 text-xs'
+                                        } ${
                                             chase.winner === 'self'
                                                 ? 'bg-[#9BE7B8]'
                                                 : 'bg-[#FFD6E8]'
@@ -848,26 +1064,38 @@ export default function GameHub({
                                     <button
                                         type="button"
                                         onClick={onResetChase}
-                                        className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-xs font-black uppercase"
+                                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
+                                            isExpanded
+                                                ? 'px-4 py-2 text-sm'
+                                                : 'px-3 py-1.5 text-xs'
+                                        }`}
                                     >
                                         <RotateCcw
-                                            className="h-3.5 w-3.5"
+                                            className="h-4 w-4"
                                             strokeWidth={2.5}
                                         />
                                         Swap
                                     </button>
                                 </div>
                             ) : (
-                                <div className="grid w-28 shrink-0 grid-cols-3 gap-1.5">
+                                <div
+                                    className={`grid shrink-0 grid-cols-3 gap-1.5 ${
+                                        isExpanded ? 'w-36 sm:w-40' : 'w-28'
+                                    }`}
+                                >
                                     <div />
                                     <button
                                         type="button"
                                         aria-label="Move up"
                                         onClick={() => stepChase(-1, 0)}
-                                        className="chikata-btn flex h-8 items-center justify-center rounded-xl bg-[#FDF6E3]"
+                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
+                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
+                                        }`}
                                     >
                                         <ChevronUp
-                                            className="h-4 w-4"
+                                            className={
+                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
+                                            }
                                             strokeWidth={2.5}
                                         />
                                     </button>
@@ -876,10 +1104,14 @@ export default function GameHub({
                                         type="button"
                                         aria-label="Move left"
                                         onClick={() => stepChase(0, -1)}
-                                        className="chikata-btn flex h-8 items-center justify-center rounded-xl bg-[#FDF6E3]"
+                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
+                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
+                                        }`}
                                     >
                                         <ChevronLeft
-                                            className="h-4 w-4"
+                                            className={
+                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
+                                            }
                                             strokeWidth={2.5}
                                         />
                                     </button>
@@ -887,10 +1119,14 @@ export default function GameHub({
                                         type="button"
                                         aria-label="Move down"
                                         onClick={() => stepChase(1, 0)}
-                                        className="chikata-btn flex h-8 items-center justify-center rounded-xl bg-[#FDF6E3]"
+                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
+                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
+                                        }`}
                                     >
                                         <ChevronDown
-                                            className="h-4 w-4"
+                                            className={
+                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
+                                            }
                                             strokeWidth={2.5}
                                         />
                                     </button>
@@ -898,10 +1134,14 @@ export default function GameHub({
                                         type="button"
                                         aria-label="Move right"
                                         onClick={() => stepChase(0, 1)}
-                                        className="chikata-btn flex h-8 items-center justify-center rounded-xl bg-[#FDF6E3]"
+                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
+                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
+                                        }`}
                                     >
                                         <ChevronRight
-                                            className="h-4 w-4"
+                                            className={
+                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
+                                            }
                                             strokeWidth={2.5}
                                         />
                                     </button>
@@ -913,9 +1153,19 @@ export default function GameHub({
 
                 {/* 5. Real-Time 2-Player Chess */}
                 {activeGame === 'chess' && (
-                    <div className="flex flex-col gap-2.5">
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded ? 'max-w-xl gap-3' : 'gap-2.5'
+                        }`}
+                    >
                         {/* Chess Status & Score Bar */}
-                        <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-1.5 text-[11px] font-black shadow-[2px_2px_0_#1A1D1A]">
+                        <div
+                            className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'px-4 py-2 text-xs sm:text-sm'
+                                    : 'px-2.5 py-1.5 text-[11px]'
+                            }`}
+                        >
                             <span className="truncate">
                                 You ({chess.myColor === 'w' ? 'White' : 'Black'}
                                 ) {chess.myScore} – {chess.partnerScore}{' '}
@@ -970,9 +1220,9 @@ export default function GameHub({
 
                         {/* 8x8 Cartoon-Paper Chessboard (flipped cleanly for Black) */}
                         <div
-                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[3px_3px_0_#1A1D1A] ${
+                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'max-w-[340px] sm:max-w-[420px]'
+                                    ? 'max-w-[min(480px,54dvh)]'
                                     : 'max-w-[284px]'
                             }`}
                         >
@@ -1005,7 +1255,11 @@ export default function GameHub({
                                                         sqIdx,
                                                     )
                                                 }
-                                                className={`relative flex aspect-square items-center justify-center text-xl leading-none select-none sm:text-2xl ${
+                                                className={`relative flex aspect-square items-center justify-center leading-none select-none ${
+                                                    isExpanded
+                                                        ? 'text-2xl sm:text-4xl'
+                                                        : 'text-xl sm:text-2xl'
+                                                } ${
                                                     isSelected
                                                         ? 'bg-[#FBE37A]'
                                                         : isLastMove

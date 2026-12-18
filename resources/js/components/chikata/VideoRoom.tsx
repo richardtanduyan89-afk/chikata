@@ -637,12 +637,12 @@ export default function VideoRoom({
                         </section>
                     </div>
 
-                    {/* Games Hub Panel — Full View expands to fill stage & minimizes cams for both users */}
+                    {/* Games Hub Panel — Full View expands to fill entire stage & minimizes cams for both users */}
                     {status === 'connected' && rps.isOpen && (
                         <div
                             className={
                                 isGamesExpanded
-                                    ? 'flex min-h-0 grow items-center justify-center overflow-y-auto py-1'
+                                    ? 'flex min-h-0 grow items-stretch justify-center overflow-hidden'
                                     : 'fixed inset-x-3 bottom-20 z-25 max-h-[62dvh] overflow-y-auto md:static md:inset-auto md:flex md:max-h-none md:w-[400px] md:shrink-0 md:items-center md:overflow-visible lg:w-[430px]'
                             }
                         >
