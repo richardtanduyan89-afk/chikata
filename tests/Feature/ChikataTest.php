@@ -308,16 +308,17 @@ test('matchmaking respects boy, girl, and anyone meet preferences', function () 
         'prefer' => 'any',
     ])->assertOk()->assertJsonPath('status', 'waiting');
 
-    // A girl looking for anyone should match with Boy1
-    $this->postJson(route('chikata.queue.join'), [
+    // A girl looking for anyone should randomly match with one of the waiting boys (Boy1 or Boy2)
+    $girlMatch = $this->postJson(route('chikata.queue.join'), [
         'peer_id' => $girlLookingForAny['peer_id'],
         'peer_token' => $girlLookingForAny['peer_token'],
         'nickname' => 'Girl1',
         'gender' => 'girl',
         'prefer' => 'any',
     ])->assertOk()
-        ->assertJsonPath('status', 'matched')
-        ->assertJsonPath('partner.nickname', 'Boy1');
+        ->assertJsonPath('status', 'matched');
+
+    expect($girlMatch->json('partner.nickname'))->toBeIn(['Boy1', 'Boy2']);
 });
 
 test('queue heartbeat keeps waiting peers alive and recovers missed match notifications', function () {
@@ -354,4 +355,48 @@ test('queue heartbeat keeps waiting peers alive and recovers missed match notifi
         ->assertJsonPath('room_id', $roomId)
         ->assertJsonPath('initiator', true)
         ->assertJsonPath('partner.nickname', 'PeerB');
+});
+
+test('skipping a partner avoids immediate rematch and pairs with a fresh peer instead', function () {
+    Event::fake([MatchFound::class, PeerDisconnected::class]);
+
+    $peerA = $this->postJson(route('chikata.session'))->json();
+    $peerB = $this->postJson(route('chikata.session'))->json();
+    $peerC = $this->postJson(route('chikata.session'))->json();
+
+    // Pair A and B first
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'nickname' => 'Alpha',
+    ])->assertOk()->assertJsonPath('status', 'waiting');
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerB['peer_id'],
+        'peer_token' => $peerB['peer_token'],
+        'nickname' => 'Beta',
+    ])->assertOk()->assertJsonPath('status', 'matched');
+
+    // Alpha clicks Next, then Beta immediately clicks Next too — they should NOT insta-rematch each other
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerA['peer_id'],
+        'peer_token' => $peerA['peer_token'],
+        'nickname' => 'Alpha',
+    ])->assertOk()->assertJsonPath('status', 'waiting');
+
+    $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerB['peer_id'],
+        'peer_token' => $peerB['peer_token'],
+        'nickname' => 'Beta',
+    ])->assertOk()->assertJsonPath('status', 'waiting');
+
+    // When Gamma joins, Gamma immediately matches one of the fresh waiting peers
+    $gammaMatch = $this->postJson(route('chikata.queue.join'), [
+        'peer_id' => $peerC['peer_id'],
+        'peer_token' => $peerC['peer_token'],
+        'nickname' => 'Gamma',
+    ])->assertOk()
+        ->assertJsonPath('status', 'matched');
+
+    expect($gammaMatch->json('partner.nickname'))->toBeIn(['Alpha', 'Beta']);
 });

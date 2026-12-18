@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
  *     interests: list<string>,
  *     room_id: ?string,
  *     match_payload: ?MatchPayload,
+ *     recent_partners: array<string, int>,
  *     updated_at: int
  * }
  * @phpstan-type QueueEntry array{
@@ -49,15 +50,25 @@ class MatchmakingService
 
     private const string ONLINE_PEERS_KEY = 'chikata:online_peers';
 
+    private const string ONLINE_COUNT_KEY = 'chikata:online_count';
+
     private const int WAITING_COUNT_TTL_SECONDS = 3;
 
+    private const int ONLINE_COUNT_TTL_SECONDS = 5;
+
     private const int ONLINE_TTL_SECONDS = 45;
+
+    private const int FAIR_RANDOM_WINDOW = 4;
 
     private const int PEER_TTL_SECONDS = 7200;
 
     private const int ROOM_TTL_SECONDS = 7200;
 
     private const int STALE_QUEUE_SECONDS = 12;
+
+    private const int RECENT_PARTNER_COOLDOWN_SECONDS = 25;
+
+    private const int REPEAT_REMATCH_HOLD_SECONDS = 8;
 
     private const int REPORT_BAN_THRESHOLD = 3;
 
@@ -83,6 +94,7 @@ class MatchmakingService
             'interests' => [],
             'room_id' => null,
             'match_payload' => null,
+            'recent_partners' => [],
             'updated_at' => now()->getTimestamp(),
         ];
 
@@ -275,7 +287,7 @@ class MatchmakingService
 
             $queue = $this->pruneQueue($this->getQueue(), $peerId);
 
-            $matchIndex = $this->findBestMatchIndex($queue, $cleanInterests, $cleanGender, $cleanPrefer);
+            $matchIndex = $this->findBestMatchIndex($queue, $peerId, $cleanInterests, $cleanGender, $cleanPrefer);
 
             if ($matchIndex === null) {
                 $queue[] = [
@@ -301,50 +313,12 @@ class MatchmakingService
             Cache::put(self::QUEUE_KEY, $remainingQueue, self::PEER_TTL_SECONDS);
             Cache::put(self::WAITING_COUNT_KEY, count($remainingQueue), self::WAITING_COUNT_TTL_SECONDS);
 
-            $roomId = (string) Str::uuid();
-            $room = [
-                'room_id' => $roomId,
-                'peers' => [$waitingPeer['peer_id'], $peerId],
-                'created_at' => now()->getTimestamp(),
-            ];
-
-            Cache::put($this->roomKey($roomId), $room, self::ROOM_TTL_SECONDS);
-
-            $sharedInterests = array_values(array_intersect($cleanInterests, $waitingPeer['interests']));
-
-            $joiningPayload = [
-                'room_id' => $roomId,
-                'initiator' => false,
-                'partner' => [
-                    'nickname' => $waitingPeer['nickname'],
-                    'interests' => $waitingPeer['interests'],
-                ],
-                'shared_interests' => $sharedInterests,
-            ];
-
-            $waitingPayload = [
-                'room_id' => $roomId,
-                'initiator' => true,
-                'partner' => [
-                    'nickname' => $cleanNickname,
-                    'interests' => $cleanInterests,
-                ],
-                'shared_interests' => $sharedInterests,
-            ];
-
-            $this->assignRoomToPeer($waitingPeer['peer_id'], $roomId, $waitingPayload);
-            $this->assignRoomToPeer($peerId, $roomId, $joiningPayload);
-
-            return [
-                'status' => 'matched',
-                ...$joiningPayload,
-                'notify_waiting' => [
-                    'recipient_peer_id' => $waitingPeer['peer_id'],
-                    'room_id' => $roomId,
-                    'partner' => $waitingPayload['partner'],
-                    'shared_interests' => $sharedInterests,
-                ],
-            ];
+            return $this->pairPeersUnlocked(
+                joiningPeerId: $peerId,
+                joiningNickname: $cleanNickname,
+                joiningInterests: $cleanInterests,
+                waitingPeer: $waitingPeer,
+            );
         });
 
         if (isset($result['notify_waiting'])) {
@@ -379,7 +353,20 @@ class MatchmakingService
     {
         $this->touchOnlinePeer($peerId);
 
-        return Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId): array {
+        /** @var array{
+         *     status: 'waiting'|'matched'|'idle',
+         *     room_id?: string,
+         *     initiator?: bool,
+         *     partner?: array{nickname: string, interests: list<string>},
+         *     shared_interests?: list<string>,
+         *     notify_waiting?: array{
+         *         recipient_peer_id: string,
+         *         room_id: string,
+         *         partner: array{nickname: string, interests: list<string>},
+         *         shared_interests: list<string>
+         *     }
+         * } $result */
+        $result = Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function () use ($peerId): array {
             $peer = $this->getPeer($peerId);
 
             if ($peer === null) {
@@ -394,17 +381,45 @@ class MatchmakingService
             }
 
             $queue = $this->pruneQueue($this->getQueue());
-            $found = false;
+            $myIndex = null;
 
             foreach ($queue as $index => $entry) {
                 if ($entry['peer_id'] === $peerId) {
                     $queue[$index]['queued_at'] = now()->getTimestamp();
-                    $found = true;
+                    $myIndex = $index;
                     break;
                 }
             }
 
-            if ($found) {
+            if ($myIndex !== null) {
+                $myEntry = $queue[$myIndex];
+                $others = $queue;
+                unset($others[$myIndex]);
+                $others = array_values($others);
+
+                $matchIndex = $this->findBestMatchIndex(
+                    $others,
+                    $peerId,
+                    $myEntry['interests'],
+                    $myEntry['gender'],
+                    $myEntry['prefer'],
+                );
+
+                if ($matchIndex !== null) {
+                    $waitingPeer = $others[$matchIndex];
+                    unset($others[$matchIndex]);
+                    $remainingQueue = array_values($others);
+                    Cache::put(self::QUEUE_KEY, $remainingQueue, self::PEER_TTL_SECONDS);
+                    Cache::put(self::WAITING_COUNT_KEY, count($remainingQueue), self::WAITING_COUNT_TTL_SECONDS);
+
+                    return $this->pairPeersUnlocked(
+                        joiningPeerId: $peerId,
+                        joiningNickname: $myEntry['nickname'],
+                        joiningInterests: $myEntry['interests'],
+                        waitingPeer: $waitingPeer,
+                    );
+                }
+
                 Cache::put(self::QUEUE_KEY, $queue, self::PEER_TTL_SECONDS);
                 Cache::put(self::WAITING_COUNT_KEY, count($queue), self::WAITING_COUNT_TTL_SECONDS);
 
@@ -413,6 +428,21 @@ class MatchmakingService
 
             return ['status' => 'idle'];
         });
+
+        if (isset($result['notify_waiting'])) {
+            $notification = $result['notify_waiting'];
+            unset($result['notify_waiting']);
+
+            broadcast(new MatchFound(
+                recipientPeerId: $notification['recipient_peer_id'],
+                roomId: $notification['room_id'],
+                initiator: true,
+                partner: $notification['partner'],
+                sharedInterests: $notification['shared_interests'],
+            ));
+        }
+
+        return $result;
     }
 
     /**
@@ -470,9 +500,16 @@ class MatchmakingService
 
     /**
      * Return the current number of active online peers (in queue or in calls).
+     * Cached briefly to keep high-concurrency polling fast on limited CPU.
      */
     public function getOnlineCount(): int
     {
+        $cached = Cache::get(self::ONLINE_COUNT_KEY);
+
+        if (is_int($cached)) {
+            return $cached;
+        }
+
         $peers = Cache::get(self::ONLINE_PEERS_KEY, []);
 
         if (! is_array($peers)) {
@@ -481,8 +518,11 @@ class MatchmakingService
 
         $cutoff = now()->getTimestamp() - self::ONLINE_TTL_SECONDS;
         $active = array_filter($peers, fn (mixed $ts): bool => is_int($ts) && $ts >= $cutoff);
+        $count = count($active);
 
-        return count($active);
+        Cache::put(self::ONLINE_COUNT_KEY, $count, self::ONLINE_COUNT_TTL_SECONDS);
+
+        return $count;
     }
 
     public function touchOnlinePeer(string $peerId): void
@@ -501,6 +541,7 @@ class MatchmakingService
 
         $active[$peerId] = $now;
         Cache::put(self::ONLINE_PEERS_KEY, $active, self::ONLINE_TTL_SECONDS);
+        Cache::put(self::ONLINE_COUNT_KEY, count($active), self::ONLINE_COUNT_TTL_SECONDS);
     }
 
     /**
@@ -526,6 +567,7 @@ class MatchmakingService
 
         $roomId = $record['room_id'] ?? null;
         $matchPayload = $this->parseMatchPayload($record['match_payload'] ?? null);
+        $recentPartners = $this->parseRecentPartners($record['recent_partners'] ?? null);
 
         return [
             'peer_id' => $record['peer_id'],
@@ -535,6 +577,7 @@ class MatchmakingService
             'interests' => array_values(array_filter($record['interests'], 'is_string')),
             'room_id' => is_string($roomId) ? $roomId : null,
             'match_payload' => $matchPayload,
+            'recent_partners' => $recentPartners,
             'updated_at' => $record['updated_at'],
         ];
     }
@@ -633,38 +676,55 @@ class MatchmakingService
 
     /**
      * Drop stale entries and optionally remove a specific peer from the queue.
+     * Uses a single batched cache read instead of N+1 queries inside the queue lock.
      *
      * @param  list<QueueEntry>  $queue
      * @return list<QueueEntry>
      */
     private function pruneQueue(array $queue, ?string $excludePeerId = null): array
     {
+        if ($queue === []) {
+            return [];
+        }
+
         $cutoff = now()->getTimestamp() - self::STALE_QUEUE_SECONDS;
+        $alive = [];
+
+        foreach ($queue as $entry) {
+            if ($excludePeerId !== null && $entry['peer_id'] === $excludePeerId) {
+                continue;
+            }
+
+            if ($entry['queued_at'] < $cutoff) {
+                continue;
+            }
+
+            $alive[] = $entry;
+        }
+
+        if ($alive === []) {
+            return [];
+        }
+
+        $keys = array_map(fn (array $entry): string => $this->peerKey($entry['peer_id']), $alive);
+        $records = Cache::many($keys);
 
         return array_values(array_filter(
-            $queue,
-            function (array $entry) use ($cutoff, $excludePeerId): bool {
-                if ($excludePeerId !== null && $entry['peer_id'] === $excludePeerId) {
-                    return false;
-                }
-
-                if ($entry['queued_at'] < $cutoff) {
-                    return false;
-                }
-
-                return $this->getPeer($entry['peer_id']) !== null;
-            },
+            $alive,
+            fn (array $entry): bool => is_array($records[$this->peerKey($entry['peer_id'])] ?? null),
         ));
     }
 
     /**
-     * Find a compatible waiting peer (matching gender preferences), preferring overlapping interests.
+     * Find a compatible waiting peer (matching gender preferences), avoiding recent partners,
+     * using batched cache reads, and picking randomly within a fair longest-waiting window.
      *
      * @param  list<QueueEntry>  $queue
      * @param  list<string>  $interests
      */
     private function findBestMatchIndex(
         array $queue,
+        string $joiningPeerId,
         array $interests,
         string $gender,
         string $prefer,
@@ -673,30 +733,179 @@ class MatchmakingService
             return null;
         }
 
-        $firstCompatibleIndex = null;
-        $bestOverlapIndex = null;
-        $bestOverlap = 0;
+        $now = now()->getTimestamp();
+
+        // Single batched cache fetch for joining peer + all queued candidates (eliminates N+1 inside lock)
+        $keys = [$this->peerKey($joiningPeerId)];
+        foreach ($queue as $entry) {
+            $keys[] = $this->peerKey($entry['peer_id']);
+        }
+        $records = Cache::many(array_values(array_unique($keys)));
+
+        $joiningRaw = $records[$this->peerKey($joiningPeerId)] ?? null;
+        $joiningRecent = is_array($joiningRaw)
+            ? $this->parseRecentPartners($joiningRaw['recent_partners'] ?? null)
+            : [];
+
+        /** @var list<int> $freshIndices */
+        $freshIndices = [];
+        /** @var list<int> $freshBestOverlapIndices */
+        $freshBestOverlapIndices = [];
+        $bestFreshOverlap = 0;
+
+        /** @var list<int> $fallbackRecentIndices */
+        $fallbackRecentIndices = [];
 
         foreach ($queue as $index => $entry) {
             if (! $this->isGenderCompatible($gender, $prefer, $entry['gender'], $entry['prefer'])) {
                 continue;
             }
 
-            if ($firstCompatibleIndex === null) {
-                $firstCompatibleIndex = $index;
+            $candidateRaw = $records[$this->peerKey($entry['peer_id'])] ?? null;
+            $candidateRecent = is_array($candidateRaw)
+                ? $this->parseRecentPartners($candidateRaw['recent_partners'] ?? null)
+                : [];
+
+            $lastMatchedAt = max(
+                $joiningRecent[$entry['peer_id']] ?? 0,
+                $candidateRecent[$joiningPeerId] ?? 0,
+            );
+            $secondsSinceLastMatch = $lastMatchedAt > 0 ? ($now - $lastMatchedAt) : PHP_INT_MAX;
+
+            // Treat as recent partner if matched within the cooldown window
+            if ($secondsSinceLastMatch < self::RECENT_PARTNER_COOLDOWN_SECONDS) {
+                // Hold off re-matching the exact same partner briefly so other online peers can pair first
+                if ($secondsSinceLastMatch >= self::REPEAT_REMATCH_HOLD_SECONDS) {
+                    $fallbackRecentIndices[] = $index;
+                }
+
+                continue;
             }
+
+            $freshIndices[] = $index;
 
             if ($interests !== []) {
                 $overlap = count(array_intersect($interests, $entry['interests']));
 
-                if ($overlap > $bestOverlap) {
-                    $bestOverlap = $overlap;
-                    $bestOverlapIndex = $index;
+                if ($overlap > $bestFreshOverlap) {
+                    $bestFreshOverlap = $overlap;
+                    $freshBestOverlapIndices = [$index];
+                } elseif ($overlap > 0 && $overlap === $bestFreshOverlap) {
+                    $freshBestOverlapIndices[] = $index;
                 }
             }
         }
 
-        return $bestOverlapIndex ?? $firstCompatibleIndex;
+        // Fair random selection: pick randomly within the oldest-waiting window so nobody starves
+        if ($freshBestOverlapIndices !== []) {
+            $fairWindow = array_slice($freshBestOverlapIndices, 0, self::FAIR_RANDOM_WINDOW);
+
+            return $fairWindow[array_rand($fairWindow)];
+        }
+
+        if ($freshIndices !== []) {
+            $fairWindow = array_slice($freshIndices, 0, self::FAIR_RANDOM_WINDOW);
+
+            return $fairWindow[array_rand($fairWindow)];
+        }
+
+        if ($fallbackRecentIndices !== []) {
+            $fairWindow = array_slice($fallbackRecentIndices, 0, self::FAIR_RANDOM_WINDOW);
+
+            return $fairWindow[array_rand($fairWindow)];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<string>  $joiningInterests
+     * @param  QueueEntry  $waitingPeer
+     * @return array{
+     *     status: 'matched',
+     *     room_id: string,
+     *     initiator: bool,
+     *     partner: array{nickname: string, interests: list<string>},
+     *     shared_interests: list<string>,
+     *     notify_waiting: array{
+     *         recipient_peer_id: string,
+     *         room_id: string,
+     *         partner: array{nickname: string, interests: list<string>},
+     *         shared_interests: list<string>
+     *     }
+     * }
+     */
+    private function pairPeersUnlocked(
+        string $joiningPeerId,
+        string $joiningNickname,
+        array $joiningInterests,
+        array $waitingPeer,
+    ): array {
+        $roomId = (string) Str::uuid();
+        $room = [
+            'room_id' => $roomId,
+            'peers' => [$waitingPeer['peer_id'], $joiningPeerId],
+            'created_at' => now()->getTimestamp(),
+        ];
+
+        Cache::put($this->roomKey($roomId), $room, self::ROOM_TTL_SECONDS);
+
+        $sharedInterests = array_values(array_intersect($joiningInterests, $waitingPeer['interests']));
+
+        $joiningPayload = [
+            'room_id' => $roomId,
+            'initiator' => false,
+            'partner' => [
+                'nickname' => $waitingPeer['nickname'],
+                'interests' => $waitingPeer['interests'],
+            ],
+            'shared_interests' => $sharedInterests,
+        ];
+
+        $waitingPayload = [
+            'room_id' => $roomId,
+            'initiator' => true,
+            'partner' => [
+                'nickname' => $joiningNickname,
+                'interests' => $joiningInterests,
+            ],
+            'shared_interests' => $sharedInterests,
+        ];
+
+        $this->assignRoomToPeer($waitingPeer['peer_id'], $roomId, $waitingPayload, $joiningPeerId);
+        $this->assignRoomToPeer($joiningPeerId, $roomId, $joiningPayload, $waitingPeer['peer_id']);
+
+        return [
+            'status' => 'matched',
+            ...$joiningPayload,
+            'notify_waiting' => [
+                'recipient_peer_id' => $waitingPeer['peer_id'],
+                'room_id' => $roomId,
+                'partner' => $waitingPayload['partner'],
+                'shared_interests' => $sharedInterests,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function parseRecentPartners(mixed $recent): array
+    {
+        if (! is_array($recent)) {
+            return [];
+        }
+
+        $cutoff = now()->getTimestamp() - self::RECENT_PARTNER_COOLDOWN_SECONDS;
+        $cleaned = [];
+
+        foreach ($recent as $partnerId => $ts) {
+            if (is_string($partnerId) && is_int($ts) && $ts >= $cutoff) {
+                $cleaned[$partnerId] = $ts;
+            }
+        }
+
+        return $cleaned;
     }
 
     private function isGenderCompatible(
@@ -714,17 +923,33 @@ class MatchmakingService
     /**
      * @param  MatchPayload|null  $matchPayload
      */
-    private function assignRoomToPeer(string $peerId, string $roomId, ?array $matchPayload = null): void
-    {
+    private function assignRoomToPeer(
+        string $peerId,
+        string $roomId,
+        ?array $matchPayload = null,
+        ?string $partnerPeerId = null,
+    ): void {
         $peer = $this->getPeer($peerId);
 
         if ($peer === null) {
             return;
         }
 
+        $now = now()->getTimestamp();
+        $recent = $this->parseRecentPartners($peer['recent_partners']);
+
+        if ($partnerPeerId !== null) {
+            $recent[$partnerPeerId] = $now;
+            if (count($recent) > 5) {
+                asort($recent);
+                $recent = array_slice($recent, -5, null, true);
+            }
+        }
+
         $peer['room_id'] = $roomId;
         $peer['match_payload'] = $matchPayload;
-        $peer['updated_at'] = now()->getTimestamp();
+        $peer['recent_partners'] = $recent;
+        $peer['updated_at'] = $now;
         Cache::put($this->peerKey($peerId), $peer, self::PEER_TTL_SECONDS);
     }
 

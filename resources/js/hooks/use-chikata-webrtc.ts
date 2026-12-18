@@ -560,7 +560,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             setMessages(introMessages);
 
-            const pc = new RTCPeerConnection(rtcConfigRef.current);
+            const pc = new RTCPeerConnection({
+                ...rtcConfigRef.current,
+                iceCandidatePoolSize: 4,
+            });
             peerConnectionRef.current = pc;
 
             const handleIncomingSignal = async (event: SignalEvent) => {
@@ -1157,12 +1160,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     outgoingIceBatchRef.current.push(
                         event.candidate.toJSON() as Record<string, unknown>,
                     );
-                    if (outgoingIceBatchRef.current.length >= 12) {
+                    if (outgoingIceBatchRef.current.length >= 10) {
                         flushOutgoingIce();
                     } else if (outgoingIceTimerRef.current === null) {
                         outgoingIceTimerRef.current = window.setTimeout(
                             flushOutgoingIce,
-                            120,
+                            60,
                         );
                     }
                 } else if (!event.candidate) {
@@ -1293,27 +1296,66 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             );
 
             roomChannel.subscribed(() => {
-                if (roomIdRef.current === roomId) {
-                    void sendSignal(roomId, 'ready');
+                if (roomIdRef.current !== roomId) {
+                    return;
+                }
 
-                    // Retry 'ready' every 1200ms until remote SDP arrives for snappy connection
-                    handshakeRetryTimerRef.current = window.setInterval(() => {
+                // Initiator sends prebuilt offer right away (cuts a full round-trip); responder signals ready
+                if (isInitiatorRef.current) {
+                    void (async () => {
+                        const activePc = peerConnectionRef.current;
                         if (
+                            !activePc ||
                             roomIdRef.current !== roomId ||
-                            peerConnectionRef.current?.remoteDescription
+                            activePc.remoteDescription ||
+                            offerSentRef.current
                         ) {
-                            if (handshakeRetryTimerRef.current !== null) {
-                                window.clearInterval(
-                                    handshakeRetryTimerRef.current,
-                                );
-                                handshakeRetryTimerRef.current = null;
-                            }
                             return;
                         }
-
-                        void sendSignal(roomId, 'ready').catch(() => {});
-                    }, 1200);
+                        offerSentRef.current = true;
+                        setConnectionDetail('Sending video offer...');
+                        const prebuilt = await prebuiltOfferPromise;
+                        const offer = prebuilt ?? activePc.localDescription;
+                        if (offer && roomIdRef.current === roomId) {
+                            await sendSignal(roomId, 'offer', {
+                                type: offer.type,
+                                sdp: offer.sdp,
+                            }).catch(() => {});
+                            setConnectionDetail(
+                                'Offer sent, waiting for answer...',
+                            );
+                        }
+                    })();
+                } else {
+                    void sendSignal(roomId, 'ready').catch(() => {});
                 }
+
+                // Retry handshake every 1500ms until remote SDP arrives (fast self-heal, low server load)
+                handshakeRetryTimerRef.current = window.setInterval(() => {
+                    const activePc = peerConnectionRef.current;
+                    if (
+                        roomIdRef.current !== roomId ||
+                        !activePc ||
+                        activePc.remoteDescription
+                    ) {
+                        if (handshakeRetryTimerRef.current !== null) {
+                            window.clearInterval(
+                                handshakeRetryTimerRef.current,
+                            );
+                            handshakeRetryTimerRef.current = null;
+                        }
+                        return;
+                    }
+
+                    if (isInitiatorRef.current && activePc.localDescription) {
+                        void sendSignal(roomId, 'offer', {
+                            type: activePc.localDescription.type,
+                            sdp: activePc.localDescription.sdp,
+                        }).catch(() => {});
+                    } else {
+                        void sendSignal(roomId, 'ready').catch(() => {});
+                    }
+                }, 1500);
             });
         },
         [flushPendingIceCandidates, leaveRoomChannel, sendSignal, teardownPeerConnection],
