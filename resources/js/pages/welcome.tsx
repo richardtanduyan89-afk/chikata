@@ -1,7 +1,9 @@
 import { Head, usePoll } from '@inertiajs/react';
 import { Layers, MonitorCheck } from 'lucide-react';
+import { useCallback, useState } from 'react';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 import Landing from '@/components/chikata/Landing';
+import SplashLoader from '@/components/chikata/SplashLoader';
 import VideoRoom from '@/components/chikata/VideoRoom';
 import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
 import { useSingleTabLock } from '@/hooks/use-single-tab-lock';
@@ -123,10 +125,18 @@ export default function Welcome({
     broadcastConfig,
 }: WelcomeProps) {
     const { isDuplicateTab, takeOverTab } = useSingleTabLock();
+    const [showSplash, setShowSplash] = useState(true);
+    const handleSplashFinish = useCallback(() => {
+        setShowSplash(false);
+    }, []);
 
     return (
         <>
             <Head title="Chikata" />
+
+            {!isDuplicateTab && showSplash && (
+                <SplashLoader onFinish={handleSplashFinish} />
+            )}
 
             {isDuplicateTab ? (
                 <div className="chikata-dots relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#0F7A4D] p-4 text-[#1A1D1A]">
