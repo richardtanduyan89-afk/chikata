@@ -546,11 +546,15 @@ export default function Landing({
                     <button
                         type="submit"
                         disabled={isStarting || nickname.trim().length < 2}
-                        className="chikata-btn mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E84C3D] px-5 py-3 text-sm font-extrabold tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-60"
+                        className="chikata-btn mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-[repeating-linear-gradient(-45deg,#E84C3D_0px,#E84C3D_12px,#FFFDF5_12px,#FFFDF5_22px)] px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        <Video className="h-4 w-4" />
-                        <span>
-                            {isStarting ? 'Starting...' : 'Start Video Chat'}
+                        <span className="inline-flex items-center gap-2 rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-3.5 py-1 text-sm font-black tracking-wide text-[#FFFDF5] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <Video className="h-4 w-4" strokeWidth={2.5} />
+                            <span>
+                                {isStarting
+                                    ? 'Starting...'
+                                    : 'Start Video Chat'}
+                            </span>
                         </span>
                     </button>
                 </form>
