@@ -1571,7 +1571,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         video: {
                             facingMode: 'user',
                             width: { ideal: 960, max: 1280 },
-                            height: { ideal: 540, max: 720 },
+                            height: { ideal: 720, max: 960 },
                             frameRate: { ideal: 24, max: 30 },
                         },
                         audio: {
@@ -1580,6 +1580,22 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             autoGainControl: true,
                         },
                     });
+
+                    // Ensure hardware zoom is set to widest possible field-of-view if supported
+                    const videoTrack = stream.getVideoTracks()[0];
+                    if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+                        const caps = videoTrack.getCapabilities() as MediaTrackCapabilities & {
+                            zoom?: { min?: number };
+                        };
+                        if (typeof caps.zoom?.min === 'number') {
+                            void videoTrack
+                                .applyConstraints({
+                                    advanced: [{ zoom: caps.zoom.min } as MediaTrackConstraintSet],
+                                })
+                                .catch(() => {});
+                        }
+                    }
+
                     localStreamRef.current = stream;
                     setLocalStream(stream);
                     setIsMuted(false);

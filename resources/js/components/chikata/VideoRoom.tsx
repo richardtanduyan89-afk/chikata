@@ -175,6 +175,7 @@ export default function VideoRoom({
     const [isRemoteVideoReady, setIsRemoteVideoReady] = useState(false);
     const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
     const [isRemoteBlurred, setIsRemoteBlurred] = useState(false);
+    const [isWideFit, setIsWideFit] = useState(true);
 
     const handleSnapSelfie = () => {
         if (!remoteVideoRef.current || !localVideoRef.current) {
@@ -460,7 +461,7 @@ export default function VideoRoom({
                         }`}
                     >
                         {/* Left / Top Panel: Stranger Camera */}
-                        <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
+                        <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
                             {/* Corner Name Tag */}
                             <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
                                 <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
@@ -528,7 +529,11 @@ export default function VideoRoom({
                                 onPlaying={() => setIsRemoteVideoReady(true)}
                                 onWaiting={() => setIsRemoteVideoReady(false)}
                                 onEmptied={() => setIsRemoteVideoReady(false)}
-                                className={`absolute inset-0 h-full w-full object-cover transition-all duration-200 ${
+                                className={`absolute inset-0 h-full w-full transition-all duration-200 ${
+                                    isWideFit
+                                        ? 'object-contain'
+                                        : 'object-cover'
+                                } ${
                                     isRemoteBlurred ? 'scale-105 blur-2xl' : ''
                                 } ${
                                     remoteStream &&
@@ -665,6 +670,20 @@ export default function VideoRoom({
                                 )}
                             </div>
 
+                            {/* Wide / Fill Camera Fit Toggle (Top-Right of Local Cam) */}
+                            <button
+                                type="button"
+                                onClick={() => setIsWideFit((prev) => !prev)}
+                                title={
+                                    isWideFit
+                                        ? 'Switch to Fill view'
+                                        : 'Switch to Wide uncropped view'
+                                }
+                                className="chikata-btn absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-lg bg-[#FFFDF5]/90 px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase"
+                            >
+                                <span>{isWideFit ? 'Wide' : 'Fill'}</span>
+                            </button>
+
                             <video
                                 ref={localVideoRef}
                                 autoPlay
@@ -677,7 +696,11 @@ export default function VideoRoom({
                                 }}
                                 onPlaying={() => setIsLocalVideoReady(true)}
                                 onEmptied={() => setIsLocalVideoReady(false)}
-                                className={`absolute inset-0 h-full w-full -scale-x-100 object-cover transition-opacity duration-200 ${
+                                className={`absolute inset-0 h-full w-full -scale-x-100 transition-opacity duration-200 ${
+                                    isWideFit
+                                        ? 'object-contain'
+                                        : 'object-cover'
+                                } ${
                                     isCameraOff
                                         ? 'hidden'
                                         : isLocalVideoReady
