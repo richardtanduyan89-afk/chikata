@@ -6,7 +6,7 @@
         @php
             $isPrivateRoute = request()->is('dashboard', 'settings*', 'login', 'register', 'forgot-password', 'reset-password*', 'two-factor-challenge*', 'user/*');
             $seoTitle = 'Chikata — Free Pinoy Random Video Chat & Mini-Games';
-            $seoDescription = 'Tambay ug chika live sa Chikata! Free Pinoy random video chat with no sign-up, plus built-in Truth or Dare, Chess, Chase, Tic-Tac-Toe, Bato-Pik, and Duo Selfie.';
+            $seoDescription = 'Tambay ug chika live sa Chikata! Free Pinoy random video chat with no sign-up, plus built-in Truth or Dare, Chess, Tic-Tac-Toe, Bato-Pik, and Duo Selfie.';
             $canonicalUrl = url()->current();
         @endphp
         <meta name="description" content="{{ $seoDescription }}">

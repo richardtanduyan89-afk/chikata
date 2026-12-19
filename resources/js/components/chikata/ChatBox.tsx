@@ -28,7 +28,7 @@ export default function ChatBox({
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
     const [outOfTopics, setOutOfTopics] = useState(false);
-    const topicDeckRef = useRef<string[]>([]);
+    const topicDeckRef = useRef<string[] | null>(null);
     const usedTopicsRef = useRef<Set<string>>(new Set());
     const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -78,8 +78,14 @@ export default function ChatBox({
             }
         }
 
-        if (topicDeckRef.current.length === 0 && usedTopicsRef.current.size === 0) {
-            topicDeckRef.current = createShuffledDeck(getChikataTopics());
+        const allTopics = getChikataTopics();
+
+        // Always refill deck from any remaining unused topics (fixes mobile remount!)
+        if (!topicDeckRef.current || topicDeckRef.current.length === 0) {
+            const remaining = allTopics.filter(
+                (topic) => !usedTopicsRef.current.has(topic),
+            );
+            topicDeckRef.current = createShuffledDeck(remaining);
         }
 
         // O(1) pop from shuffled deck, skipping any already used in this session
@@ -92,14 +98,14 @@ export default function ChatBox({
             }
         }
 
-        // If all 1,000+ topics were already used in this session, notify the user
+        // If all 1,000+ topics were truly used in this session, notify the user
         if (!chosen) {
             setOutOfTopics(true);
             return;
         }
 
         usedTopicsRef.current.add(chosen);
-        if (usedTopicsRef.current.size >= getChikataTopics().length) {
+        if (usedTopicsRef.current.size >= allTopics.length) {
             setOutOfTopics(true);
         }
 

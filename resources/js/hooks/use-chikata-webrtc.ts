@@ -48,7 +48,7 @@ export interface StartChatProfile {
 
 export type ReportReason = 'inappropriate' | 'harassment' | 'spam' | 'other';
 
-export type GameType = 'rps' | 'ttt' | 'tod' | 'chase' | 'chess';
+export type GameType = 'rps' | 'ttt' | 'tod' | 'chess';
 
 export interface ChessState {
     board: ChessBoard;
@@ -64,16 +64,6 @@ export interface ChessState {
 export type RpsChoice = 'rock' | 'paper' | 'scissors';
 
 export type TttMark = 'X' | 'O';
-
-export interface ChaseState {
-    myPos: number;
-    partnerPos: number;
-    amChaser: boolean;
-    startedAt: number | null;
-    winner: 'self' | 'partner' | null;
-    myScore: number;
-    partnerScore: number;
-}
 
 export interface TttState {
     board: (TttMark | null)[];
@@ -198,20 +188,6 @@ const INITIAL_TOD_STATE: TodState = {
     cooldownUntil: 0,
 };
 
-const CHASE_COLS = 7;
-const CHASE_ROWS = 5;
-const CHASE_DURATION_MS = 20000;
-
-const INITIAL_CHASE_STATE: ChaseState = {
-    myPos: 0,
-    partnerPos: CHASE_COLS * CHASE_ROWS - 1,
-    amChaser: true,
-    startedAt: null,
-    winner: null,
-    myScore: 0,
-    partnerScore: 0,
-};
-
 function createInitialChessState(myColor: ChessColor = 'w'): ChessState {
     return {
         board: createInitialChessBoard(),
@@ -298,16 +274,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
     const [ttt, setTtt] = useState<TttState>(INITIAL_TTT_STATE);
     const [tod, setTod] = useState<TodState>(INITIAL_TOD_STATE);
-    const [chase, setChase] = useState<ChaseState>(INITIAL_CHASE_STATE);
     const [chess, setChess] = useState<ChessState>(() =>
         createInitialChessState('w'),
     );
 
     const rpsRef = useRef<RpsState>(INITIAL_RPS_STATE);
     const tttRef = useRef<TttState>(INITIAL_TTT_STATE);
-    const chaseRef = useRef<ChaseState>(INITIAL_CHASE_STATE);
     const chessRef = useRef<ChessState>(createInitialChessState('w'));
-    const lastChaseMoveAtRef = useRef(0);
     const todClicksRef = useRef<number[]>([]);
 
     const updateChess = useCallback(
@@ -315,16 +288,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             const next = updater(chessRef.current);
             chessRef.current = next;
             setChess(next);
-            return next;
-        },
-        [],
-    );
-
-    const updateChase = useCallback(
-        (updater: (prev: ChaseState) => ChaseState) => {
-            const next = updater(chaseRef.current);
-            chaseRef.current = next;
-            setChase(next);
             return next;
         },
         [],
@@ -487,8 +450,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         setTtt(INITIAL_TTT_STATE);
         todClicksRef.current = [];
         setTod(INITIAL_TOD_STATE);
-        chaseRef.current = INITIAL_CHASE_STATE;
-        setChase(INITIAL_CHASE_STATE);
         const resetBoard = createInitialChessState('w');
         chessRef.current = resetBoard;
         setChess(resetBoard);
@@ -538,15 +499,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             };
             tttRef.current = freshTtt;
             setTtt(freshTtt);
-
-            const freshChase: ChaseState = {
-                ...INITIAL_CHASE_STATE,
-                amChaser: initiator,
-                myPos: initiator ? 0 : CHASE_COLS * CHASE_ROWS - 1,
-                partnerPos: initiator ? CHASE_COLS * CHASE_ROWS - 1 : 0,
-            };
-            chaseRef.current = freshChase;
-            setChase(freshChase);
 
             const freshChess = createInitialChessState(initiator ? 'w' : 'b');
             chessRef.current = freshChess;
@@ -756,7 +708,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         const gameKind =
                             event.payload.game === 'ttt' ||
                             event.payload.game === 'tod' ||
-                            event.payload.game === 'chase' ||
                             event.payload.game === 'chess' ||
                             event.payload.game === 'rps'
                                 ? event.payload.game
@@ -911,79 +862,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                     winner: null,
                                     lastMove: null,
                                 }));
-                            }
-                        } else if (gameKind === 'chase') {
-                            if (
-                                action === 'move' &&
-                                typeof event.payload.cell === 'number'
-                            ) {
-                                const nextPartnerPos = event.payload.cell;
-                                if (
-                                    nextPartnerPos >= 0 &&
-                                    nextPartnerPos < CHASE_COLS * CHASE_ROWS
-                                ) {
-                                    setActiveGame('chase');
-                                    updateRps((prev) => ({
-                                        ...prev,
-                                        hasChallenge: !prev.isOpen,
-                                    }));
-                                    updateChase((prev) => {
-                                        if (prev.winner !== null) {
-                                            return prev;
-                                        }
-                                        const startedAt =
-                                            prev.startedAt ?? Date.now();
-                                        const caught =
-                                            nextPartnerPos === prev.myPos;
-                                        if (caught) {
-                                            const chaserWon: 'self' | 'partner' =
-                                                prev.amChaser
-                                                    ? 'self'
-                                                    : 'partner';
-                                            playSfx(
-                                                chaserWon === 'self'
-                                                    ? chikataSfx.win
-                                                    : chikataSfx.lose,
-                                            );
-                                            return {
-                                                ...prev,
-                                                partnerPos: nextPartnerPos,
-                                                startedAt,
-                                                winner: chaserWon,
-                                                myScore:
-                                                    chaserWon === 'self'
-                                                        ? prev.myScore + 1
-                                                        : prev.myScore,
-                                                partnerScore:
-                                                    chaserWon === 'partner'
-                                                        ? prev.partnerScore + 1
-                                                        : prev.partnerScore,
-                                            };
-                                        }
-                                        return {
-                                            ...prev,
-                                            partnerPos: nextPartnerPos,
-                                            startedAt,
-                                        };
-                                    });
-                                }
-                            } else if (action === 'reset') {
-                                setActiveGame('chase');
-                                updateChase((prev) => {
-                                    const nextAmChaser = !prev.amChaser;
-                                    return {
-                                        ...prev,
-                                        amChaser: nextAmChaser,
-                                        myPos: nextAmChaser
-                                            ? 0
-                                            : CHASE_COLS * CHASE_ROWS - 1,
-                                        partnerPos: nextAmChaser
-                                            ? CHASE_COLS * CHASE_ROWS - 1
-                                            : 0,
-                                        startedAt: null,
-                                        winner: null,
-                                    };
-                                });
                             }
                         } else if (gameKind === 'tod') {
                             if (action === 'cooldown') {
@@ -2055,141 +1933,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         [playSfx, sendSignal],
     );
 
-    const moveChase = useCallback(
-        async (targetCell: number) => {
-            const activeRoomId = roomIdRef.current;
-            const current = chaseRef.current;
-            if (
-                !activeRoomId ||
-                current.winner !== null ||
-                targetCell < 0 ||
-                targetCell >= CHASE_COLS * CHASE_ROWS
-            ) {
-                return;
-            }
-
-            const now = Date.now();
-            if (now - lastChaseMoveAtRef.current < 130) {
-                return;
-            }
-
-            // Validate single-step orthogonal move
-            const curRow = Math.floor(current.myPos / CHASE_COLS);
-            const curCol = current.myPos % CHASE_COLS;
-            const nextRow = Math.floor(targetCell / CHASE_COLS);
-            const nextCol = targetCell % CHASE_COLS;
-            if (Math.abs(curRow - nextRow) + Math.abs(curCol - nextCol) !== 1) {
-                return;
-            }
-
-            lastChaseMoveAtRef.current = now;
-
-            updateChase((prev) => {
-                const startedAt = prev.startedAt ?? now;
-                const caught = targetCell === prev.partnerPos;
-                if (caught) {
-                    const chaserWon: 'self' | 'partner' = prev.amChaser
-                        ? 'self'
-                        : 'partner';
-                    playSfx(
-                        chaserWon === 'self'
-                            ? chikataSfx.win
-                            : chikataSfx.lose,
-                    );
-                    return {
-                        ...prev,
-                        myPos: targetCell,
-                        startedAt,
-                        winner: chaserWon,
-                        myScore:
-                            chaserWon === 'self'
-                                ? prev.myScore + 1
-                                : prev.myScore,
-                        partnerScore:
-                            chaserWon === 'partner'
-                                ? prev.partnerScore + 1
-                                : prev.partnerScore,
-                    };
-                }
-                return {
-                    ...prev,
-                    myPos: targetCell,
-                    startedAt,
-                };
-            });
-
-            await sendSignal(activeRoomId, 'game', {
-                game: 'chase',
-                action: 'move',
-                cell: targetCell,
-            }).catch(() => {});
-        },
-        [playSfx, sendSignal, updateChase],
-    );
-
-    const resetChase = useCallback(async () => {
-        const activeRoomId = roomIdRef.current;
-        updateChase((prev) => {
-            const nextAmChaser = !prev.amChaser;
-            return {
-                ...prev,
-                amChaser: nextAmChaser,
-                myPos: nextAmChaser ? 0 : CHASE_COLS * CHASE_ROWS - 1,
-                partnerPos: nextAmChaser ? CHASE_COLS * CHASE_ROWS - 1 : 0,
-                startedAt: null,
-                winner: null,
-            };
-        });
-
-        if (activeRoomId) {
-            await sendSignal(activeRoomId, 'game', {
-                game: 'chase',
-                action: 'reset',
-            }).catch(() => {});
-        }
-    }, [sendSignal, updateChase]);
-
-    // Resolve Chase round if Runner survives the full 20 seconds
-    useEffect(() => {
-        if (!chase.startedAt || chase.winner !== null) {
-            return;
-        }
-
-        const remaining = chase.startedAt + CHASE_DURATION_MS - Date.now();
-        const timeout = window.setTimeout(
-            () => {
-                updateChase((prev) => {
-                    if (prev.winner !== null || !prev.startedAt) {
-                        return prev;
-                    }
-                    const runnerWon: 'self' | 'partner' = prev.amChaser
-                        ? 'partner'
-                        : 'self';
-                    playSfx(
-                        runnerWon === 'self'
-                            ? chikataSfx.win
-                            : chikataSfx.lose,
-                    );
-                    return {
-                        ...prev,
-                        winner: runnerWon,
-                        myScore:
-                            runnerWon === 'self'
-                                ? prev.myScore + 1
-                                : prev.myScore,
-                        partnerScore:
-                            runnerWon === 'partner'
-                                ? prev.partnerScore + 1
-                                : prev.partnerScore,
-                    };
-                });
-            },
-            Math.max(0, remaining),
-        );
-
-        return () => window.clearTimeout(timeout);
-    }, [chase.startedAt, chase.winner, playSfx, updateChase]);
-
     const playChessMove = useCallback(
         async (from: number, to: number) => {
             const activeRoomId = roomIdRef.current;
@@ -2468,7 +2211,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         rps,
         ttt,
         tod,
-        chase,
         chess,
         startChat,
         findMatch,
@@ -2488,8 +2230,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         playTttMove,
         resetTtt,
         drawTruthOrDare,
-        moveChase,
-        resetChase,
         playChessMove,
         resetChess,
         reportPartner,

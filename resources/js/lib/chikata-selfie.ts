@@ -146,12 +146,42 @@ export function captureDuoSelfie(
     ctx.textBaseline = 'middle';
     ctx.fillText('CHIKATA', leftX, 654);
 
+    // Website link pill badge beside CHIKATA
+    const siteUrl = 'chikata.onrender.com';
+    ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+    const urlMetrics = ctx.measureText(siteUrl);
+    const pillX = leftX + 158;
+    const pillH = 34;
+    const pillY = 654 - pillH / 2;
+    const pillPadX = 14;
+    const pillW = urlMetrics.width + pillPadX * 2;
+
+    ctx.fillStyle = '#1A1D1A';
+    ctx.beginPath();
+    ctx.roundRect(pillX + 3, pillY + 3, pillW, pillH, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#9BE7B8';
+    ctx.strokeStyle = '#1A1D1A';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1A1D1A';
+    ctx.fillText(siteUrl, pillX + pillPadX, 655);
+
     const dateText = new Date().toLocaleDateString('en-PH', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
     });
-    const caption = `You × ${partnerNickname}  ·  ${dateText}`;
+    const safePartner =
+        partnerNickname.length > 16
+            ? `${partnerNickname.slice(0, 15)}…`
+            : partnerNickname;
+    const caption = `You × ${safePartner}  ·  ${dateText}`;
     ctx.font = '700 20px system-ui, -apple-system, sans-serif';
     const captionWidth = ctx.measureText(caption).width;
     ctx.fillStyle = '#1A1D1A';

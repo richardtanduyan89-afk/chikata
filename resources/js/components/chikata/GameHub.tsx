@@ -1,8 +1,4 @@
 import {
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    ChevronUp,
     Crown,
     Flame,
     Gamepad2,
@@ -13,11 +9,9 @@ import {
     RotateCcw,
     Sparkles,
     X,
-    Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
-    ChaseState,
     ChessState,
     GameType,
     RpsChoice,
@@ -35,7 +29,6 @@ interface GameHubProps {
     rps: RpsState;
     ttt: TttState;
     tod: TodState;
-    chase: ChaseState;
     chess: ChessState;
     partnerNickname: string | null;
     onSelectGame: (game: GameType) => void;
@@ -45,8 +38,6 @@ interface GameHubProps {
     onPlayTtt: (cellIdx: number) => void;
     onResetTtt: () => void;
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
-    onMoveChase: (targetCell: number) => void;
-    onResetChase: () => void;
     onPlayChess: (from: number, to: number) => void;
     onResetChess: () => void;
     onClose: () => void;
@@ -141,7 +132,6 @@ export default function GameHub({
     rps,
     ttt,
     tod,
-    chase,
     chess,
     partnerNickname,
     onSelectGame,
@@ -151,8 +141,6 @@ export default function GameHub({
     onPlayTtt,
     onResetTtt,
     onDrawTod,
-    onMoveChase,
-    onResetChase,
     onPlayChess,
     onResetChess,
     onClose,
@@ -160,7 +148,6 @@ export default function GameHub({
     const truthDeckRef = useRef<string[]>([]);
     const dareDeckRef = useRef<string[]>([]);
     const [todCooldown, setTodCooldown] = useState(0);
-    const [chaseTimeLeft, setChaseTimeLeft] = useState(20);
     const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
     const partnerLabel = partnerNickname ?? 'Stranger';
 
@@ -189,90 +176,6 @@ export default function GameHub({
             setSelectedChessSq(null);
         }
     };
-
-    const stepChase = useCallback(
-        (dRow: number, dCol: number) => {
-            if (chase.winner !== null) {
-                return;
-            }
-            const curRow = Math.floor(chase.myPos / 7);
-            const curCol = chase.myPos % 7;
-            const nextRow = curRow + dRow;
-            const nextCol = curCol + dCol;
-            if (nextRow < 0 || nextRow >= 5 || nextCol < 0 || nextCol >= 7) {
-                return;
-            }
-            onMoveChase(nextRow * 7 + nextCol);
-        },
-        [chase.myPos, chase.winner, onMoveChase],
-    );
-
-    // Live 20s timer display for Chase
-    useEffect(() => {
-        if (!chase.startedAt || chase.winner !== null) {
-            setChaseTimeLeft(chase.startedAt ? 0 : 20);
-            return;
-        }
-
-        const updateTimer = () => {
-            const left = Math.ceil(
-                (chase.startedAt! + 20000 - Date.now()) / 1000,
-            );
-            setChaseTimeLeft(Math.max(0, left));
-        };
-
-        updateTimer();
-        const timer = window.setInterval(updateTimer, 200);
-        return () => window.clearInterval(timer);
-    }, [chase.startedAt, chase.winner]);
-
-    // Arrow keys & WASD controls when Chase tab is active
-    useEffect(() => {
-        if (activeGame !== 'chase') {
-            return;
-        }
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            const target = event.target as HTMLElement | null;
-            if (
-                target &&
-                (target.tagName === 'INPUT' ||
-                    target.tagName === 'TEXTAREA' ||
-                    target.isContentEditable)
-            ) {
-                return;
-            }
-
-            if (event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
-                event.preventDefault();
-                stepChase(-1, 0);
-            } else if (
-                event.key === 'ArrowDown' ||
-                event.key === 's' ||
-                event.key === 'S'
-            ) {
-                event.preventDefault();
-                stepChase(1, 0);
-            } else if (
-                event.key === 'ArrowLeft' ||
-                event.key === 'a' ||
-                event.key === 'A'
-            ) {
-                event.preventDefault();
-                stepChase(0, -1);
-            } else if (
-                event.key === 'ArrowRight' ||
-                event.key === 'd' ||
-                event.key === 'D'
-            ) {
-                event.preventDefault();
-                stepChase(0, 1);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [activeGame, stepChase]);
 
     useEffect(() => {
         const updateRemaining = () => {
@@ -373,8 +276,8 @@ export default function GameHub({
                     </div>
                 </div>
 
-                {/* Aligned 5-Game Switcher Row */}
-                <div className="grid grid-cols-5 gap-1.5">
+                {/* Aligned 4-Game Switcher Row */}
+                <div className="grid grid-cols-4 gap-1.5">
                     <button
                         type="button"
                         onClick={() => onSelectGame('rps')}
@@ -415,19 +318,6 @@ export default function GameHub({
                     >
                         <Flame className="h-3 w-3 shrink-0" strokeWidth={2.5} />
                         <span className="truncate">T/D</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectGame('chase')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] px-1 py-1.5 text-[9px] font-black uppercase transition sm:flex-row sm:gap-1 sm:text-[10px] ${
-                            activeGame === 'chase'
-                                ? 'bg-[#A8DCFF] shadow-[2px_2px_0_#1A1D1A]'
-                                : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
-                        }`}
-                    >
-                        <Zap className="h-3 w-3 shrink-0" strokeWidth={2.5} />
-                        <span className="truncate">Chase</span>
                     </button>
 
                     <button
@@ -653,15 +543,15 @@ export default function GameHub({
                     <div
                         className={`mx-auto flex w-full items-center ${
                             isExpanded
-                                ? 'max-w-xl flex-col justify-center gap-6 sm:flex-row sm:gap-8'
-                                : 'justify-between gap-4'
+                                ? 'max-w-xl flex-col justify-center gap-4 sm:flex-row sm:gap-8'
+                                : 'flex-col justify-center gap-2.5 sm:flex-row sm:justify-between sm:gap-4'
                         }`}
                     >
                         <div
                             className={`chikata-dots grid shrink-0 grid-cols-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'w-60 gap-2.5 p-3 sm:w-72'
-                                    : 'w-40 gap-1.5 p-2'
+                                    ? 'w-[min(220px,56vw)] gap-2 p-2.5 sm:w-72 sm:gap-2.5 sm:p-3'
+                                    : 'w-[min(176px,54vw)] gap-1.5 p-2 sm:w-44'
                             }`}
                         >
                             {ttt.board.map((cell, idx) => {
@@ -675,10 +565,10 @@ export default function GameHub({
                                         type="button"
                                         disabled={!canClick}
                                         onClick={() => onPlayTtt(idx)}
-                                        className={`chikata-paper relative flex aspect-square items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
+                                        className={`chikata-paper relative flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
                                             isExpanded
-                                                ? 'text-3xl sm:text-4xl'
-                                                : 'h-11 w-11 text-lg'
+                                                ? 'text-2xl sm:text-4xl'
+                                                : 'text-xl sm:text-2xl'
                                         } ${
                                             cell === 'X'
                                                 ? 'bg-[#FFD6E8] text-[#E84C3D]'
@@ -696,16 +586,14 @@ export default function GameHub({
                         </div>
 
                         <div
-                            className={`flex flex-col gap-3 ${
-                                isExpanded
-                                    ? 'items-center text-center sm:items-start sm:text-left'
-                                    : 'grow items-start'
+                            className={`flex w-full flex-col items-center gap-2 text-center sm:w-auto sm:items-start sm:gap-3 sm:text-left ${
+                                isExpanded ? '' : 'sm:grow'
                             }`}
                         >
                             <span
-                                className={`rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                className={`max-w-full truncate rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
                                     isExpanded
-                                        ? 'px-4 py-2 text-sm'
+                                        ? 'px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm'
                                         : 'px-2.5 py-1 text-[11px]'
                                 }`}
                             >
@@ -714,11 +602,11 @@ export default function GameHub({
                             </span>
 
                             {ttt.winner ? (
-                                <>
+                                <div className="flex flex-wrap items-center justify-center gap-2 sm:flex-col sm:items-start">
                                     <span
                                         className={`rounded-xl border-2 border-[#1A1D1A] font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
                                             isExpanded
-                                                ? 'px-4 py-2 text-base'
+                                                ? 'px-3.5 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-base'
                                                 : 'px-2.5 py-1 text-xs'
                                         } ${
                                             ttt.winner === ttt.myMark
@@ -739,22 +627,22 @@ export default function GameHub({
                                         onClick={onResetTtt}
                                         className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
                                             isExpanded
-                                                ? 'px-5 py-2.5 text-sm'
+                                                ? 'px-4 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm'
                                                 : 'px-3 py-1.5 text-xs'
                                         }`}
                                     >
                                         <RotateCcw
-                                            className="h-4 w-4"
+                                            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
                                             strokeWidth={2.5}
                                         />
                                         Again
                                     </button>
-                                </>
+                                </div>
                             ) : (
                                 <span
                                     className={`rounded-xl border-2 border-[#1A1D1A] font-black ${
                                         isExpanded
-                                            ? 'px-4 py-2 text-sm'
+                                            ? 'px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm'
                                             : 'px-2.5 py-1 text-xs'
                                     } ${
                                         ttt.turn === ttt.myMark
@@ -877,251 +765,24 @@ export default function GameHub({
                     </div>
                 )}
 
-                {/* 4. Real-Time Chase (Habolan!) */}
-                {activeGame === 'chase' && (
-                    <div
-                        className={`mx-auto flex w-full flex-col ${
-                            isExpanded ? 'max-w-2xl gap-4' : 'gap-2.5'
-                        }`}
-                    >
-                        {/* Role, Timer & Score Bar */}
-                        <div
-                            className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
-                                isExpanded
-                                    ? 'px-4 py-2 text-sm'
-                                    : 'px-2.5 py-1.5 text-[11px]'
-                            }`}
-                        >
-                            <span
-                                className={`rounded-lg border-2 border-[#1A1D1A] uppercase ${
-                                    isExpanded
-                                        ? 'px-2.5 py-0.5 text-xs'
-                                        : 'px-2 py-0.5 text-[10px]'
-                                } ${
-                                    chase.amChaser
-                                        ? 'bg-[#E84C3D] text-[#FFFDF5]'
-                                        : 'bg-[#9BE7B8] text-[#1A1D1A]'
-                                }`}
-                            >
-                                {chase.amChaser ? 'Catch!' : 'Run!'}
-                            </span>
-                            <span className="truncate">
-                                You {chase.myScore} – {chase.partnerScore}{' '}
-                                {partnerLabel}
-                            </span>
-                            <span
-                                className={`rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] ${
-                                    isExpanded
-                                        ? 'px-2.5 py-0.5 text-xs'
-                                        : 'px-2 py-0.5 text-[10px]'
-                                }`}
-                            >
-                                {chaseTimeLeft}s
-                            </span>
-                        </div>
-
-                        <div
-                            className={`flex items-center justify-between ${
-                                isExpanded
-                                    ? 'flex-col gap-4 sm:flex-row sm:gap-5'
-                                    : 'gap-3'
-                            }`}
-                        >
-                            {/* 7x5 Cartoon Orchard Arena Grid */}
-                            <div
-                                className={`chikata-dots grid w-full grow grid-cols-7 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
-                                    isExpanded
-                                        ? 'max-w-[460px] gap-1.5 p-2.5'
-                                        : 'gap-1 p-2'
-                                }`}
-                            >
-                                {Array.from({ length: 35 }).map((_, idx) => {
-                                    const isMe = idx === chase.myPos;
-                                    const isPartner = idx === chase.partnerPos;
-                                    const isCaughtTile = isMe && isPartner;
-
-                                    const myR = Math.floor(chase.myPos / 7);
-                                    const myC = chase.myPos % 7;
-                                    const r = Math.floor(idx / 7);
-                                    const c = idx % 7;
-                                    const isAdjacent =
-                                        Math.abs(myR - r) +
-                                            Math.abs(myC - c) ===
-                                        1;
-
-                                    return (
-                                        <button
-                                            key={idx}
-                                            type="button"
-                                            disabled={
-                                                !isAdjacent ||
-                                                chase.winner !== null
-                                            }
-                                            onClick={() => onMoveChase(idx)}
-                                            className={`flex aspect-square items-center justify-center rounded-lg border-2 font-black transition ${
-                                                isExpanded
-                                                    ? 'text-sm sm:text-base'
-                                                    : 'text-[10px]'
-                                            } ${
-                                                isCaughtTile
-                                                    ? 'border-[#1A1D1A] bg-[#FBE37A] text-[#1A1D1A] shadow-[1px_1px_0_#1A1D1A]'
-                                                    : isMe
-                                                      ? chase.amChaser
-                                                          ? 'border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5] shadow-[1px_1px_0_#1A1D1A]'
-                                                          : 'border-[#1A1D1A] bg-[#9BE7B8] text-[#1A1D1A] shadow-[1px_1px_0_#1A1D1A]'
-                                                      : isPartner
-                                                        ? chase.amChaser
-                                                            ? 'border-[#1A1D1A] bg-[#9BE7B8] text-[#1A1D1A] shadow-[1px_1px_0_#1A1D1A]'
-                                                            : 'border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5] shadow-[1px_1px_0_#1A1D1A]'
-                                                        : isAdjacent &&
-                                                            chase.winner ===
-                                                                null
-                                                          ? 'border-[#1A1D1A]/40 bg-[#FFFDF5] hover:bg-[#FBE37A]'
-                                                          : 'border-[#1A1D1A]/20 bg-[#FDF6E3]/90'
-                                            }`}
-                                        >
-                                            {isCaughtTile
-                                                ? '!'
-                                                : isMe
-                                                  ? 'U'
-                                                  : isPartner
-                                                    ? 'P'
-                                                    : ''}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            {/* D-Pad or Result */}
-                            {chase.winner ? (
-                                <div
-                                    className={`flex shrink-0 flex-col items-center gap-2.5 text-center ${
-                                        isExpanded ? 'w-36' : 'w-28'
-                                    }`}
-                                >
-                                    <span
-                                        className={`rounded-xl border-2 border-[#1A1D1A] font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
-                                            isExpanded
-                                                ? 'px-4 py-1.5 text-sm'
-                                                : 'px-2.5 py-1 text-xs'
-                                        } ${
-                                            chase.winner === 'self'
-                                                ? 'bg-[#9BE7B8]'
-                                                : 'bg-[#FFD6E8]'
-                                        }`}
-                                    >
-                                        {chase.winner === 'self'
-                                            ? 'YOU WIN!'
-                                            : 'YOU LOSE!'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={onResetChase}
-                                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
-                                            isExpanded
-                                                ? 'px-4 py-2 text-sm'
-                                                : 'px-3 py-1.5 text-xs'
-                                        }`}
-                                    >
-                                        <RotateCcw
-                                            className="h-4 w-4"
-                                            strokeWidth={2.5}
-                                        />
-                                        Swap
-                                    </button>
-                                </div>
-                            ) : (
-                                <div
-                                    className={`grid shrink-0 grid-cols-3 gap-1.5 ${
-                                        isExpanded ? 'w-36 sm:w-40' : 'w-28'
-                                    }`}
-                                >
-                                    <div />
-                                    <button
-                                        type="button"
-                                        aria-label="Move up"
-                                        onClick={() => stepChase(-1, 0)}
-                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
-                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
-                                        }`}
-                                    >
-                                        <ChevronUp
-                                            className={
-                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
-                                            }
-                                            strokeWidth={2.5}
-                                        />
-                                    </button>
-                                    <div />
-                                    <button
-                                        type="button"
-                                        aria-label="Move left"
-                                        onClick={() => stepChase(0, -1)}
-                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
-                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
-                                        }`}
-                                    >
-                                        <ChevronLeft
-                                            className={
-                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
-                                            }
-                                            strokeWidth={2.5}
-                                        />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-label="Move down"
-                                        onClick={() => stepChase(1, 0)}
-                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
-                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
-                                        }`}
-                                    >
-                                        <ChevronDown
-                                            className={
-                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
-                                            }
-                                            strokeWidth={2.5}
-                                        />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-label="Move right"
-                                        onClick={() => stepChase(0, 1)}
-                                        className={`chikata-btn flex items-center justify-center rounded-xl bg-[#FDF6E3] ${
-                                            isExpanded ? 'h-11 sm:h-12' : 'h-8'
-                                        }`}
-                                    >
-                                        <ChevronRight
-                                            className={
-                                                isExpanded ? 'h-5 w-5' : 'h-4 w-4'
-                                            }
-                                            strokeWidth={2.5}
-                                        />
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-
-                {/* 5. Real-Time 2-Player Chess */}
+                {/* 4. Real-Time 2-Player Chess */}
                 {activeGame === 'chess' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
-                            isExpanded ? 'max-w-xl gap-3' : 'gap-2.5'
+                            isExpanded ? 'max-w-xl gap-2.5 sm:gap-3' : 'gap-2'
                         }`}
                     >
                         {/* Chess Status & Score Bar */}
                         <div
-                            className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                            className={`flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'px-4 py-2 text-xs sm:text-sm'
-                                    : 'px-2.5 py-1.5 text-[11px]'
+                                    ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-sm'
+                                    : 'px-2.5 py-1.5 text-[10px] sm:text-[11px]'
                             }`}
                         >
-                            <span className="truncate">
-                                You ({chess.myColor === 'w' ? 'White' : 'Black'}
-                                ) {chess.myScore} – {chess.partnerScore}{' '}
+                            <span className="min-w-0 truncate">
+                                You ({chess.myColor === 'w' ? 'W' : 'B'}){' '}
+                                {chess.myScore}–{chess.partnerScore}{' '}
                                 {partnerLabel}
                             </span>
                             {chess.winner ? (
@@ -1171,12 +832,12 @@ export default function GameHub({
                             )}
                         </div>
 
-                        {/* 8x8 Cartoon-Paper Chessboard (flipped cleanly for Black) */}
+                        {/* 8x8 Cartoon-Paper Chessboard (responsive on phones & flipped cleanly for Black) */}
                         <div
                             className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 ${
                                 isExpanded
-                                    ? 'max-w-[min(340px,42dvh)] sm:max-w-[min(480px,54dvh)]'
-                                    : 'max-w-[min(264px,38dvh)] sm:max-w-[284px]'
+                                    ? 'max-w-[min(300px,78vw,42dvh)] sm:max-w-[min(460px,54dvh)]'
+                                    : 'max-w-[min(232px,76vw,35dvh)] sm:max-w-[284px]'
                             }`}
                         >
                             <div className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A]">
@@ -1210,8 +871,8 @@ export default function GameHub({
                                                 }
                                                 className={`relative flex aspect-square items-center justify-center leading-none select-none ${
                                                     isExpanded
-                                                        ? 'text-2xl sm:text-4xl'
-                                                        : 'text-xl sm:text-2xl'
+                                                        ? 'text-xl sm:text-4xl'
+                                                        : 'text-base sm:text-2xl'
                                                 } ${
                                                     isSelected
                                                         ? 'bg-[#FBE37A]'
@@ -1244,8 +905,8 @@ export default function GameHub({
                                                     <span
                                                         className={`pointer-events-none absolute rounded-full ${
                                                             piece
-                                                                ? 'inset-0.5 border-[3px] border-[#E84C3D]'
-                                                                : 'h-2.5 w-2.5 border border-[#1A1D1A] bg-[#FBE37A]'
+                                                                ? 'inset-0.5 border-2 border-[#E84C3D] sm:border-[3px]'
+                                                                : 'h-2 w-2 border border-[#1A1D1A] bg-[#FBE37A] sm:h-2.5 sm:w-2.5'
                                                         }`}
                                                     />
                                                 )}

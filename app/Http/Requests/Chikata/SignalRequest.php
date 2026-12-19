@@ -53,7 +53,7 @@ class SignalRequest extends FormRequest
             'game' => [
                 ...$base,
                 'payload' => ['required', 'array'],
-                'payload.game' => ['nullable', 'string', 'in:rps,ttt,tod,chase,chess'],
+                'payload.game' => ['nullable', 'string', 'in:rps,ttt,tod,chess'],
                 'payload.action' => ['required', 'string', 'in:pick,next_round,move,reset,draw,switch,cooldown,expand,collapse'],
                 'payload.round' => ['nullable', 'integer', 'min:1', 'max:999'],
                 'payload.choice' => ['nullable', 'string', 'in:rock,paper,scissors,truth,dare'],

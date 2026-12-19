@@ -31,7 +31,6 @@ import FallingLeaves from '@/components/chikata/FallingLeaves';
 import GameHub from '@/components/chikata/GameHub';
 import type {
     CallStatus,
-    ChaseState,
     ChatMessage,
     ChessState,
     GameType,
@@ -42,6 +41,7 @@ import type {
     TodState,
     TttState,
 } from '@/hooks/use-chikata-webrtc';
+import { useMicActivity } from '@/hooks/use-mic-activity';
 import { captureDuoSelfie } from '@/lib/chikata-selfie';
 import { chikataSfx } from '@/lib/chikata-sfx';
 
@@ -64,7 +64,6 @@ interface VideoRoomProps {
     rps: RpsState;
     ttt: TttState;
     tod: TodState;
-    chase: ChaseState;
     chess: ChessState;
     onStartMatch: () => void;
     onNext: () => void;
@@ -83,8 +82,6 @@ interface VideoRoomProps {
     onPlayTtt: (cellIdx: number) => void;
     onResetTtt: () => void;
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
-    onMoveChase: (targetCell: number) => void;
-    onResetChase: () => void;
     onPlayChess: (from: number, to: number) => void;
     onResetChess: () => void;
     onReport: (reason: ReportReason) => Promise<void>;
@@ -140,7 +137,6 @@ export default function VideoRoom({
     rps,
     ttt,
     tod,
-    chase,
     chess,
     onStartMatch,
     onNext,
@@ -159,8 +155,6 @@ export default function VideoRoom({
     onPlayTtt,
     onResetTtt,
     onDrawTod,
-    onMoveChase,
-    onResetChase,
     onPlayChess,
     onResetChess,
     onReport,
@@ -177,6 +171,11 @@ export default function VideoRoom({
     const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
     const [isRemoteBlurred, setIsRemoteBlurred] = useState(false);
     const [isWideFit, setIsWideFit] = useState(true);
+    const isLocalSpeaking = useMicActivity(localStream, !isMuted);
+    const isRemoteSpeaking = useMicActivity(
+        remoteStream,
+        status === 'connected',
+    );
 
     const handleSnapSelfie = () => {
         if (!remoteVideoRef.current || !localVideoRef.current) {
@@ -476,14 +475,36 @@ export default function VideoRoom({
                         }`}
                     >
                         {/* Left / Top Panel: Stranger Camera */}
-                        <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
+                        <section
+                            className={`relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] transition-shadow sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A] ${
+                                isRemoteSpeaking
+                                    ? 'border-[#9BE7B8] ring-2 ring-[#9BE7B8]/80'
+                                    : 'border-[#1A1D1A]'
+                            }`}
+                        >
                             {/* Corner Name Tag */}
-                            <div className="pointer-events-none absolute top-2 left-2 z-20 flex max-w-[65%] items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
+                            <div className="pointer-events-none absolute top-2 left-2 z-20 flex max-w-[70%] items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
                                 <span className="truncate rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A] sm:px-2.5 sm:py-1 sm:text-xs">
                                     {partner && status !== 'searching'
                                         ? partner.nickname
                                         : 'Stranger'}
                                 </span>
+                                {isRemoteSpeaking && (
+                                    <span
+                                        aria-label="Stranger is speaking"
+                                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#9BE7B8] px-1.5 py-0.5 text-[10px] font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:px-2 sm:py-1 sm:text-[11px]"
+                                    >
+                                        <Mic
+                                            className="h-3 w-3 animate-pulse"
+                                            strokeWidth={2.75}
+                                        />
+                                        <span className="flex items-end gap-0.5">
+                                            <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D]" />
+                                            <span className="h-3 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:120ms]" />
+                                            <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:240ms]" />
+                                        </span>
+                                    </span>
+                                )}
                                 {status === 'connected' && partnerCameraOff && (
                                     <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#A8DCFF] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:px-2 sm:py-1 sm:text-[11px]">
                                         <VideoOff className="h-3 w-3" />
@@ -721,19 +742,42 @@ export default function VideoRoom({
                         </section>
 
                         {/* Right / Bottom Panel: Local (You) Camera */}
-                        <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
+                        <section
+                            className={`relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] transition-shadow sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A] ${
+                                isLocalSpeaking && !isMuted
+                                    ? 'border-[#9BE7B8] ring-2 ring-[#9BE7B8]/80'
+                                    : 'border-[#1A1D1A]'
+                            }`}
+                        >
                             {/* Corner Name Tag */}
                             <div className="pointer-events-none absolute top-2 left-2 z-20 flex items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
                                 <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A] sm:px-2.5 sm:py-1 sm:text-xs">
                                     You
                                 </span>
-                                {isMuted && (
+                                {isMuted ? (
                                     <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-1.5 py-0.5 text-[10px] font-extrabold text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] sm:px-2 sm:py-1 sm:text-[11px]">
                                         <MicOff className="h-3 w-3" />
                                         <span className="hidden sm:inline">
                                             Muted
                                         </span>
                                     </span>
+                                ) : (
+                                    isLocalSpeaking && (
+                                        <span
+                                            aria-label="You are speaking"
+                                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#9BE7B8] px-1.5 py-0.5 text-[10px] font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:px-2 sm:py-1 sm:text-[11px]"
+                                        >
+                                            <Mic
+                                                className="h-3 w-3 animate-pulse"
+                                                strokeWidth={2.75}
+                                            />
+                                            <span className="flex items-end gap-0.5">
+                                                <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D]" />
+                                                <span className="h-3 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:120ms]" />
+                                                <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:240ms]" />
+                                            </span>
+                                        </span>
+                                    )
                                 )}
                             </div>
 
@@ -815,7 +859,6 @@ export default function VideoRoom({
                                 rps={rps}
                                 ttt={ttt}
                                 tod={tod}
-                                chase={chase}
                                 chess={chess}
                                 partnerNickname={partner?.nickname ?? null}
                                 onSelectGame={onSelectGame}
@@ -825,8 +868,6 @@ export default function VideoRoom({
                                 onPlayTtt={onPlayTtt}
                                 onResetTtt={onResetTtt}
                                 onDrawTod={onDrawTod}
-                                onMoveChase={onMoveChase}
-                                onResetChase={onResetChase}
                                 onPlayChess={onPlayChess}
                                 onResetChess={onResetChess}
                                 onClose={onToggleRps}
@@ -926,7 +967,7 @@ export default function VideoRoom({
                             onClick={onToggleRps}
                             disabled={status !== 'connected'}
                             aria-label="Play Games"
-                            title="Play Games (Bato-Pik, Tic-Tac-Toe, Truth or Dare)"
+                            title="Play Games (Bato-Pik, Tic-Tac-Toe, Truth or Dare, Chess)"
                             className={`chikata-btn relative inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:w-auto sm:px-4 sm:text-sm ${
                                 rps.isOpen ? 'bg-[#FBE37A]' : 'bg-[#A8DCFF]'
                             }`}

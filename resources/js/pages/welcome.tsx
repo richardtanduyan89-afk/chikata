@@ -41,7 +41,6 @@ function ActiveChikataSession({
         rps,
         ttt,
         tod,
-        chase,
         chess,
         startChat,
         findMatch,
@@ -61,8 +60,6 @@ function ActiveChikataSession({
         playTttMove,
         resetTtt,
         drawTruthOrDare,
-        moveChase,
-        resetChase,
         playChessMove,
         resetChess,
         reportPartner,
@@ -93,7 +90,6 @@ function ActiveChikataSession({
             rps={rps}
             ttt={ttt}
             tod={tod}
-            chase={chase}
             chess={chess}
             onStartMatch={findMatch}
             onNext={nextMatch}
@@ -112,8 +108,6 @@ function ActiveChikataSession({
             onPlayTtt={playTttMove}
             onResetTtt={resetTtt}
             onDrawTod={drawTruthOrDare}
-            onMoveChase={moveChase}
-            onResetChase={resetChase}
             onPlayChess={playChessMove}
             onResetChess={resetChess}
             onReport={reportPartner}
