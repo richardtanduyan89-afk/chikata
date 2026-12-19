@@ -68,9 +68,9 @@ class MatchmakingService
 
     private const int STALE_QUEUE_SECONDS = 12;
 
-    private const int RECENT_PARTNER_COOLDOWN_SECONDS = 25;
+    private const int RECENT_PARTNER_COOLDOWN_SECONDS = 90;
 
-    private const int REPEAT_REMATCH_HOLD_SECONDS = 8;
+    private const int REPEAT_REMATCH_HOLD_SECONDS = 18;
 
     private const int REPORT_BAN_THRESHOLD = 3;
 
@@ -968,9 +968,9 @@ class MatchmakingService
 
         if ($partnerPeerId !== null) {
             $recent[$partnerPeerId] = $now;
-            if (count($recent) > 5) {
+            if (count($recent) > 8) {
                 asort($recent);
-                $recent = array_slice($recent, -5, null, true);
+                $recent = array_slice($recent, -8, null, true);
             }
         }
 
