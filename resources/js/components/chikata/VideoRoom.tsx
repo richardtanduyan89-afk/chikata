@@ -21,6 +21,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ChatBox from '@/components/chikata/ChatBox';
+import {
+    ChristmasLights,
+    SnowmanBuddy,
+} from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 import GameHub from '@/components/chikata/GameHub';
 import type {
@@ -285,8 +289,10 @@ export default function VideoRoom({
             : STATUS_BADGE.ready;
 
     return (
-        <div className="chikata-paper chikata-dots relative flex h-dvh w-full gap-3 overflow-hidden bg-[#0F7A4D] p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-[#1A1D1A] sm:gap-4 sm:p-4">
+        <div className="chikata-paper chikata-dots relative flex h-dvh w-full gap-3 overflow-hidden bg-[#0F7A4D] px-2.5 pt-7 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-[#1A1D1A] sm:gap-4 sm:px-4 sm:pt-9 sm:pb-4">
+            <ChristmasLights />
             <FallingLeaves />
+            <SnowmanBuddy compact />
 
             {/* Main Column: Top Bar + 50/50 Split Cams + Bottom Dock */}
             <div className="relative z-10 flex min-h-0 min-w-0 grow flex-col gap-2.5 sm:gap-3.5">

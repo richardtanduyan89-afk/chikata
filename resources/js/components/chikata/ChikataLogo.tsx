@@ -58,12 +58,46 @@ export default function ChikataLogo({
                     interactive ? 'cursor-pointer' : ''
                 }`}
             >
-                {/* Cartoon Video-Bubble Emblem */}
+                {/* Cartoon Video-Bubble Emblem with Festive Santa Hat */}
                 <div
                     className={`chikata-paper relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] transition-colors duration-300 sm:h-11 sm:w-11 ${
                         isHello ? 'bg-[#9BE7B8]' : 'bg-[#E84C3D]'
                     }`}
                 >
+                    {/* Cute Cartoon Santa Hat */}
+                    <svg
+                        viewBox="0 0 42 30"
+                        fill="none"
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-5 -left-2.5 h-7 w-9 sm:-top-5.5 sm:-left-3 sm:h-8 sm:w-10"
+                    >
+                        <path
+                            d="M6 21C8 10 18 4 29 7C33 8 36 11 36 15C33 13 29 13 26 15C24 17 24 19 25 21H6Z"
+                            fill="#E84C3D"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.4"
+                            strokeLinejoin="round"
+                        />
+                        <rect
+                            x="3"
+                            y="19"
+                            width="25"
+                            height="7.5"
+                            rx="3.75"
+                            fill="#FFFDF5"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.2"
+                        />
+                        <circle
+                            cx="36"
+                            cy="15"
+                            r="4"
+                            fill="#FFFDF5"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.2"
+                        />
+                    </svg>
+
                     <svg
                         viewBox="0 0 32 32"
                         fill="none"

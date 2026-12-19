@@ -1,6 +1,10 @@
 import { Head, usePoll } from '@inertiajs/react';
 import { Layers, MonitorCheck } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import {
+    ChristmasLights,
+    SnowmanBuddy,
+} from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 import Landing from '@/components/chikata/Landing';
 import SplashLoader from '@/components/chikata/SplashLoader';
@@ -150,7 +154,9 @@ export default function Welcome({
 
             {isDuplicateTab ? (
                 <div className="chikata-dots relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#0F7A4D] p-4 text-[#1A1D1A]">
+                    <ChristmasLights />
                     <FallingLeaves />
+                    <SnowmanBuddy />
 
                     <div className="chikata-paper chikata-panel chikata-panel-in relative z-10 flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-[#FFFDF5] p-6 text-center">
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] shadow-[3px_3px_0_#1A1D1A]">

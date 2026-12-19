@@ -1,6 +1,10 @@
 import { Camera, CameraOff, Video, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import ChikataLogo from '@/components/chikata/ChikataLogo';
+import {
+    ChristmasLights,
+    SnowmanBuddy,
+} from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 import type {
     MeetPreference,
@@ -216,8 +220,10 @@ export default function Landing({
     };
 
     return (
-        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-hidden bg-[#0F7A4D] px-4 py-8 text-[#1A1D1A] sm:gap-5 sm:py-10">
+        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-hidden bg-[#0F7A4D] px-4 pt-12 pb-8 text-[#1A1D1A] sm:gap-5 sm:pt-14 sm:pb-10">
+            <ChristmasLights />
             <FallingLeaves />
+            <SnowmanBuddy />
 
             {/* Minimal scalloped paper top & bottom edges */}
             <svg

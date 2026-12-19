@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import ChikataLogo from '@/components/chikata/ChikataLogo';
+import {
+    ChristmasLights,
+    SnowmanBuddy,
+} from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 
 interface SplashLoaderProps {
@@ -45,7 +49,9 @@ export default function SplashLoader({ onFinish }: SplashLoaderProps) {
                     : 'opacity-100'
             }`}
         >
+            <ChristmasLights />
             <FallingLeaves />
+            <SnowmanBuddy />
 
             <div className="relative z-10 flex flex-col items-center gap-4">
                 <ChikataLogo
@@ -64,7 +70,7 @@ export default function SplashLoader({ onFinish }: SplashLoaderProps) {
                         </div>
                     ) : (
                         <span className="chikata-panel-in rounded-full border-2 border-[#1A1D1A] bg-[#FBE37A] px-4 py-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase shadow-[3px_3px_0_#1A1D1A]">
-                            Welcome to Chikata!
+                            Maligayang Pasko! Welcome to Chikata!
                         </span>
                     )}
                 </div>

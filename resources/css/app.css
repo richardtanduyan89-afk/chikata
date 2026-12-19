@@ -264,6 +264,41 @@
     animation-iteration-count: infinite;
 }
 
+@keyframes chikata-twinkle {
+    0%,
+    100% {
+        opacity: 1;
+        filter: drop-shadow(0 0 5px currentColor);
+    }
+    50% {
+        opacity: 0.48;
+        filter: drop-shadow(0 0 1px currentColor);
+    }
+}
+
+@keyframes chikata-snowman-bob {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+    50% {
+        transform: translate3d(0, -6px, 0);
+    }
+}
+
+.chikata-bulb-a {
+    animation: chikata-twinkle 1.8s ease-in-out infinite;
+}
+
+.chikata-bulb-b {
+    animation: chikata-twinkle 1.8s ease-in-out 0.9s infinite;
+}
+
+.chikata-snowman-bob {
+    will-change: transform;
+    animation: chikata-snowman-bob 2.6s ease-in-out infinite;
+}
+
 .chikata-panel-in {
     animation: chikata-panel-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -272,6 +307,9 @@
     .chikata-leaf-fall,
     .chikata-leaf-sway,
     .chikata-wind-glide,
+    .chikata-bulb-a,
+    .chikata-bulb-b,
+    .chikata-snowman-bob,
     .chikata-panel-in {
         animation: none;
     }

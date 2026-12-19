@@ -1,6 +1,14 @@
 import { memo } from 'react';
 
-type FallingItemKind = 'leaf' | 'sprout' | 'slipper' | 'can' | 'paper' | 'peel';
+type FallingItemKind =
+    | 'snowflake'
+    | 'snowdot'
+    | 'gift'
+    | 'candycane'
+    | 'leaf'
+    | 'slipper'
+    | 'can'
+    | 'paper';
 
 interface FallingItemSpec {
     id: number;
@@ -15,18 +23,20 @@ interface FallingItemSpec {
 }
 
 const FALLING_ITEMS: FallingItemSpec[] = [
-    { id: 1, left: '4%', size: 34, fallDuration: 13.5, swayDuration: 3.6, delay: -2, color: '#9BE7B8', kind: 'leaf' },
-    { id: 2, left: '12%', size: 38, fallDuration: 16.5, swayDuration: 4.3, delay: -9, color: '#A8DCFF', accent: '#E84C3D', kind: 'slipper' },
-    { id: 3, left: '21%', size: 32, fallDuration: 14.5, swayDuration: 3.9, delay: -5, color: '#E84C3D', accent: '#FFFDF5', kind: 'can' },
-    { id: 4, left: '31%', size: 30, fallDuration: 17.5, swayDuration: 4.5, delay: -12, color: '#FFFDF5', kind: 'paper' },
-    { id: 5, left: '42%', size: 34, fallDuration: 15, swayDuration: 4.0, delay: -7, color: '#9BE7B8', kind: 'sprout' },
-    { id: 6, left: '53%', size: 36, fallDuration: 16, swayDuration: 4.2, delay: -3, color: '#FBE37A', kind: 'peel' },
-    { id: 7, left: '63%', size: 38, fallDuration: 14, swayDuration: 3.7, delay: -11, color: '#FFD6E8', accent: '#0F7A4D', kind: 'slipper' },
-    { id: 8, left: '73%', size: 32, fallDuration: 17, swayDuration: 4.4, delay: -6, color: '#FBE37A', accent: '#FFFDF5', kind: 'can' },
-    { id: 9, left: '83%', size: 34, fallDuration: 13.5, swayDuration: 3.8, delay: -14, color: '#7ED4A2', kind: 'leaf' },
-    { id: 10, left: '92%', size: 30, fallDuration: 15.5, swayDuration: 4.1, delay: -4, color: '#FDF6E3', kind: 'paper' },
-    { id: 11, left: '48%', size: 32, fallDuration: 18.5, swayDuration: 4.6, delay: -15, color: '#A8DCFF', accent: '#FFFDF5', kind: 'can' },
-    { id: 12, left: '26%', size: 34, fallDuration: 15.8, swayDuration: 4.0, delay: -10, color: '#FBE37A', kind: 'peel' },
+    { id: 1, left: '3%', size: 26, fallDuration: 12.5, swayDuration: 3.4, delay: -2, color: '#FFFDF5', kind: 'snowflake' },
+    { id: 2, left: '10%', size: 34, fallDuration: 16.5, swayDuration: 4.3, delay: -9, color: '#E84C3D', accent: '#FBE37A', kind: 'gift' },
+    { id: 3, left: '17%', size: 16, fallDuration: 11.0, swayDuration: 3.2, delay: -4, color: '#FFFDF5', kind: 'snowdot' },
+    { id: 4, left: '24%', size: 34, fallDuration: 15.0, swayDuration: 4.0, delay: -6, color: '#FFFDF5', accent: '#E84C3D', kind: 'candycane' },
+    { id: 5, left: '32%', size: 28, fallDuration: 13.8, swayDuration: 3.8, delay: -11, color: '#A8DCFF', kind: 'snowflake' },
+    { id: 6, left: '40%', size: 36, fallDuration: 17.0, swayDuration: 4.4, delay: -7, color: '#A8DCFF', accent: '#E84C3D', kind: 'slipper' },
+    { id: 7, left: '48%', size: 18, fallDuration: 12.0, swayDuration: 3.5, delay: -1, color: '#FFFDF5', kind: 'snowdot' },
+    { id: 8, left: '56%', size: 30, fallDuration: 14.5, swayDuration: 3.9, delay: -8, color: '#FFFDF5', kind: 'snowflake' },
+    { id: 9, left: '64%', size: 32, fallDuration: 16.2, swayDuration: 4.2, delay: -3, color: '#E84C3D', accent: '#FFFDF5', kind: 'can' },
+    { id: 10, left: '72%', size: 34, fallDuration: 15.5, swayDuration: 4.1, delay: -12, color: '#9BE7B8', accent: '#E84C3D', kind: 'gift' },
+    { id: 11, left: '80%', size: 26, fallDuration: 13.0, swayDuration: 3.6, delay: -5, color: '#A8DCFF', kind: 'snowflake' },
+    { id: 12, left: '88%', size: 34, fallDuration: 15.8, swayDuration: 4.0, delay: -10, color: '#FFFDF5', accent: '#E84C3D', kind: 'candycane' },
+    { id: 13, left: '94%', size: 16, fallDuration: 11.5, swayDuration: 3.3, delay: -13, color: '#FFFDF5', kind: 'snowdot' },
+    { id: 14, left: '28%', size: 30, fallDuration: 17.8, swayDuration: 4.5, delay: -14, color: '#FDF6E3', kind: 'paper' },
 ];
 
 function FallingItemSvg({
@@ -40,6 +50,121 @@ function FallingItemSvg({
     accent?: string;
     size: number;
 }) {
+    if (kind === 'snowflake') {
+        // Crisp 6-point cartoon snowflake
+        return (
+            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+                <path
+                    d="M18 4V32M5.8 11L30.2 25M30.2 11L5.8 25"
+                    stroke="#1A1D1A"
+                    strokeWidth="4.2"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M18 4V32M5.8 11L30.2 25M30.2 11L5.8 25"
+                    stroke={color}
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                />
+                <circle
+                    cx="18"
+                    cy="18"
+                    r="3.2"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="1.8"
+                />
+            </svg>
+        );
+    }
+
+    if (kind === 'snowdot') {
+        // Soft cartoon snow fluff dot
+        return (
+            <svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+                <circle
+                    cx="10"
+                    cy="10"
+                    r="6"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="2"
+                />
+            </svg>
+        );
+    }
+
+    if (kind === 'gift') {
+        // Cute cartoon Christmas gift box
+        return (
+            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+                <rect
+                    x="7"
+                    y="14"
+                    width="22"
+                    height="16"
+                    rx="3"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="2.2"
+                />
+                <rect
+                    x="5"
+                    y="10"
+                    width="26"
+                    height="6"
+                    rx="2"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="2.2"
+                />
+                <rect
+                    x="15.5"
+                    y="10"
+                    width="5"
+                    height="20"
+                    fill={accent}
+                    stroke="#1A1D1A"
+                    strokeWidth="1.8"
+                />
+                <path
+                    d="M18 10C14 5 10 6 11 9.5C12 11 16 10.5 18 10ZM18 10C22 5 26 6 25 9.5C24 11 20 10.5 18 10Z"
+                    fill={accent}
+                    stroke="#1A1D1A"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                />
+            </svg>
+        );
+    }
+
+    if (kind === 'candycane') {
+        // Cute cartoon candy cane
+        return (
+            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+                <path
+                    d="M22 30V14C22 9 19 6 15 6C11 6 9 9 9 12.5"
+                    stroke="#1A1D1A"
+                    strokeWidth="8.5"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M22 30V14C22 9 19 6 15 6C11 6 9 9 9 12.5"
+                    stroke={color}
+                    strokeWidth="4.6"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M22 30V14C22 9 19 6 15 6C11 6 9 9 9 12.5"
+                    stroke={accent}
+                    strokeWidth="4.6"
+                    strokeLinecap="round"
+                    strokeDasharray="4 6"
+                />
+            </svg>
+        );
+    }
+
     if (kind === 'slipper') {
         // Cartoon Pinoy rubber tsinelas (flip-flop)
         return (
@@ -154,69 +279,6 @@ function FallingItemSvg({
                     d="M11 20L16 23"
                     stroke="#1A1D1A"
                     strokeWidth="1.6"
-                    strokeLinecap="round"
-                />
-            </svg>
-        );
-    }
-
-    if (kind === 'peel') {
-        // Cartoon banana peel
-        return (
-            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-                <path
-                    d="M18 7V11"
-                    stroke="#1A1D1A"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                />
-                <path
-                    d="M18 11C13 13 8 18 6 25C10 24 14 21 16 17"
-                    fill={color}
-                    stroke="#1A1D1A"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                />
-                <path
-                    d="M18 11C23 13 28 18 30 25C26 24 22 21 20 17"
-                    fill={color}
-                    stroke="#1A1D1A"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                />
-                <path
-                    d="M16 11C15 17 15 23 18 28C21 23 21 17 20 11H16Z"
-                    fill="#FFF3B0"
-                    stroke="#1A1D1A"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                />
-            </svg>
-        );
-    }
-
-    if (kind === 'sprout') {
-        // Double sprout leaf
-        return (
-            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-                <path
-                    d="M18 27C18 17 22 9 30 9C30 19 25 26 18 27Z"
-                    fill={color}
-                    stroke="#1A1D1A"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                />
-                <path
-                    d="M18 27C18 19 14 13 6 13C6 21 11 26 18 27Z"
-                    fill={color}
-                    stroke="#1A1D1A"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                />
-                <path
-                    d="M18 27V32"
-                    stroke="#1A1D1A"
-                    strokeWidth="2.2"
                     strokeLinecap="round"
                 />
             </svg>
