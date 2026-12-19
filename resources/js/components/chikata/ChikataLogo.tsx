@@ -54,13 +54,13 @@ export default function ChikataLogo({
             }
         >
             <div
-                className={`chikata-paper relative inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-2 shadow-[5px_5px_0_#1A1D1A] transition-shadow duration-200 sm:gap-2 sm:rounded-3xl sm:px-4 sm:py-2.5 ${
+                className={`chikata-paper relative inline-flex max-w-full items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1.5 shadow-[4px_4px_0_#1A1D1A] transition-shadow duration-200 sm:gap-2 sm:rounded-3xl sm:px-4 sm:py-2.5 sm:shadow-[5px_5px_0_#1A1D1A] ${
                     interactive ? 'cursor-pointer' : ''
                 }`}
             >
                 {/* Cartoon Video-Bubble Emblem with Festive Santa Hat */}
                 <div
-                    className={`chikata-paper relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] transition-colors duration-300 sm:h-11 sm:w-11 ${
+                    className={`chikata-paper relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] transition-colors duration-300 sm:h-11 sm:w-11 sm:rounded-xl ${
                         isHello ? 'bg-[#9BE7B8]' : 'bg-[#E84C3D]'
                     }`}
                 >
@@ -69,7 +69,7 @@ export default function ChikataLogo({
                         viewBox="0 0 42 30"
                         fill="none"
                         aria-hidden="true"
-                        className="pointer-events-none absolute -top-5 -left-2.5 h-7 w-9 sm:-top-5.5 sm:-left-3 sm:h-8 sm:w-10"
+                        className="pointer-events-none absolute -top-4 -left-2 h-6 w-8 sm:-top-5.5 sm:-left-3 sm:h-8 sm:w-10"
                     >
                         <path
                             d="M6 21C8 10 18 4 29 7C33 8 36 11 36 15C33 13 29 13 26 15C24 17 24 19 25 21H6Z"
@@ -101,7 +101,7 @@ export default function ChikataLogo({
                     <svg
                         viewBox="0 0 32 32"
                         fill="none"
-                        className="h-6 w-6 sm:h-7 sm:w-7"
+                        className="h-5 w-5 sm:h-7 sm:w-7"
                         aria-hidden="true"
                     >
                         <rect
@@ -126,14 +126,14 @@ export default function ChikataLogo({
                 </div>
 
                 {/* Chunky Straight Cartoon Paper Letter Tiles (zero slopes, smooth bounce rearrange) */}
-                <div className="flex items-center gap-1 sm:gap-1.5">
+                <div className="flex items-center gap-0.5 sm:gap-1.5">
                     {tiles.map((item, idx) => (
                         <span
                             key={idx}
                             style={{
                                 transitionDelay: `${idx * 35}ms`,
                             }}
-                            className={`chikata-paper relative flex h-9 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] text-lg font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] transition-all duration-300 sm:h-11 sm:w-10 sm:text-2xl ${
+                            className={`chikata-paper relative flex h-8 w-7 items-center justify-center rounded-lg border-2 border-[#1A1D1A] text-base font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] transition-all duration-300 sm:h-11 sm:w-10 sm:rounded-xl sm:text-2xl ${
                                 item.bg
                             } ${isHello ? '-translate-y-1' : 'translate-y-0'}`}
                         >

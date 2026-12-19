@@ -220,7 +220,7 @@ export default function Landing({
     };
 
     return (
-        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-4 overflow-x-hidden bg-[#0F7A4D] px-4 pt-12 pb-8 text-[#1A1D1A] sm:gap-5 sm:pt-14 sm:pb-10">
+        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-3 overflow-x-hidden bg-[#0F7A4D] px-3 pt-10 pb-6 text-[#1A1D1A] sm:gap-5 sm:px-4 sm:pt-14 sm:pb-10">
             <ChristmasLights />
             <FallingLeaves />
             <SnowmanBuddy />

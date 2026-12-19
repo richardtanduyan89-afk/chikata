@@ -1173,10 +1173,10 @@ export default function GameHub({
 
                         {/* 8x8 Cartoon-Paper Chessboard (flipped cleanly for Black) */}
                         <div
-                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] ${
+                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 ${
                                 isExpanded
-                                    ? 'max-w-[min(480px,54dvh)]'
-                                    : 'max-w-[284px]'
+                                    ? 'max-w-[min(340px,42dvh)] sm:max-w-[min(480px,54dvh)]'
+                                    : 'max-w-[min(264px,38dvh)] sm:max-w-[284px]'
                             }`}
                         >
                             <div className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A]">

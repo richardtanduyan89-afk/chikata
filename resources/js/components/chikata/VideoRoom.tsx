@@ -301,20 +301,20 @@ export default function VideoRoom({
 
             {/* Main Column: Top Bar + 50/50 Split Cams + Bottom Dock */}
             <div className="relative z-10 flex min-h-0 min-w-0 grow flex-col gap-2.5 sm:gap-3.5">
-                {/* Top Header Strip */}
-                <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                {/* Top Header Strip — single clean row on mobile & desktop */}
+                <header className="flex shrink-0 items-center justify-between gap-1.5 sm:gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                         <button
                             type="button"
                             onClick={onExit}
                             aria-label="Back to home"
                             title="Back to home"
-                            className="chikata-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFFDF5] text-[#1A1D1A] sm:h-9 sm:w-9"
+                            className="chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFFDF5] text-[#1A1D1A] sm:h-9 sm:w-9"
                         >
                             <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
                         </button>
 
-                        <div className="flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A] sm:gap-2 sm:px-3 sm:py-1.5 sm:shadow-[3px_3px_0_#1A1D1A]">
+                        <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A] sm:flex sm:gap-2 sm:px-3 sm:py-1.5 sm:shadow-[3px_3px_0_#1A1D1A]">
                             <Video className="h-3.5 w-3.5 text-[#0F7A4D] sm:h-4 sm:w-4" />
                             <span className="text-[11px] font-black tracking-tight uppercase sm:text-xs">
                                 CHIKATA
@@ -322,21 +322,21 @@ export default function VideoRoom({
                         </div>
 
                         <div
-                            className={`inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-[11px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A] ${currentStatus.bg}`}
+                            className={`inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A] ${currentStatus.bg}`}
                         >
                             <span
-                                className={`h-2 w-2 rounded-full ${currentStatus.dot}`}
+                                className={`h-2 w-2 shrink-0 rounded-full ${currentStatus.dot}`}
                             />
-                            <span>{currentStatus.text}</span>
+                            <span className="truncate">{currentStatus.text}</span>
                         </div>
 
-                        <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-1 text-[11px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A]">
-                            <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                        <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A]">
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F7A4D]" />
                             <span>{Math.max(1, onlineCount)} online</span>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                         {sharedInterests.length > 0 &&
                             status !== 'searching' && (
                                 <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-1.5 text-xs font-extrabold shadow-[3px_3px_0_#1A1D1A] sm:inline-flex">
@@ -463,16 +463,18 @@ export default function VideoRoom({
                         {/* Left / Top Panel: Stranger Camera */}
                         <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
                             {/* Corner Name Tag */}
-                            <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
-                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <div className="pointer-events-none absolute top-2 left-2 z-20 flex max-w-[65%] items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
+                                <span className="truncate rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A] sm:px-2.5 sm:py-1 sm:text-xs">
                                     {partner && status !== 'searching'
                                         ? partner.nickname
                                         : 'Stranger'}
                                 </span>
                                 {status === 'connected' && partnerCameraOff && (
-                                    <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#A8DCFF] px-2 py-1 text-[11px] font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]">
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#A8DCFF] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:px-2 sm:py-1 sm:text-[11px]">
                                         <VideoOff className="h-3 w-3" />
-                                        Cam Off
+                                        <span className="hidden sm:inline">
+                                            Cam Off
+                                        </span>
                                     </span>
                                 )}
                             </div>
@@ -494,7 +496,7 @@ export default function VideoRoom({
                                             ? 'Show video'
                                             : 'Instant safety blur'
                                     }
-                                    className={`chikata-btn absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black uppercase ${
+                                    className={`chikata-btn absolute top-2 right-2 z-20 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black uppercase sm:top-3 sm:right-3 sm:text-[11px] ${
                                         isRemoteBlurred
                                             ? 'bg-[#FBE37A] text-[#1A1D1A]'
                                             : 'bg-[#FFFDF5]/90 text-[#1A1D1A]'
@@ -658,14 +660,16 @@ export default function VideoRoom({
                         {/* Right / Bottom Panel: Local (You) Camera */}
                         <section className="relative min-h-0 min-w-0 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#18221D] shadow-[4px_4px_0_#1A1D1A] sm:rounded-3xl sm:shadow-[5px_5px_0_#1A1D1A]">
                             {/* Corner Name Tag */}
-                            <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
-                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-xs font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <div className="pointer-events-none absolute top-2 left-2 z-20 flex items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
+                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A] sm:px-2.5 sm:py-1 sm:text-xs">
                                     You
                                 </span>
                                 {isMuted && (
-                                    <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-2 py-1 text-[11px] font-extrabold text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A]">
+                                    <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-1.5 py-0.5 text-[10px] font-extrabold text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] sm:px-2 sm:py-1 sm:text-[11px]">
                                         <MicOff className="h-3 w-3" />
-                                        Muted
+                                        <span className="hidden sm:inline">
+                                            Muted
+                                        </span>
                                     </span>
                                 )}
                             </div>
@@ -679,7 +683,7 @@ export default function VideoRoom({
                                         ? 'Switch to Fill view'
                                         : 'Switch to Wide uncropped view'
                                 }
-                                className="chikata-btn absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-lg bg-[#FFFDF5]/90 px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                className="chikata-btn absolute top-2 right-2 z-20 inline-flex items-center gap-1 rounded-lg bg-[#FFFDF5]/90 px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase sm:top-3 sm:right-3 sm:py-1"
                             >
                                 <span>{isWideFit ? 'Wide' : 'Fill'}</span>
                             </button>
@@ -768,14 +772,14 @@ export default function VideoRoom({
                     )}
                 </div>
 
-                {/* Bottom Playable Control Dock */}
+                {/* Bottom Playable Control Dock — zero horizontal clipping on 320px+ phones */}
                 <div className="flex shrink-0 justify-center pt-0.5">
-                    <div className="flex max-w-full items-center gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] pt-2 pr-3 pb-3 pl-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:pt-2.5 sm:pr-3.5 sm:pb-3.5 sm:pl-2.5 sm:shadow-[5px_5px_0_#1A1D1A]">
+                    <div className="flex max-w-full items-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 pt-1.5 pb-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:pt-2.5 sm:pr-3.5 sm:pb-3.5 sm:pl-2.5 sm:shadow-[5px_5px_0_#1A1D1A]">
                         {status === 'ready' ? (
                             <button
                                 type="button"
                                 onClick={onStartMatch}
-                                className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#9BE7B8] px-3.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-2 sm:px-5 sm:text-sm"
+                                className="chikata-btn inline-flex h-10 items-center justify-center gap-1 rounded-xl bg-[#9BE7B8] px-2.5 text-[11px] font-black tracking-wide text-[#1A1D1A] uppercase sm:h-11 sm:gap-2 sm:px-5 sm:text-sm"
                             >
                                 <Play
                                     className="h-4 w-4 shrink-0"
@@ -787,7 +791,7 @@ export default function VideoRoom({
                             <button
                                 type="button"
                                 onClick={onNext}
-                                className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBE37A] px-3.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-2 sm:px-5 sm:text-sm"
+                                className="chikata-btn inline-flex h-10 items-center justify-center gap-1 rounded-xl bg-[#FBE37A] px-2.5 text-[11px] font-black tracking-wide text-[#1A1D1A] uppercase sm:h-11 sm:gap-2 sm:px-5 sm:text-sm"
                             >
                                 <SkipForward
                                     className="h-4 w-4 shrink-0"
@@ -807,17 +811,20 @@ export default function VideoRoom({
                             onClick={onToggleMute}
                             aria-label={isMuted ? 'Unmute' : 'Mute'}
                             title={isMuted ? 'Unmute Mic' : 'Mute Mic'}
-                            className={`chikata-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] ${
+                            className={`chikata-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-11 sm:w-11 ${
                                 isMuted ? 'bg-[#FFD6E8]' : 'bg-[#9BE7B8]'
                             }`}
                         >
                             {isMuted ? (
                                 <MicOff
-                                    className="h-5 w-5"
+                                    className="h-4 w-4 sm:h-5 sm:w-5"
                                     strokeWidth={2.5}
                                 />
                             ) : (
-                                <Mic className="h-5 w-5" strokeWidth={2.5} />
+                                <Mic
+                                    className="h-4 w-4 sm:h-5 sm:w-5"
+                                    strokeWidth={2.5}
+                                />
                             )}
                         </button>
 
@@ -834,17 +841,20 @@ export default function VideoRoom({
                                     ? 'Turn Camera On'
                                     : 'Turn Camera Off'
                             }
-                            className={`chikata-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] ${
+                            className={`chikata-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-11 sm:w-11 ${
                                 isCameraOff ? 'bg-[#FFD6E8]' : 'bg-[#9BE7B8]'
                             }`}
                         >
                             {isCameraOff ? (
                                 <VideoOff
-                                    className="h-5 w-5"
+                                    className="h-4 w-4 sm:h-5 sm:w-5"
                                     strokeWidth={2.5}
                                 />
                             ) : (
-                                <Video className="h-5 w-5" strokeWidth={2.5} />
+                                <Video
+                                    className="h-4 w-4 sm:h-5 sm:w-5"
+                                    strokeWidth={2.5}
+                                />
                             )}
                         </button>
 
@@ -854,12 +864,12 @@ export default function VideoRoom({
                             disabled={status !== 'connected'}
                             aria-label="Play Games"
                             title="Play Games (Bato-Pik, Tic-Tac-Toe, Truth or Dare)"
-                            className={`chikata-btn relative inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm ${
+                            className={`chikata-btn relative inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:w-auto sm:px-4 sm:text-sm ${
                                 rps.isOpen ? 'bg-[#FBE37A]' : 'bg-[#A8DCFF]'
                             }`}
                         >
                             <Gamepad2
-                                className="h-5 w-5 shrink-0"
+                                className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
                                 strokeWidth={2.5}
                             />
                             <span className="hidden sm:inline">Games</span>
@@ -873,12 +883,12 @@ export default function VideoRoom({
                             onClick={toggleChat}
                             aria-label={chatOpen ? 'Minimize chat' : 'Open chat'}
                             title={chatOpen ? 'Minimize chat' : 'Open chat'}
-                            className={`chikata-btn relative inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:px-4 sm:text-sm ${
+                            className={`chikata-btn relative inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:h-11 sm:w-auto sm:px-4 sm:text-sm ${
                                 chatOpen ? 'bg-[#FBE37A]' : 'bg-[#FDF6E3]'
                             }`}
                         >
                             <MessageSquare
-                                className="h-5 w-5 shrink-0"
+                                className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
                                 strokeWidth={2.5}
                             />
                             <span className="hidden sm:inline">Chat</span>
@@ -900,7 +910,7 @@ export default function VideoRoom({
                             disabled={status === 'ready'}
                             aria-label="Stop"
                             title="Stop searching / end call"
-                            className="chikata-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#E84C3D] px-3.5 text-xs font-black tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-45 sm:gap-2 sm:px-5 sm:text-sm"
+                            className="chikata-btn inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#E84C3D] text-xs font-black tracking-wide text-[#FFFDF5] uppercase disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-auto sm:gap-2 sm:px-5 sm:text-sm"
                         >
                             <Square
                                 className="h-3.5 w-3.5 shrink-0 fill-current"
