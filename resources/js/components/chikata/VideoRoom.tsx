@@ -173,6 +173,7 @@ export default function VideoRoom({
     const [selfieFlash, setSelfieFlash] = useState(false);
     const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
     const [isRemoteVideoReady, setIsRemoteVideoReady] = useState(false);
+    const [remotePlayBlocked, setRemotePlayBlocked] = useState(false);
     const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
     const [isRemoteBlurred, setIsRemoteBlurred] = useState(false);
     const [isWideFit, setIsWideFit] = useState(true);
@@ -242,12 +243,26 @@ export default function VideoRoom({
 
     useEffect(() => {
         setIsRemoteVideoReady(false);
+        setRemotePlayBlocked(false);
         setIsRemoteBlurred(false);
         const video = remoteVideoRef.current;
         if (video) {
+            video.setAttribute('playsinline', 'true');
+            video.setAttribute('webkit-playsinline', 'true');
             video.srcObject = remoteStream;
             if (remoteStream) {
-                void video.play().catch(() => {});
+                void video
+                    .play()
+                    .then(() => {
+                        setRemotePlayBlocked(false);
+                        if (video.videoWidth > 0) {
+                            setIsRemoteVideoReady(true);
+                        }
+                    })
+                    .catch(() => {
+                        // iOS Safari may block unmuted autoplay until user taps
+                        setRemotePlayBlocked(true);
+                    });
                 if (video.readyState >= 2 && video.videoWidth > 0) {
                     setIsRemoteVideoReady(true);
                 }
@@ -528,7 +543,20 @@ export default function VideoRoom({
                                         setIsRemoteVideoReady(true);
                                     }
                                 }}
-                                onPlaying={() => setIsRemoteVideoReady(true)}
+                                onCanPlay={(e) => {
+                                    if (e.currentTarget.videoWidth > 0) {
+                                        setIsRemoteVideoReady(true);
+                                    }
+                                }}
+                                onResize={(e) => {
+                                    if (e.currentTarget.videoWidth > 0) {
+                                        setIsRemoteVideoReady(true);
+                                    }
+                                }}
+                                onPlaying={() => {
+                                    setIsRemoteVideoReady(true);
+                                    setRemotePlayBlocked(false);
+                                }}
                                 onWaiting={() => setIsRemoteVideoReady(false)}
                                 onEmptied={() => setIsRemoteVideoReady(false)}
                                 className={`absolute inset-0 h-full w-full transition-all duration-200 ${
@@ -545,6 +573,41 @@ export default function VideoRoom({
                                         : 'opacity-0'
                                 }`}
                             />
+
+                            {/* iOS Safari Autoplay Unlock Prompt */}
+                            {status === 'connected' &&
+                                !partnerCameraOff &&
+                                remotePlayBlocked && (
+                                    <div className="chikata-paper absolute inset-0 z-15 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3]/95 p-6 text-center text-[#1A1D1A]">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const v =
+                                                    remoteVideoRef.current;
+                                                if (v) {
+                                                    void v
+                                                        .play()
+                                                        .then(() => {
+                                                            setRemotePlayBlocked(
+                                                                false,
+                                                            );
+                                                            setIsRemoteVideoReady(
+                                                                true,
+                                                            );
+                                                        })
+                                                        .catch(() => {});
+                                                }
+                                            }}
+                                            className="chikata-btn inline-flex items-center gap-2 rounded-2xl bg-[#9BE7B8] px-5 py-3 text-xs font-black text-[#1A1D1A] uppercase"
+                                        >
+                                            <Play
+                                                className="h-4 w-4"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Tap to Play Video</span>
+                                        </button>
+                                    </div>
+                                )}
 
                             {/* Blurred Safety Shield Overlay */}
                             {status === 'connected' &&

@@ -1187,7 +1187,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             pc.ontrack = (event) => {
                 if (event.streams[0]) {
-                    setRemoteStream(event.streams[0]);
+                    // Always pass a fresh MediaStream reference so React re-triggers <video>
+                    // attachment/play on iOS Safari when the video track arrives after audio
+                    setRemoteStream(
+                        new MediaStream(event.streams[0].getTracks()),
+                    );
                 } else {
                     if (
                         event.track &&
@@ -1197,7 +1201,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     ) {
                         incomingStream.addTrack(event.track);
                     }
-                    setRemoteStream(incomingStream);
+                    setRemoteStream(new MediaStream(incomingStream.getTracks()));
                 }
                 handlePeerConnected();
             };
@@ -1567,19 +1571,27 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
                 let stream = localStreamRef.current;
                 if (!stream) {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: {
-                            facingMode: 'user',
-                            width: { ideal: 960, max: 1280 },
-                            height: { ideal: 720, max: 960 },
-                            frameRate: { ideal: 24, max: 30 },
-                        },
-                        audio: {
-                            echoCancellation: true,
-                            noiseSuppression: true,
-                            autoGainControl: true,
-                        },
-                    });
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            video: {
+                                facingMode: 'user',
+                                width: { ideal: 960 },
+                                height: { ideal: 720 },
+                                frameRate: { ideal: 24 },
+                            },
+                            audio: {
+                                echoCancellation: true,
+                                noiseSuppression: true,
+                                autoGainControl: true,
+                            },
+                        });
+                    } catch {
+                        // iOS Safari / older mobile fallback without resolution constraints
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: 'user' },
+                            audio: true,
+                        });
+                    }
 
                     // Ensure hardware zoom is set to widest possible field-of-view if supported
                     const videoTrack = stream.getVideoTracks()[0];
