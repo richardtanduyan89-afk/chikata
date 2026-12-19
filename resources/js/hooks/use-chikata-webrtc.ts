@@ -361,6 +361,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const dataChannelRef = useRef<RTCDataChannel | null>(null);
     const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
     const outgoingIceBatchRef = useRef<Record<string, unknown>[]>([]);
+    const gatheredIceRef = useRef<Record<string, unknown>[]>([]);
+    const partnerReadyRef = useRef(false);
     const outgoingIceTimerRef = useRef<number | null>(null);
     const offerSentRef = useRef(false);
     const isInitiatorRef = useRef(false);
@@ -450,6 +452,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             outgoingIceTimerRef.current = null;
         }
         outgoingIceBatchRef.current = [];
+        gatheredIceRef.current = [];
+        partnerReadyRef.current = false;
 
         setPartnerTyping(false);
         setPartnerCameraOff(false);
@@ -575,6 +579,22 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             });
             peerConnectionRef.current = pc;
 
+            const replayGatheredIce = () => {
+                if (
+                    roomIdRef.current !== roomId ||
+                    gatheredIceRef.current.length === 0
+                ) {
+                    return;
+                }
+                const all = [...gatheredIceRef.current];
+                for (let i = 0; i < all.length; i += 20) {
+                    const chunk = all.slice(i, i + 20);
+                    void sendSignal(roomId, 'ice-batch', {
+                        candidates: chunk,
+                    }).catch(() => {});
+                }
+            };
+
             const handleIncomingSignal = async (event: SignalEvent) => {
                 if (
                     event.sender_id === peerIdRef.current ||
@@ -586,6 +606,15 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 const activePc = peerConnectionRef.current;
                 if (!activePc) {
                     return;
+                }
+
+                const wasPartnerReady = partnerReadyRef.current;
+                if (
+                    event.type === 'ready' ||
+                    event.type === 'offer' ||
+                    event.type === 'answer'
+                ) {
+                    partnerReadyRef.current = true;
                 }
 
                 try {
@@ -617,6 +646,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                     sdp: activePc.localDescription.sdp,
                                 });
                             }
+                            replayGatheredIce();
                             setConnectionDetail('Offer sent, waiting for answer...');
                         } else if (!isInitiatorRef.current && !activePc.remoteDescription) {
                             setConnectionDetail('Waiting for video offer...');
@@ -659,6 +689,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             type: answer.type,
                             sdp: answer.sdp,
                         });
+                        replayGatheredIce();
                         setConnectionDetail('Connecting video...');
                     } else if (event.type === 'answer' && event.payload) {
                         if (activePc.signalingState !== 'have-local-offer') {
@@ -690,6 +721,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             new RTCSessionDescription(normalizedDesc),
                         );
                         await flushPendingIceCandidates(activePc);
+                        if (!wasPartnerReady || gatheredIceRef.current.length > 0) {
+                            replayGatheredIce();
+                        }
                     } else if (event.type === 'ice-candidate' && event.payload) {
                         const candidate =
                             event.payload as unknown as RTCIceCandidateInit;
@@ -1175,6 +1209,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 }
                 const batch = outgoingIceBatchRef.current;
                 outgoingIceBatchRef.current = [];
+        gatheredIceRef.current = [];
+        partnerReadyRef.current = false;
                 if (batch.length === 0 || roomIdRef.current !== roomId) {
                     return;
                 }
@@ -1189,18 +1225,24 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     event.candidate.candidate !== '' &&
                     roomIdRef.current === roomId
                 ) {
-                    outgoingIceBatchRef.current.push(
-                        event.candidate.toJSON() as Record<string, unknown>,
-                    );
-                    if (outgoingIceBatchRef.current.length >= 10) {
-                        flushOutgoingIce();
-                    } else if (outgoingIceTimerRef.current === null) {
-                        outgoingIceTimerRef.current = window.setTimeout(
-                            flushOutgoingIce,
-                            60,
-                        );
+                    const serialized =
+                        event.candidate.toJSON() as Record<string, unknown>;
+                    gatheredIceRef.current.push(serialized);
+
+                    // Only stream trickle ICE once partner is subscribed in the room
+                    // (otherwise replayGatheredIce() sends the full list as soon as they arrive)
+                    if (partnerReadyRef.current) {
+                        outgoingIceBatchRef.current.push(serialized);
+                        if (outgoingIceBatchRef.current.length >= 10) {
+                            flushOutgoingIce();
+                        } else if (outgoingIceTimerRef.current === null) {
+                            outgoingIceTimerRef.current = window.setTimeout(
+                                flushOutgoingIce,
+                                60,
+                            );
+                        }
                     }
-                } else if (!event.candidate) {
+                } else if (!event.candidate && partnerReadyRef.current) {
                     flushOutgoingIce();
                 }
             };
@@ -2257,25 +2299,41 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
 
+        let hideGraceTimer: number | null = null;
+
         const handleVisibilityChange = () => {
-            if (document.visibilityState !== 'hidden') {
+            if (document.visibilityState === 'visible') {
+                if (hideGraceTimer !== null) {
+                    window.clearTimeout(hideGraceTimer);
+                    hideGraceTimer = null;
+                }
                 return;
             }
 
-            if (peerIdRef.current && peerTokenRef.current) {
-                void chikataPost(
-                    leaveRoute.url(),
-                    {
-                        peer_id: peerIdRef.current,
-                        peer_token: peerTokenRef.current,
-                        room_id: roomIdRef.current,
-                        reason: 'left',
-                    },
-                    { keepalive: true },
-                ).catch(() => {});
-            }
+            // Wait 2.5s before leaving queue so brief mobile prompts/flickers don't interrupt searching
+            if (hideGraceTimer === null) {
+                hideGraceTimer = window.setTimeout(() => {
+                    hideGraceTimer = null;
+                    if (document.visibilityState !== 'hidden') {
+                        return;
+                    }
 
-            setStatus('ready');
+                    if (peerIdRef.current && peerTokenRef.current) {
+                        void chikataPost(
+                            leaveRoute.url(),
+                            {
+                                peer_id: peerIdRef.current,
+                                peer_token: peerTokenRef.current,
+                                room_id: roomIdRef.current,
+                                reason: 'left',
+                            },
+                            { keepalive: true },
+                        ).catch(() => {});
+                    }
+
+                    setStatus('ready');
+                }, 2500);
+            }
         };
 
         document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -2314,6 +2372,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         }, 3000);
 
         return () => {
+            if (hideGraceTimer !== null) {
+                window.clearTimeout(hideGraceTimer);
+            }
             document.removeEventListener(
                 'visibilitychange',
                 handleVisibilityChange,

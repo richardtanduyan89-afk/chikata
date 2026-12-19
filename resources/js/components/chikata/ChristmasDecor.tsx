@@ -4,6 +4,7 @@ const BULB_COLORS = ['#E84C3D', '#FBE37A', '#9BE7B8', '#A8DCFF', '#FFD6E8'];
 
 /**
  * Festive twinkling cartoon Christmas string lights along the top border.
+ * Each bulb renders at a crisp fixed aspect ratio so it never stretches on wide or narrow screens.
  */
 export const ChristmasLights = memo(function ChristmasLights() {
     const bulbCount = 16;
@@ -13,61 +14,69 @@ export const ChristmasLights = memo(function ChristmasLights() {
             aria-hidden="true"
             className="pointer-events-none fixed inset-x-0 top-0 z-20 overflow-hidden"
         >
+            {/* Clean horizontal wire draping behind the bulbs */}
             <svg
-                viewBox="0 0 1200 44"
+                viewBox="0 0 1200 16"
                 preserveAspectRatio="none"
-                className="h-7 w-full sm:h-9"
+                className="h-3.5 w-full"
                 fill="none"
             >
-                {/* Gently scalloped dark green/ink string wire */}
                 <path
-                    d="M0 4 Q 37.5 18 75 4 T 150 4 T 225 4 T 300 4 T 375 4 T 450 4 T 525 4 T 600 4 T 675 4 T 750 4 T 825 4 T 900 4 T 975 4 T 1050 4 T 1125 4 T 1200 4"
+                    d="M0 3 Q 37.5 14 75 3 T 150 3 T 225 3 T 300 3 T 375 3 T 450 3 T 525 3 T 600 3 T 675 3 T 750 3 T 825 3 T 900 3 T 975 3 T 1050 3 T 1125 3 T 1200 3"
                     stroke="#1A1D1A"
-                    strokeWidth="3.2"
+                    strokeWidth="2.8"
                     strokeLinecap="round"
                 />
+            </svg>
 
+            {/* Unstretched crisp cartoon bulbs spaced evenly across the top */}
+            <div className="-mt-2 flex w-full items-start justify-around px-1">
                 {Array.from({ length: bulbCount }).map((_, idx) => {
-                    const cx = 37.5 + idx * 75;
                     const color = BULB_COLORS[idx % BULB_COLORS.length];
                     const cls =
                         idx % 2 === 0 ? 'chikata-bulb-a' : 'chikata-bulb-b';
 
                     return (
-                        <g key={idx}>
-                            {/* Bulb socket */}
+                        <svg
+                            key={idx}
+                            viewBox="0 0 24 32"
+                            fill="none"
+                            className={`h-7 w-5 shrink-0 sm:h-8 sm:w-6 ${
+                                idx % 2 === 1 ? 'hidden sm:block' : ''
+                            }`}
+                        >
+                            {/* Socket cap */}
                             <rect
-                                x={cx - 4}
-                                y="10"
+                                x="8"
+                                y="1"
                                 width="8"
                                 height="6"
                                 rx="2"
                                 fill="#1A1D1A"
                             />
-                            {/* Twinkling cartoon bulb */}
-                            <ellipse
-                                cx={cx}
-                                cy="24"
-                                rx="7"
-                                ry="10"
+                            {/* Crisp teardrop cartoon bulb */}
+                            <path
+                                d="M12 7C16.2 7 19 10.6 19 15.2C19 20.6 15.6 26.5 12 28C8.4 26.5 5 20.6 5 15.2C5 10.6 7.8 7 12 7Z"
                                 fill={color}
                                 stroke="#1A1D1A"
                                 strokeWidth="2.2"
+                                strokeLinejoin="round"
                                 style={{ color }}
                                 className={cls}
                             />
-                            {/* Cute specular shine dot */}
-                            <circle
-                                cx={cx - 2.3}
-                                cy="21"
-                                r="1.8"
+                            {/* Crisp specular highlight */}
+                            <ellipse
+                                cx="9.6"
+                                cy="14"
+                                rx="1.6"
+                                ry="2.6"
                                 fill="#FFFDF5"
-                                opacity="0.85"
+                                opacity="0.88"
                             />
-                        </g>
+                        </svg>
                     );
                 })}
-            </svg>
+            </div>
         </div>
     );
 });
