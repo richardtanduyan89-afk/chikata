@@ -1,25 +1,42 @@
 import {
+    Brain,
+    Check,
+    CircleDot,
     Crown,
     Flame,
     Gamepad2,
     Grid3X3,
     Hand,
+    Heart,
+    HelpCircle,
     Maximize2,
     Minimize2,
     RotateCcw,
+    Scale,
     Sparkles,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type {
     ChessState,
+    Connect4State,
     GameType,
+    HenyoState,
+    MemoryState,
     RpsChoice,
     RpsState,
     TodState,
+    TotState,
     TttState,
+    WyrState,
 } from '@/hooks/use-chikata-webrtc';
 import { getLegalChessMoves, PIECE_GLYPHS } from '@/lib/chikata-chess';
+import {
+    CONNECT4_COLS,
+    MEMORY_SYMBOLS,
+    TOT_PAIRS,
+    WYR_QUESTIONS,
+} from '@/lib/chikata-minigames';
 import { getChikataDares, getChikataTruths } from '@/lib/chikata-tod';
 import { createShuffledDeck } from '@/lib/chikata-topics';
 
@@ -30,6 +47,11 @@ interface GameHubProps {
     ttt: TttState;
     tod: TodState;
     chess: ChessState;
+    henyo: HenyoState;
+    tot: TotState;
+    c4: Connect4State;
+    wyr: WyrState;
+    mem: MemoryState;
     partnerNickname: string | null;
     onSelectGame: (game: GameType) => void;
     onToggleExpand: () => void;
@@ -40,6 +62,18 @@ interface GameHubProps {
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
     onPlayChess: (from: number, to: number) => void;
     onResetChess: () => void;
+    onDrawHenyo: () => void;
+    onMarkHenyoCorrect: () => void;
+    onSwapHenyo: () => void;
+    onPickTot: (choice: 'a' | 'b') => void;
+    onNextTotRound: () => void;
+    onResetTot: () => void;
+    onPlayC4: (col: number) => void;
+    onResetC4: () => void;
+    onPickWyr: (choice: 'a' | 'b') => void;
+    onNextWyr: () => void;
+    onFlipMemory: (cardIdx: number) => void;
+    onResetMemory: () => void;
     onClose: () => void;
 }
 
@@ -133,6 +167,11 @@ export default function GameHub({
     ttt,
     tod,
     chess,
+    henyo,
+    tot,
+    c4,
+    wyr,
+    mem,
     partnerNickname,
     onSelectGame,
     onToggleExpand,
@@ -143,6 +182,18 @@ export default function GameHub({
     onDrawTod,
     onPlayChess,
     onResetChess,
+    onDrawHenyo,
+    onMarkHenyoCorrect,
+    onSwapHenyo,
+    onPickTot,
+    onNextTotRound,
+    onResetTot,
+    onPlayC4,
+    onResetC4,
+    onPickWyr,
+    onNextWyr,
+    onFlipMemory,
+    onResetMemory,
     onClose,
 }: GameHubProps) {
     const truthDeckRef = useRef<string[]>([]);
@@ -276,62 +327,39 @@ export default function GameHub({
                     </div>
                 </div>
 
-                {/* Aligned 4-Game Switcher Row */}
-                <div className="grid grid-cols-4 gap-1.5">
-                    <button
-                        type="button"
-                        onClick={() => onSelectGame('rps')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] px-1 py-1.5 text-[9px] font-black uppercase transition sm:flex-row sm:gap-1 sm:text-[10px] ${
-                            activeGame === 'rps'
-                                ? 'bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
-                                : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
-                        }`}
-                    >
-                        <Hand className="h-3 w-3 shrink-0" strokeWidth={2.5} />
-                        <span className="truncate">RPS</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectGame('ttt')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] px-1 py-1.5 text-[9px] font-black uppercase transition sm:flex-row sm:gap-1 sm:text-[10px] ${
-                            activeGame === 'ttt'
-                                ? 'bg-[#9BE7B8] shadow-[2px_2px_0_#1A1D1A]'
-                                : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
-                        }`}
-                    >
-                        <Grid3X3
-                            className="h-3 w-3 shrink-0"
-                            strokeWidth={2.5}
-                        />
-                        <span className="truncate">TTT</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectGame('tod')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] px-1 py-1.5 text-[9px] font-black uppercase transition sm:flex-row sm:gap-1 sm:text-[10px] ${
-                            activeGame === 'tod'
-                                ? 'bg-[#FFD6E8] shadow-[2px_2px_0_#1A1D1A]'
-                                : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
-                        }`}
-                    >
-                        <Flame className="h-3 w-3 shrink-0" strokeWidth={2.5} />
-                        <span className="truncate">T/D</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => onSelectGame('chess')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-[#1A1D1A] px-1 py-1.5 text-[9px] font-black uppercase transition sm:flex-row sm:gap-1 sm:text-[10px] ${
-                            activeGame === 'chess'
-                                ? 'bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
-                                : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
-                        }`}
-                    >
-                        <Crown className="h-3 w-3 shrink-0" strokeWidth={2.5} />
-                        <span className="truncate">Chess</span>
-                    </button>
+                {/* 9-Game Switcher: compact scrollable row on mobile (preserves vertical height), full grid on desktop */}
+                <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] lg:grid lg:grid-cols-9 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden">
+                    {(
+                        [
+                            { id: 'rps', label: 'RPS', bg: 'bg-[#FBE37A]', icon: Hand },
+                            { id: 'ttt', label: 'TTT', bg: 'bg-[#9BE7B8]', icon: Grid3X3 },
+                            { id: 'tod', label: 'T/D', bg: 'bg-[#FFD6E8]', icon: Flame },
+                            { id: 'chess', label: 'Chess', bg: 'bg-[#FBE37A]', icon: Crown },
+                            { id: 'henyo', label: 'Henyo', bg: 'bg-[#A8DCFF]', icon: HelpCircle },
+                            { id: 'tot', label: 'Match%', bg: 'bg-[#FFD6E8]', icon: Heart },
+                            { id: 'c4', label: '4-Row', bg: 'bg-[#9BE7B8]', icon: CircleDot },
+                            { id: 'wyr', label: 'WYR', bg: 'bg-[#FBE37A]', icon: Scale },
+                            { id: 'mem', label: 'Memory', bg: 'bg-[#A8DCFF]', icon: Brain },
+                        ] as const
+                    ).map((tab) => {
+                        const Icon = tab.icon;
+                        const active = activeGame === tab.id;
+                        return (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => onSelectGame(tab.id)}
+                                className={`flex shrink-0 items-center justify-center gap-1 rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1.5 text-[10px] font-black uppercase transition lg:px-1 ${
+                                    active
+                                        ? `${tab.bg} shadow-[2px_2px_0_#1A1D1A]`
+                                        : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
+                                }`}
+                            >
+                                <Icon className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+                                <span className="truncate">{tab.label}</span>
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
@@ -347,14 +375,16 @@ export default function GameHub({
                 {activeGame === 'rps' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
-                            isExpanded ? 'max-w-xl gap-5' : 'gap-3'
+                            isExpanded
+                                ? 'max-w-xl gap-5 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                : 'gap-3'
                         }`}
                     >
                         {/* Clean Scoreboard Bar */}
                         <div
                             className={`flex items-center justify-between rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'px-4 py-2.5 text-sm sm:text-base'
+                                    ? 'px-4 py-2.5 text-sm sm:text-base md:px-6 md:py-3.5 md:text-lg'
                                     : 'px-3 py-1.5 text-xs'
                             }`}
                         >
@@ -499,7 +529,7 @@ export default function GameHub({
                                                 }
                                                 className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center rounded-2xl font-black uppercase disabled:cursor-default ${
                                                     isExpanded
-                                                        ? 'gap-2.5 py-7 text-sm sm:py-9 sm:text-base'
+                                                        ? 'gap-2.5 py-7 text-sm sm:py-9 sm:text-base md:py-12 md:text-lg lg:py-16 lg:text-xl'
                                                         : 'gap-1 py-2.5 text-xs'
                                                 } ${
                                                     selected
@@ -513,7 +543,7 @@ export default function GameHub({
                                                     choice={item.value}
                                                     className={
                                                         isExpanded
-                                                            ? 'h-12 w-12 sm:h-16 sm:w-16'
+                                                            ? 'h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24'
                                                             : 'h-7 w-7'
                                                     }
                                                 />
@@ -543,14 +573,14 @@ export default function GameHub({
                     <div
                         className={`mx-auto flex w-full items-center ${
                             isExpanded
-                                ? 'max-w-xl flex-col justify-center gap-4 sm:flex-row sm:gap-8'
+                                ? 'max-w-xl flex-col justify-center gap-4 sm:flex-row sm:gap-8 md:max-w-3xl md:gap-12 lg:max-w-4xl'
                                 : 'flex-col justify-center gap-2.5 sm:flex-row sm:justify-between sm:gap-4'
                         }`}
                     >
                         <div
                             className={`chikata-dots grid shrink-0 grid-cols-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'w-[min(220px,56vw)] gap-2 p-2.5 sm:w-72 sm:gap-2.5 sm:p-3'
+                                    ? 'w-[min(220px,56vw)] gap-2 p-2.5 sm:w-72 sm:gap-2.5 sm:p-3 md:w-88 md:gap-3 md:p-4 lg:w-[400px]'
                                     : 'w-[min(176px,54vw)] gap-1.5 p-2 sm:w-44'
                             }`}
                         >
@@ -567,7 +597,7 @@ export default function GameHub({
                                         onClick={() => onPlayTtt(idx)}
                                         className={`chikata-paper relative flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
                                             isExpanded
-                                                ? 'text-2xl sm:text-4xl'
+                                                ? 'text-2xl sm:text-4xl md:text-5xl lg:text-6xl'
                                                 : 'text-xl sm:text-2xl'
                                         } ${
                                             cell === 'X'
@@ -663,13 +693,17 @@ export default function GameHub({
                 {activeGame === 'tod' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
-                            isExpanded ? 'max-w-xl gap-5' : 'gap-3'
+                            isExpanded
+                                ? 'max-w-xl gap-5 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                : 'gap-3'
                         }`}
                     >
                         {tod.prompt ? (
                             <div
                                 className={`chikata-paper relative overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
-                                    isExpanded ? 'p-6 sm:p-8' : 'p-3.5'
+                                    isExpanded
+                                        ? 'p-6 sm:p-8 md:p-10 lg:p-12'
+                                        : 'p-3.5'
                                 } ${
                                     tod.mode === 'truth'
                                         ? 'bg-[#A8DCFF]'
@@ -678,7 +712,9 @@ export default function GameHub({
                             >
                                 <div
                                     className={`mb-2.5 flex items-center justify-between font-black uppercase ${
-                                        isExpanded ? 'text-xs' : 'text-[10px]'
+                                        isExpanded
+                                            ? 'text-xs md:text-sm'
+                                            : 'text-[10px]'
                                     }`}
                                 >
                                     <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5">
@@ -693,7 +729,7 @@ export default function GameHub({
                                 <p
                                     className={`leading-snug font-black text-[#1A1D1A] ${
                                         isExpanded
-                                            ? 'text-lg sm:text-2xl'
+                                            ? 'text-lg sm:text-2xl md:text-3xl lg:text-4xl'
                                             : 'text-sm font-extrabold'
                                     }`}
                                 >
@@ -704,7 +740,7 @@ export default function GameHub({
                             <div
                                 className={`chikata-paper relative rounded-2xl border-2 border-dashed border-[#1A1D1A]/40 bg-[#FDF6E3] text-center font-extrabold text-[#1A1D1A]/75 ${
                                     isExpanded
-                                        ? 'px-6 py-10 text-base'
+                                        ? 'px-6 py-10 text-base md:py-16 md:text-xl'
                                         : 'px-3 py-3 text-xs'
                                 }`}
                             >
@@ -714,7 +750,7 @@ export default function GameHub({
 
                         <div
                             className={`grid grid-cols-2 ${
-                                isExpanded ? 'gap-4' : 'gap-2.5'
+                                isExpanded ? 'gap-4 md:gap-6' : 'gap-2.5'
                             }`}
                         >
                             <button
@@ -723,13 +759,15 @@ export default function GameHub({
                                 onClick={() => handleDrawTod('truth')}
                                 className={`chikata-btn chikata-paper relative inline-flex items-center justify-center gap-2 rounded-2xl bg-[#A8DCFF] font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55 ${
                                     isExpanded
-                                        ? 'py-4 text-sm sm:text-base'
+                                        ? 'py-4 text-sm sm:text-base md:py-6 md:text-lg'
                                         : 'py-2.5 text-xs'
                                 }`}
                             >
                                 <Sparkles
                                     className={
-                                        isExpanded ? 'h-5 w-5' : 'h-3.5 w-3.5'
+                                        isExpanded
+                                            ? 'h-5 w-5 md:h-6 md:w-6'
+                                            : 'h-3.5 w-3.5'
                                     }
                                     strokeWidth={2.5}
                                 />
@@ -745,13 +783,15 @@ export default function GameHub({
                                 onClick={() => handleDrawTod('dare')}
                                 className={`chikata-btn chikata-paper relative inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FFD6E8] font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55 ${
                                     isExpanded
-                                        ? 'py-4 text-sm sm:text-base'
+                                        ? 'py-4 text-sm sm:text-base md:py-6 md:text-lg'
                                         : 'py-2.5 text-xs'
                                 }`}
                             >
                                 <Flame
                                     className={
-                                        isExpanded ? 'h-5 w-5' : 'h-3.5 w-3.5'
+                                        isExpanded
+                                            ? 'h-5 w-5 md:h-6 md:w-6'
+                                            : 'h-3.5 w-3.5'
                                     }
                                     strokeWidth={2.5}
                                 />
@@ -769,7 +809,9 @@ export default function GameHub({
                 {activeGame === 'chess' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
-                            isExpanded ? 'max-w-xl gap-2.5 sm:gap-3' : 'gap-2'
+                            isExpanded
+                                ? 'max-w-xl gap-2.5 sm:gap-3 md:max-w-3xl'
+                                : 'gap-2'
                         }`}
                     >
                         {/* Chess Status & Score Bar */}
@@ -832,11 +874,11 @@ export default function GameHub({
                             )}
                         </div>
 
-                        {/* 8x8 Cartoon-Paper Chessboard (responsive on phones & flipped cleanly for Black) */}
+                        {/* 8x8 Cartoon-Paper Chessboard (responsive on phones & larger on desktop fullscreen) */}
                         <div
                             className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 ${
                                 isExpanded
-                                    ? 'max-w-[min(300px,78vw,42dvh)] sm:max-w-[min(460px,54dvh)]'
+                                    ? 'max-w-[min(300px,78vw,42dvh)] sm:max-w-[min(460px,54dvh)] md:max-w-[min(560px,62dvh)] lg:max-w-[min(640px,68dvh)]'
                                     : 'max-w-[min(232px,76vw,35dvh)] sm:max-w-[284px]'
                             }`}
                         >
@@ -871,7 +913,7 @@ export default function GameHub({
                                                 }
                                                 className={`relative flex aspect-square items-center justify-center leading-none select-none ${
                                                     isExpanded
-                                                        ? 'text-xl sm:text-4xl'
+                                                        ? 'text-xl sm:text-4xl md:text-5xl'
                                                         : 'text-base sm:text-2xl'
                                                 } ${
                                                     isSelected
@@ -914,6 +956,584 @@ export default function GameHub({
                                         );
                                     },
                                 )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 5. Pinoy Henyo (Guess the Word!) */}
+                {activeGame === 'henyo' && (
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded
+                                ? 'max-w-xl gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                : 'gap-2.5'
+                        }`}
+                    >
+                        <div
+                            className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'px-4 py-2 text-xs sm:text-sm md:px-6 md:py-3 md:text-base'
+                                    : 'px-3 py-1.5 text-[11px]'
+                            }`}
+                        >
+                            <span>
+                                You {henyo.myScore} – {henyo.partnerScore}{' '}
+                                {partnerLabel}
+                            </span>
+                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#A8DCFF] px-2 py-0.5 text-[10px] uppercase md:text-xs">
+                                {henyo.amClueGiver ? 'Ikaw ang Clue' : 'Ikaw ang Hula'}
+                            </span>
+                        </div>
+
+                        <div
+                            className={`chikata-paper flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'min-h-[150px] p-6 md:min-h-[240px] md:p-10'
+                                    : 'min-h-[104px] p-4'
+                            } ${
+                                henyo.amClueGiver
+                                    ? 'bg-[#FBE37A]'
+                                    : 'bg-[#A8DCFF]'
+                            }`}
+                        >
+                            {henyo.word ? (
+                                henyo.amClueGiver ? (
+                                    <>
+                                        <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
+                                            Category: {henyo.category}
+                                        </span>
+                                        <p
+                                            className={`font-black tracking-tight text-[#1A1D1A] ${
+                                                isExpanded
+                                                    ? 'text-2xl sm:text-3xl md:text-5xl'
+                                                    : 'text-xl'
+                                            }`}
+                                        >
+                                            {henyo.word}
+                                        </p>
+                                        <p className="text-[11px] font-bold text-[#1A1D1A]/75 md:text-sm">
+                                            Tubag ra og &quot;Oo&quot;, &quot;Dili&quot;, o &quot;Pwede&quot;!
+                                        </p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
+                                            Category: {henyo.category}
+                                        </span>
+                                        <p
+                                            className={`font-black text-[#1A1D1A] ${
+                                                isExpanded
+                                                    ? 'text-xl sm:text-2xl md:text-4xl'
+                                                    : 'text-base'
+                                            }`}
+                                        >
+                                            Secret Word Ready!
+                                        </p>
+                                        <p className="text-[11px] font-bold text-[#1A1D1A]/75 md:text-sm">
+                                            Pangutana sa video call: &quot;Pagkaon ba ni?&quot;
+                                        </p>
+                                    </>
+                                )
+                            ) : (
+                                <p className="text-xs font-extrabold text-[#1A1D1A]/80 md:text-lg">
+                                    {henyo.amClueGiver
+                                        ? 'Tap "New Word" para makita nimo ang secret Pinoy word!'
+                                        : `Waiting for ${partnerLabel} to draw a secret word...`}
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3">
+                            {henyo.amClueGiver && (
+                                <button
+                                    type="button"
+                                    onClick={onDrawHenyo}
+                                    className={`chikata-btn rounded-xl bg-[#9BE7B8] font-black uppercase ${
+                                        isExpanded
+                                            ? 'px-4 py-2.5 text-xs md:px-6 md:py-3.5 md:text-base'
+                                            : 'px-3 py-2 text-xs'
+                                    }`}
+                                >
+                                    {henyo.word ? 'Skip Word' : 'New Word'}
+                                </button>
+                            )}
+                            {henyo.amClueGiver && henyo.word && (
+                                <button
+                                    type="button"
+                                    onClick={onMarkHenyoCorrect}
+                                    className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
+                                        isExpanded
+                                            ? 'px-4 py-2.5 text-xs md:px-6 md:py-3.5 md:text-base'
+                                            : 'px-3 py-2 text-xs'
+                                    }`}
+                                >
+                                    <Check className="h-4 w-4" strokeWidth={3} />
+                                    Correct! (+1)
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={onSwapHenyo}
+                                className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFD6E8] font-black uppercase ${
+                                    isExpanded
+                                        ? 'px-4 py-2.5 text-xs md:px-6 md:py-3.5 md:text-base'
+                                        : 'px-3 py-2 text-xs'
+                                }`}
+                            >
+                                <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                Swap Roles
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* 6. This or That (5-Round Compatibility Test) */}
+                {activeGame === 'tot' && (() => {
+                    const pair = TOT_PAIRS[tot.pairIndex % TOT_PAIRS.length];
+                    const bothPicked =
+                        tot.myChoice !== null && tot.partnerChoice !== null;
+                    const matched =
+                        bothPicked && tot.myChoice === tot.partnerChoice;
+                    const pct = Math.round((tot.matches / 5) * 100);
+                    return (
+                        <div
+                            className={`mx-auto flex w-full flex-col ${
+                                isExpanded
+                                    ? 'max-w-xl gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                    : 'gap-2.5'
+                            }`}
+                        >
+                            <div
+                                className={`flex items-center justify-between rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                    isExpanded
+                                        ? 'px-4 py-2 text-xs sm:text-sm md:px-6 md:py-3 md:text-base'
+                                        : 'px-3 py-1.5 text-[11px]'
+                                }`}
+                            >
+                                <span>Round {tot.round} / 5</span>
+                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] uppercase md:text-xs">
+                                    Matches: {tot.matches}
+                                </span>
+                            </div>
+
+                            {tot.finished ? (
+                                <div className="chikata-paper flex flex-col items-center gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-5 text-center shadow-[3px_3px_0_#1A1D1A] md:gap-5 md:p-10">
+                                    <span className="text-xs font-black uppercase md:text-base">
+                                        Compatibility Score
+                                    </span>
+                                    <span className="text-4xl font-black text-[#1A1D1A] md:text-6xl">
+                                        {pct}%
+                                    </span>
+                                    <p className="text-xs font-extrabold md:text-lg">
+                                        {pct >= 80
+                                            ? 'Soulmates vibes! Bagay kaayo mo!'
+                                            : pct >= 60
+                                              ? 'Solid chemistry! Pwede kaayo!'
+                                              : 'Opposites attract! Chika pa more!'}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={onResetTot}
+                                        className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-4 py-2 text-xs font-black uppercase md:px-6 md:py-3 md:text-base"
+                                    >
+                                        <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
+                                        Play Again
+                                    </button>
+                                </div>
+                            ) : (
+                                <>
+                                    <div
+                                        className={`grid grid-cols-2 ${
+                                            isExpanded
+                                                ? 'gap-3 md:gap-6'
+                                                : 'gap-2.5'
+                                        }`}
+                                    >
+                                        {(
+                                            [
+                                                { key: 'a', label: pair.a, bg: 'bg-[#FBE37A]' },
+                                                { key: 'b', label: pair.b, bg: 'bg-[#A8DCFF]' },
+                                            ] as const
+                                        ).map((opt) => {
+                                            const pickedByMe = tot.myChoice === opt.key;
+                                            const pickedByPartner =
+                                                bothPicked &&
+                                                tot.partnerChoice === opt.key;
+                                            return (
+                                                <button
+                                                    key={opt.key}
+                                                    type="button"
+                                                    disabled={tot.myChoice !== null}
+                                                    onClick={() => onPickTot(opt.key)}
+                                                    className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center font-black text-[#1A1D1A] disabled:cursor-default ${
+                                                        isExpanded
+                                                            ? 'min-h-[100px] p-4 text-sm sm:text-base md:min-h-[170px] md:p-6 md:text-2xl'
+                                                            : 'min-h-[76px] p-3 text-xs'
+                                                    } ${
+                                                        pickedByMe
+                                                            ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
+                                                            : tot.myChoice !== null
+                                                              ? 'bg-[#FDF6E3] opacity-60'
+                                                              : opt.bg
+                                                    }`}
+                                                >
+                                                    <span>{opt.label}</span>
+                                                    {bothPicked && (
+                                                        <span className="flex flex-wrap justify-center gap-1 text-[10px] uppercase md:text-xs">
+                                                            {pickedByMe && (
+                                                                <span className="rounded bg-[#FFFDF5] px-1.5 py-0.5 border border-[#1A1D1A]">
+                                                                    You
+                                                                </span>
+                                                            )}
+                                                            {pickedByPartner && (
+                                                                <span className="rounded bg-[#FFD6E8] px-1.5 py-0.5 border border-[#1A1D1A]">
+                                                                    {partnerLabel}
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {bothPicked ? (
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span
+                                                className={`rounded-xl border-2 border-[#1A1D1A] px-3 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] md:px-4 md:py-2 md:text-sm ${
+                                                    matched
+                                                        ? 'bg-[#9BE7B8]'
+                                                        : 'bg-[#FFD6E8]'
+                                                }`}
+                                            >
+                                                {matched ? 'Same Pick! +1' : 'Different!'}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={onNextTotRound}
+                                                className="chikata-btn rounded-xl bg-[#9BE7B8] px-4 py-1.5 text-xs font-black uppercase md:px-6 md:py-2.5 md:text-sm"
+                                            >
+                                                Next Question →
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <p className="text-center text-xs font-extrabold text-[#1A1D1A]/75 md:text-base">
+                                            {tot.myChoice
+                                                ? `Waiting for ${partnerLabel}...`
+                                                : tot.partnerChoice
+                                                  ? `${partnerLabel} picked! Your turn.`
+                                                  : 'Pick one — kitaon nato kung match mo!'}
+                                        </p>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    );
+                })()}
+
+                {/* 7. Connect 4 (4-in-a-Row) */}
+                {activeGame === 'c4' && (
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded
+                                ? 'max-w-xl gap-2.5 md:max-w-3xl md:gap-4'
+                                : 'gap-2'
+                        }`}
+                    >
+                        <div
+                            className={`flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'px-3 py-1.5 text-xs md:px-5 md:py-2.5 md:text-sm'
+                                    : 'px-2.5 py-1 text-[10px] sm:text-[11px]'
+                            }`}
+                        >
+                            <span className="truncate">
+                                You ({c4.myDisc === 'R' ? 'Red' : 'Yellow'}){' '}
+                                {c4.myScore}–{c4.partnerScore} {partnerLabel}
+                            </span>
+                            {c4.winner ? (
+                                <div className="flex items-center gap-1.5">
+                                    <span
+                                        className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
+                                            c4.winner === c4.myDisc
+                                                ? 'bg-[#9BE7B8]'
+                                                : c4.winner === 'draw'
+                                                  ? 'bg-[#FBE37A]'
+                                                  : 'bg-[#FFD6E8]'
+                                        }`}
+                                    >
+                                        {c4.winner === c4.myDisc
+                                            ? 'You Win!'
+                                            : c4.winner === 'draw'
+                                              ? 'Draw!'
+                                              : 'You Lose!'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={onResetC4}
+                                        className="chikata-btn rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] uppercase"
+                                    >
+                                        Again
+                                    </button>
+                                </div>
+                            ) : (
+                                <span
+                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
+                                        c4.turn === c4.myDisc
+                                            ? 'bg-[#9BE7B8]'
+                                            : 'bg-[#FFFDF5]'
+                                    }`}
+                                >
+                                    {c4.turn === c4.myDisc
+                                        ? 'Your Turn'
+                                        : `${partnerLabel}'s Turn`}
+                                </span>
+                            )}
+                        </div>
+
+                        <div
+                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 md:p-3 ${
+                                isExpanded
+                                    ? 'max-w-[min(310px,80vw,44dvh)] sm:max-w-[440px] md:max-w-[min(560px,64dvh)] lg:max-w-[min(640px,68dvh)]'
+                                    : 'max-w-[min(252px,78vw,36dvh)] sm:max-w-[290px]'
+                            }`}
+                        >
+                            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 md:gap-2">
+                                {c4.board.map((cell, idx) => {
+                                    const col = idx % CONNECT4_COLS;
+                                    const canDrop =
+                                        c4.winner === null &&
+                                        c4.turn === c4.myDisc &&
+                                        c4.board[col] === null;
+                                    return (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            disabled={!canDrop}
+                                            onClick={() => onPlayC4(col)}
+                                            aria-label={`Drop in column ${col + 1}`}
+                                            className={`aspect-square w-full rounded-full border-2 border-[#1A1D1A] transition ${
+                                                cell === 'R'
+                                                    ? 'bg-[#E84C3D] shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)]'
+                                                    : cell === 'Y'
+                                                      ? 'bg-[#FBE37A] shadow-[inset_0_-3px_0_rgba(0,0,0,0.15)]'
+                                                      : canDrop
+                                                        ? 'bg-[#FFFDF5] hover:bg-[#9BE7B8]/70'
+                                                        : 'bg-[#FDF6E3]/90'
+                                            } ${
+                                                c4.lastIndex === idx
+                                                    ? 'ring-2 ring-[#FFFDF5]'
+                                                    : ''
+                                            }`}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 8. Would You Rather (Asa Imong Pilion?) */}
+                {activeGame === 'wyr' && (() => {
+                    const q =
+                        WYR_QUESTIONS[wyr.questionIndex % WYR_QUESTIONS.length];
+                    const bothPicked =
+                        wyr.myChoice !== null && wyr.partnerChoice !== null;
+                    const sameBrain =
+                        bothPicked && wyr.myChoice === wyr.partnerChoice;
+                    return (
+                        <div
+                            className={`mx-auto flex w-full flex-col ${
+                                isExpanded
+                                    ? 'max-w-xl gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                    : 'gap-2.5'
+                            }`}
+                        >
+                            <div className="text-center text-[11px] font-black tracking-wide text-[#0F7A4D] uppercase md:text-base">
+                                Asa Imong Pilion? (Would You Rather)
+                            </div>
+
+                            <div
+                                className={`grid grid-cols-1 sm:grid-cols-2 ${
+                                    isExpanded ? 'gap-3 md:gap-6' : 'gap-2'
+                                }`}
+                            >
+                                {(
+                                    [
+                                        { key: 'a', text: q.a, bg: 'bg-[#FBE37A]' },
+                                        { key: 'b', text: q.b, bg: 'bg-[#FFD6E8]' },
+                                    ] as const
+                                ).map((opt) => {
+                                    const pickedByMe = wyr.myChoice === opt.key;
+                                    const pickedByPartner =
+                                        bothPicked &&
+                                        wyr.partnerChoice === opt.key;
+                                    return (
+                                        <button
+                                            key={opt.key}
+                                            type="button"
+                                            disabled={wyr.myChoice !== null}
+                                            onClick={() => onPickWyr(opt.key)}
+                                            className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-2 rounded-2xl text-center font-black leading-snug text-[#1A1D1A] disabled:cursor-default ${
+                                                isExpanded
+                                                    ? 'min-h-[96px] p-4 text-sm sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
+                                                    : 'min-h-[64px] p-3 text-xs'
+                                            } ${
+                                                pickedByMe
+                                                    ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
+                                                    : wyr.myChoice !== null
+                                                      ? 'bg-[#FDF6E3] opacity-60'
+                                                      : opt.bg
+                                            }`}
+                                        >
+                                            <span>{opt.text}</span>
+                                            {bothPicked && (
+                                                <span className="flex flex-wrap justify-center gap-1 text-[10px] uppercase md:text-xs">
+                                                    {pickedByMe && (
+                                                        <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5">
+                                                            You
+                                                        </span>
+                                                    )}
+                                                    {pickedByPartner && (
+                                                        <span className="rounded border border-[#1A1D1A] bg-[#9BE7B8] px-1.5 py-0.5">
+                                                            {partnerLabel}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2">
+                                {bothPicked ? (
+                                    <span
+                                        className={`rounded-xl border-2 border-[#1A1D1A] px-3 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] md:px-4 md:py-2 md:text-sm ${
+                                            sameBrain
+                                                ? 'bg-[#9BE7B8]'
+                                                : 'bg-[#A8DCFF]'
+                                        }`}
+                                    >
+                                        {sameBrain ? 'Same Brain!' : 'Opposites!'}
+                                    </span>
+                                ) : (
+                                    <span className="text-xs font-extrabold text-[#1A1D1A]/75 md:text-sm">
+                                        {wyr.myChoice
+                                            ? `Waiting for ${partnerLabel}...`
+                                            : 'Vote your choice!'}
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={onNextWyr}
+                                    className="chikata-btn rounded-xl bg-[#9BE7B8] px-3.5 py-1.5 text-xs font-black uppercase md:px-5 md:py-2.5 md:text-sm"
+                                >
+                                    Next →
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })()}
+
+                {/* 9. Memory Flip (4x4 Cartoon Cards) */}
+                {activeGame === 'mem' && (
+                    <div
+                        className={`mx-auto flex w-full flex-col ${
+                            isExpanded
+                                ? 'max-w-xl gap-2.5 md:max-w-2xl md:gap-4'
+                                : 'gap-2'
+                        }`}
+                    >
+                        <div
+                            className={`flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                isExpanded
+                                    ? 'px-3 py-1.5 text-xs md:px-5 md:py-2.5 md:text-sm'
+                                    : 'px-2.5 py-1 text-[10px] sm:text-[11px]'
+                            }`}
+                        >
+                            <span>
+                                You {mem.myScore}–{mem.partnerScore}{' '}
+                                {partnerLabel}
+                            </span>
+                            {mem.winner ? (
+                                <div className="flex items-center gap-1.5">
+                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-0.5 text-[10px] uppercase">
+                                        {mem.winner === 'self'
+                                            ? 'You Win!'
+                                            : mem.winner === 'draw'
+                                              ? 'Draw!'
+                                              : 'You Lose!'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={onResetMemory}
+                                        className="chikata-btn rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] uppercase"
+                                    >
+                                        Again
+                                    </button>
+                                </div>
+                            ) : (
+                                <span
+                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
+                                        mem.myTurn
+                                            ? 'bg-[#9BE7B8]'
+                                            : 'bg-[#FFFDF5]'
+                                    }`}
+                                >
+                                    {mem.myTurn
+                                        ? 'Your Turn'
+                                        : `${partnerLabel}'s Turn`}
+                                </span>
+                            )}
+                        </div>
+
+                        <div
+                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] md:p-3 ${
+                                isExpanded
+                                    ? 'max-w-[min(272px,74vw,42dvh)] sm:max-w-[360px] md:max-w-[min(460px,58dvh)] lg:max-w-[min(520px,64dvh)]'
+                                    : 'max-w-[min(220px,70vw,34dvh)] sm:max-w-[260px]'
+                            }`}
+                        >
+                            <div className="grid grid-cols-4 gap-1.5 sm:gap-2 md:gap-3">
+                                {mem.cards.map((symId, idx) => {
+                                    const isMatched = mem.matched.includes(idx);
+                                    const isFlipped =
+                                        isMatched || mem.flipped.includes(idx);
+                                    const sym =
+                                        MEMORY_SYMBOLS[
+                                            symId % MEMORY_SYMBOLS.length
+                                        ];
+                                    const canFlip =
+                                        mem.myTurn &&
+                                        !isFlipped &&
+                                        mem.flipped.length < 2 &&
+                                        mem.winner === null;
+                                    return (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            disabled={!canFlip}
+                                            onClick={() => onFlipMemory(idx)}
+                                            className={`chikata-paper flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
+                                                isExpanded
+                                                    ? 'text-2xl sm:text-3xl md:text-5xl'
+                                                    : 'text-xl sm:text-2xl'
+                                            } ${
+                                                isMatched
+                                                    ? `${sym.bg} opacity-75`
+                                                    : isFlipped
+                                                      ? sym.bg
+                                                      : canFlip
+                                                        ? 'bg-[#FFFDF5] hover:bg-[#FBE37A]'
+                                                        : 'bg-[#FDF6E3]/90'
+                                            }`}
+                                        >
+                                            {isFlipped ? sym.glyph : '?'}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>

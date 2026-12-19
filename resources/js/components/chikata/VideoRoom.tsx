@@ -33,13 +33,18 @@ import type {
     CallStatus,
     ChatMessage,
     ChessState,
+    Connect4State,
     GameType,
+    HenyoState,
+    MemoryState,
     PartnerInfo,
     ReportReason,
     RpsChoice,
     RpsState,
     TodState,
+    TotState,
     TttState,
+    WyrState,
 } from '@/hooks/use-chikata-webrtc';
 import { useMicActivity } from '@/hooks/use-mic-activity';
 import { captureDuoSelfie } from '@/lib/chikata-selfie';
@@ -65,6 +70,11 @@ interface VideoRoomProps {
     ttt: TttState;
     tod: TodState;
     chess: ChessState;
+    henyo: HenyoState;
+    tot: TotState;
+    c4: Connect4State;
+    wyr: WyrState;
+    mem: MemoryState;
     onStartMatch: () => void;
     onNext: () => void;
     onPause: () => void;
@@ -84,6 +94,18 @@ interface VideoRoomProps {
     onDrawTod: (mode: 'truth' | 'dare', prompt: string) => void;
     onPlayChess: (from: number, to: number) => void;
     onResetChess: () => void;
+    onDrawHenyo: () => void;
+    onMarkHenyoCorrect: () => void;
+    onSwapHenyo: () => void;
+    onPickTot: (choice: 'a' | 'b') => void;
+    onNextTotRound: () => void;
+    onResetTot: () => void;
+    onPlayC4: (col: number) => void;
+    onResetC4: () => void;
+    onPickWyr: (choice: 'a' | 'b') => void;
+    onNextWyr: () => void;
+    onFlipMemory: (cardIdx: number) => void;
+    onResetMemory: () => void;
     onReport: (reason: ReportReason) => Promise<void>;
 }
 
@@ -138,6 +160,11 @@ export default function VideoRoom({
     ttt,
     tod,
     chess,
+    henyo,
+    tot,
+    c4,
+    wyr,
+    mem,
     onStartMatch,
     onNext,
     onPause,
@@ -157,6 +184,18 @@ export default function VideoRoom({
     onDrawTod,
     onPlayChess,
     onResetChess,
+    onDrawHenyo,
+    onMarkHenyoCorrect,
+    onSwapHenyo,
+    onPickTot,
+    onNextTotRound,
+    onResetTot,
+    onPlayC4,
+    onResetC4,
+    onPickWyr,
+    onNextWyr,
+    onFlipMemory,
+    onResetMemory,
     onReport,
 }: VideoRoomProps) {
     const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -860,6 +899,11 @@ export default function VideoRoom({
                                 ttt={ttt}
                                 tod={tod}
                                 chess={chess}
+                                henyo={henyo}
+                                tot={tot}
+                                c4={c4}
+                                wyr={wyr}
+                                mem={mem}
                                 partnerNickname={partner?.nickname ?? null}
                                 onSelectGame={onSelectGame}
                                 onToggleExpand={onToggleGamesExpanded}
@@ -870,6 +914,18 @@ export default function VideoRoom({
                                 onDrawTod={onDrawTod}
                                 onPlayChess={onPlayChess}
                                 onResetChess={onResetChess}
+                                onDrawHenyo={onDrawHenyo}
+                                onMarkHenyoCorrect={onMarkHenyoCorrect}
+                                onSwapHenyo={onSwapHenyo}
+                                onPickTot={onPickTot}
+                                onNextTotRound={onNextTotRound}
+                                onResetTot={onResetTot}
+                                onPlayC4={onPlayC4}
+                                onResetC4={onResetC4}
+                                onPickWyr={onPickWyr}
+                                onNextWyr={onNextWyr}
+                                onFlipMemory={onFlipMemory}
+                                onResetMemory={onResetMemory}
                                 onClose={onToggleRps}
                             />
                         </div>

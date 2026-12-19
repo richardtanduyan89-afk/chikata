@@ -19,6 +19,18 @@ import {
     getLegalChessMoves,
 } from '@/lib/chikata-chess';
 import {
+    checkConnect4Winner,
+    type Connect4Disc,
+    createEmptyConnect4Board,
+    createSeededMemoryDeck,
+    createShuffledMemoryDeck,
+    dropConnect4Disc,
+    HENYO_WORDS,
+    seededIndex,
+    TOT_PAIRS,
+    WYR_QUESTIONS,
+} from '@/lib/chikata-minigames';
+import {
     type BroadcastClientConfig,
     type ChikataEcho,
     chikataGet,
@@ -48,7 +60,59 @@ export interface StartChatProfile {
 
 export type ReportReason = 'inappropriate' | 'harassment' | 'spam' | 'other';
 
-export type GameType = 'rps' | 'ttt' | 'tod' | 'chess';
+export type GameType =
+    | 'rps'
+    | 'ttt'
+    | 'tod'
+    | 'chess'
+    | 'henyo'
+    | 'tot'
+    | 'c4'
+    | 'wyr'
+    | 'mem';
+
+export interface HenyoState {
+    word: string | null;
+    category: string | null;
+    amClueGiver: boolean;
+    myScore: number;
+    partnerScore: number;
+}
+
+export interface TotState {
+    pairIndex: number;
+    round: number;
+    matches: number;
+    myChoice: 'a' | 'b' | null;
+    partnerChoice: 'a' | 'b' | null;
+    finished: boolean;
+}
+
+export interface Connect4State {
+    board: (Connect4Disc | null)[];
+    myDisc: Connect4Disc;
+    turn: Connect4Disc;
+    winner: Connect4Disc | 'draw' | null;
+    lastIndex: number | null;
+    myScore: number;
+    partnerScore: number;
+}
+
+export interface WyrState {
+    questionIndex: number;
+    myChoice: 'a' | 'b' | null;
+    partnerChoice: 'a' | 'b' | null;
+}
+
+export interface MemoryState {
+    cards: number[];
+    flipped: number[];
+    matched: number[];
+    myTurn: boolean;
+    myScore: number;
+    partnerScore: number;
+    winner: 'self' | 'partner' | 'draw' | null;
+}
 
 export interface ChessState {
     board: ChessBoard;
@@ -277,11 +341,99 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [chess, setChess] = useState<ChessState>(() =>
         createInitialChessState('w'),
     );
+    const [henyo, setHenyo] = useState<HenyoState>({
+        word: null,
+        category: null,
+        amClueGiver: true,
+        myScore: 0,
+        partnerScore: 0,
+    });
+    const [tot, setTot] = useState<TotState>({
+        pairIndex: 0,
+        round: 1,
+        matches: 0,
+        myChoice: null,
+        partnerChoice: null,
+        finished: false,
+    });
+    const [c4, setC4] = useState<Connect4State>({
+        board: createEmptyConnect4Board(),
+        myDisc: 'R',
+        turn: 'R',
+        winner: null,
+        lastIndex: null,
+        myScore: 0,
+        partnerScore: 0,
+    });
+    const [wyr, setWyr] = useState<WyrState>({
+        questionIndex: 0,
+        myChoice: null,
+        partnerChoice: null,
+    });
+    const [mem, setMem] = useState<MemoryState>({
+        cards: createSeededMemoryDeck('chikata'),
+        flipped: [],
+        matched: [],
+        myTurn: true,
+        myScore: 0,
+        partnerScore: 0,
+        winner: null,
+    });
 
     const rpsRef = useRef<RpsState>(INITIAL_RPS_STATE);
     const tttRef = useRef<TttState>(INITIAL_TTT_STATE);
     const chessRef = useRef<ChessState>(createInitialChessState('w'));
+    const henyoRef = useRef<HenyoState>(henyo);
+    const totRef = useRef<TotState>(tot);
+    const c4Ref = useRef<Connect4State>(c4);
+    const wyrRef = useRef<WyrState>(wyr);
+    const memRef = useRef<MemoryState>(mem);
+    const memFlipTimerRef = useRef<number | null>(null);
     const todClicksRef = useRef<number[]>([]);
+
+    const updateHenyo = useCallback(
+        (updater: (prev: HenyoState) => HenyoState) => {
+            const next = updater(henyoRef.current);
+            henyoRef.current = next;
+            setHenyo(next);
+            return next;
+        },
+        [],
+    );
+
+    const updateTot = useCallback((updater: (prev: TotState) => TotState) => {
+        const next = updater(totRef.current);
+        totRef.current = next;
+        setTot(next);
+        return next;
+    }, []);
+
+    const updateC4 = useCallback(
+        (updater: (prev: Connect4State) => Connect4State) => {
+            const next = updater(c4Ref.current);
+            c4Ref.current = next;
+            setC4(next);
+            return next;
+        },
+        [],
+    );
+
+    const updateWyr = useCallback((updater: (prev: WyrState) => WyrState) => {
+        const next = updater(wyrRef.current);
+        wyrRef.current = next;
+        setWyr(next);
+        return next;
+    }, []);
+
+    const updateMem = useCallback(
+        (updater: (prev: MemoryState) => MemoryState) => {
+            const next = updater(memRef.current);
+            memRef.current = next;
+            setMem(next);
+            return next;
+        },
+        [],
+    );
 
     const updateChess = useCallback(
         (updater: (prev: ChessState) => ChessState) => {
@@ -504,6 +656,63 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             chessRef.current = freshChess;
             setChess(freshChess);
 
+            const freshHenyo: HenyoState = {
+                word: null,
+                category: null,
+                amClueGiver: initiator,
+                myScore: 0,
+                partnerScore: 0,
+            };
+            henyoRef.current = freshHenyo;
+            setHenyo(freshHenyo);
+
+            const freshTot: TotState = {
+                pairIndex: seededIndex(`tot-${roomId}`, TOT_PAIRS.length),
+                round: 1,
+                matches: 0,
+                myChoice: null,
+                partnerChoice: null,
+                finished: false,
+            };
+            totRef.current = freshTot;
+            setTot(freshTot);
+
+            const freshC4: Connect4State = {
+                board: createEmptyConnect4Board(),
+                myDisc: initiator ? 'R' : 'Y',
+                turn: 'R',
+                winner: null,
+                lastIndex: null,
+                myScore: 0,
+                partnerScore: 0,
+            };
+            c4Ref.current = freshC4;
+            setC4(freshC4);
+
+            const freshWyr: WyrState = {
+                questionIndex: seededIndex(`wyr-${roomId}`, WYR_QUESTIONS.length),
+                myChoice: null,
+                partnerChoice: null,
+            };
+            wyrRef.current = freshWyr;
+            setWyr(freshWyr);
+
+            if (memFlipTimerRef.current !== null) {
+                window.clearTimeout(memFlipTimerRef.current);
+                memFlipTimerRef.current = null;
+            }
+            const freshMem: MemoryState = {
+                cards: createSeededMemoryDeck(`mem-${roomId}`),
+                flipped: [],
+                matched: [],
+                myTurn: initiator,
+                myScore: 0,
+                partnerScore: 0,
+                winner: null,
+            };
+            memRef.current = freshMem;
+            setMem(freshMem);
+
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
             setConnectionDetail('Waiting for peer...');
@@ -705,10 +914,15 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             }
                         }
                     } else if (event.type === 'game' && event.payload) {
-                        const gameKind =
+                        const gameKind: GameType =
                             event.payload.game === 'ttt' ||
                             event.payload.game === 'tod' ||
                             event.payload.game === 'chess' ||
+                            event.payload.game === 'henyo' ||
+                            event.payload.game === 'tot' ||
+                            event.payload.game === 'c4' ||
+                            event.payload.game === 'wyr' ||
+                            event.payload.game === 'mem' ||
                             event.payload.game === 'rps'
                                 ? event.payload.game
                                 : 'rps';
@@ -909,9 +1123,332 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                         ? now + 10000
                                         : prev.cooldownUntil,
                                 }));
-                                playSfx(chikataSfx.message);
-                            }
-                        } else {
+                                 playSfx(chikataSfx.message);
+                             }
+                         } else if (gameKind === 'henyo') {
+                             if (
+                                 action === 'draw' &&
+                                 typeof event.payload.prompt === 'string'
+                             ) {
+                                 const [word, category] =
+                                     event.payload.prompt.split('|');
+                                 setActiveGame('henyo');
+                                 updateRps((prev) => ({
+                                     ...prev,
+                                     hasChallenge: !prev.isOpen,
+                                 }));
+                                 updateHenyo((prev) => ({
+                                     ...prev,
+                                     word: word ?? null,
+                                     category: category ?? 'Pinoy',
+                                     amClueGiver: false,
+                                 }));
+                                 playSfx(chikataSfx.message);
+                             } else if (action === 'correct') {
+                                 setActiveGame('henyo');
+                                 updateHenyo((prev) => ({
+                                     ...prev,
+                                     word: null,
+                                     category: null,
+                                     amClueGiver: !prev.amClueGiver,
+                                     myScore: prev.amClueGiver
+                                         ? prev.myScore
+                                         : prev.myScore + 1,
+                                     partnerScore: prev.amClueGiver
+                                         ? prev.partnerScore + 1
+                                         : prev.partnerScore,
+                                 }));
+                                 playSfx(chikataSfx.win);
+                             } else if (action === 'reset') {
+                                 setActiveGame('henyo');
+                                 updateHenyo((prev) => ({
+                                     ...prev,
+                                     word: null,
+                                     category: null,
+                                     amClueGiver: !prev.amClueGiver,
+                                 }));
+                             }
+                         } else if (gameKind === 'tot') {
+                             if (
+                                 action === 'pick' &&
+                                 (event.payload.choice === 'a' ||
+                                     event.payload.choice === 'b')
+                             ) {
+                                 const partnerPick = event.payload.choice;
+                                 setActiveGame('tot');
+                                 updateRps((prev) => ({
+                                     ...prev,
+                                     hasChallenge: !prev.isOpen,
+                                 }));
+                                 updateTot((prev) => {
+                                     if (prev.partnerChoice !== null) {
+                                         return prev;
+                                     }
+                                     const bothPicked = prev.myChoice !== null;
+                                     const isMatch =
+                                         bothPicked &&
+                                         prev.myChoice === partnerPick;
+                                     if (bothPicked) {
+                                         playSfx(
+                                             isMatch
+                                                 ? chikataSfx.win
+                                                 : chikataSfx.draw,
+                                         );
+                                     }
+                                     return {
+                                         ...prev,
+                                         partnerChoice: partnerPick,
+                                         matches: isMatch
+                                             ? prev.matches + 1
+                                             : prev.matches,
+                                         finished:
+                                             bothPicked && prev.round >= 5,
+                                     };
+                                 });
+                             } else if (
+                                 action === 'next_round' &&
+                                 typeof event.payload.cell === 'number'
+                             ) {
+                                 const nextIdx =
+                                     event.payload.cell % TOT_PAIRS.length;
+                                 setActiveGame('tot');
+                                 updateTot((prev) => ({
+                                     ...prev,
+                                     pairIndex: nextIdx,
+                                     round: Math.min(5, prev.round + 1),
+                                     myChoice: null,
+                                     partnerChoice: null,
+                                     finished: false,
+                                 }));
+                             } else if (
+                                 action === 'reset' &&
+                                 typeof event.payload.cell === 'number'
+                             ) {
+                                 const nextIdx =
+                                     event.payload.cell % TOT_PAIRS.length;
+                                 setActiveGame('tot');
+                                 updateTot(() => ({
+                                     pairIndex: nextIdx,
+                                     round: 1,
+                                     matches: 0,
+                                     myChoice: null,
+                                     partnerChoice: null,
+                                     finished: false,
+                                 }));
+                             }
+                         } else if (gameKind === 'c4') {
+                             if (
+                                 action === 'move' &&
+                                 typeof event.payload.cell === 'number'
+                             ) {
+                                 const col = event.payload.cell;
+                                 setActiveGame('c4');
+                                 updateRps((prev) => ({
+                                     ...prev,
+                                     hasChallenge: !prev.isOpen,
+                                 }));
+                                 updateC4((prev) => {
+                                     const partnerDisc: Connect4Disc =
+                                         prev.myDisc === 'R' ? 'Y' : 'R';
+                                     if (
+                                         prev.winner !== null ||
+                                         prev.turn !== partnerDisc
+                                     ) {
+                                         return prev;
+                                     }
+                                     const dropped = dropConnect4Disc(
+                                         prev.board,
+                                         col,
+                                         partnerDisc,
+                                     );
+                                     if (!dropped) {
+                                         return prev;
+                                     }
+                                     const winner = checkConnect4Winner(
+                                         dropped.board,
+                                     );
+                                     if (winner === partnerDisc) {
+                                         playSfx(chikataSfx.lose);
+                                     } else if (winner === 'draw') {
+                                         playSfx(chikataSfx.draw);
+                                     } else {
+                                         playSfx(chikataSfx.message);
+                                     }
+                                     return {
+                                         ...prev,
+                                         board: dropped.board,
+                                         turn: prev.myDisc,
+                                         winner,
+                                         lastIndex: dropped.index,
+                                         partnerScore:
+                                             winner === partnerDisc
+                                                 ? prev.partnerScore + 1
+                                                 : prev.partnerScore,
+                                     };
+                                 });
+                             } else if (action === 'reset') {
+                                 setActiveGame('c4');
+                                 updateC4((prev) => ({
+                                     ...prev,
+                                     board: createEmptyConnect4Board(),
+                                     myDisc: prev.myDisc === 'R' ? 'Y' : 'R',
+                                     turn: 'R',
+                                     winner: null,
+                                     lastIndex: null,
+                                 }));
+                             }
+                         } else if (gameKind === 'wyr') {
+                             if (
+                                 action === 'pick' &&
+                                 (event.payload.choice === 'a' ||
+                                     event.payload.choice === 'b')
+                             ) {
+                                 const partnerPick = event.payload.choice;
+                                 setActiveGame('wyr');
+                                 updateRps((prev) => ({
+                                     ...prev,
+                                     hasChallenge: !prev.isOpen,
+                                 }));
+                                 updateWyr((prev) => {
+                                     if (prev.myChoice !== null) {
+                                         playSfx(
+                                             prev.myChoice === partnerPick
+                                                 ? chikataSfx.win
+                                                 : chikataSfx.draw,
+                                         );
+                                     }
+                                     return {
+                                         ...prev,
+                                         partnerChoice: partnerPick,
+                                     };
+                                 });
+                             } else if (
+                                 action === 'next_round' &&
+                                 typeof event.payload.cell === 'number'
+                             ) {
+                                 const nextIdx =
+                                     event.payload.cell % WYR_QUESTIONS.length;
+                                 setActiveGame('wyr');
+                                 updateWyr(() => ({
+                                     questionIndex: nextIdx,
+                                     myChoice: null,
+                                     partnerChoice: null,
+                                 }));
+                             }
+                         } else if (gameKind === 'mem') {
+                             if (
+                                 action === 'move' &&
+                                 typeof event.payload.cell === 'number'
+                             ) {
+                                 const cardIdx = event.payload.cell;
+                                 setActiveGame('mem');
+                                 updateRps((prev) => ({
+                                     ...prev,
+                                     hasChallenge: !prev.isOpen,
+                                 }));
+                                 updateMem((prev) => {
+                                     if (
+                                         prev.myTurn ||
+                                         prev.winner !== null ||
+                                         cardIdx < 0 ||
+                                         cardIdx >= prev.cards.length ||
+                                         prev.matched.includes(cardIdx) ||
+                                         prev.flipped.includes(cardIdx) ||
+                                         prev.flipped.length >= 2
+                                     ) {
+                                         return prev;
+                                     }
+                                     const nextFlipped = [
+                                         ...prev.flipped,
+                                         cardIdx,
+                                     ];
+                                     if (nextFlipped.length === 1) {
+                                         playSfx(chikataSfx.message);
+                                         return {
+                                             ...prev,
+                                             flipped: nextFlipped,
+                                         };
+                                     }
+                                     const [a, b] = nextFlipped;
+                                     if (prev.cards[a] === prev.cards[b]) {
+                                         const nextMatched = [
+                                             ...prev.matched,
+                                             a,
+                                             b,
+                                         ];
+                                         const nextPartnerScore =
+                                             prev.partnerScore + 1;
+                                         const done =
+                                             nextMatched.length ===
+                                             prev.cards.length;
+                                         const winner = done
+                                             ? prev.myScore > nextPartnerScore
+                                                 ? 'self'
+                                                 : nextPartnerScore >
+                                                     prev.myScore
+                                                   ? 'partner'
+                                                   : 'draw'
+                                             : null;
+                                         playSfx(
+                                             winner === 'partner'
+                                                 ? chikataSfx.lose
+                                                 : chikataSfx.message,
+                                         );
+                                         return {
+                                             ...prev,
+                                             flipped: [],
+                                             matched: nextMatched,
+                                             partnerScore: nextPartnerScore,
+                                             winner,
+                                         };
+                                     }
+                                     if (memFlipTimerRef.current !== null) {
+                                         window.clearTimeout(
+                                             memFlipTimerRef.current,
+                                         );
+                                     }
+                                     memFlipTimerRef.current =
+                                         window.setTimeout(() => {
+                                             memFlipTimerRef.current = null;
+                                             updateMem((curr) => ({
+                                                 ...curr,
+                                                 flipped: [],
+                                                 myTurn: true,
+                                             }));
+                                         }, 850);
+                                     return {
+                                         ...prev,
+                                         flipped: nextFlipped,
+                                     };
+                                 });
+                             } else if (
+                                 action === 'reset' &&
+                                 typeof event.payload.prompt === 'string'
+                             ) {
+                                 const parsed = event.payload.prompt
+                                     .split(',')
+                                     .map((n) => Number.parseInt(n, 10))
+                                     .filter((n) => !Number.isNaN(n));
+                                 if (parsed.length === 16) {
+                                     if (memFlipTimerRef.current !== null) {
+                                         window.clearTimeout(
+                                             memFlipTimerRef.current,
+                                         );
+                                         memFlipTimerRef.current = null;
+                                     }
+                                     setActiveGame('mem');
+                                     updateMem((prev) => ({
+                                         cards: parsed,
+                                         flipped: [],
+                                         matched: [],
+                                         myTurn: !prev.myTurn,
+                                         myScore: 0,
+                                         partnerScore: 0,
+                                         winner: null,
+                                     }));
+                                 }
+                             }
+                         } else {
                             const incomingRound =
                                 typeof event.payload.round === 'number'
                                     ? event.payload.round
@@ -2011,6 +2548,339 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         }
     }, [sendSignal, updateChess]);
 
+    // Pinoy Henyo actions
+    const drawHenyoWord = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        if (!activeRoomId) {
+            return;
+        }
+        const picked =
+            HENYO_WORDS[Math.floor(Math.random() * HENYO_WORDS.length)];
+        updateHenyo((prev) => ({
+            ...prev,
+            word: picked.word,
+            category: picked.category,
+            amClueGiver: true,
+        }));
+        playSfx(chikataSfx.message);
+        await sendSignal(activeRoomId, 'game', {
+            game: 'henyo',
+            action: 'draw',
+            prompt: `${picked.word}|${picked.category}`,
+        }).catch(() => {});
+    }, [playSfx, sendSignal, updateHenyo]);
+
+    const markHenyoCorrect = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        if (!activeRoomId || !henyoRef.current.amClueGiver) {
+            return;
+        }
+        updateHenyo((prev) => ({
+            ...prev,
+            word: null,
+            category: null,
+            amClueGiver: false,
+            partnerScore: prev.partnerScore + 1,
+        }));
+        playSfx(chikataSfx.win);
+        await sendSignal(activeRoomId, 'game', {
+            game: 'henyo',
+            action: 'correct',
+        }).catch(() => {});
+    }, [playSfx, sendSignal, updateHenyo]);
+
+    const swapHenyoRoles = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        updateHenyo((prev) => ({
+            ...prev,
+            word: null,
+            category: null,
+            amClueGiver: !prev.amClueGiver,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'henyo',
+                action: 'reset',
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateHenyo]);
+
+    // This or That (Compatibility Test) actions
+    const pickTot = useCallback(
+        async (choice: 'a' | 'b') => {
+            const activeRoomId = roomIdRef.current;
+            if (!activeRoomId || totRef.current.myChoice !== null) {
+                return;
+            }
+            updateTot((prev) => {
+                const bothPicked = prev.partnerChoice !== null;
+                const isMatch = bothPicked && prev.partnerChoice === choice;
+                if (bothPicked) {
+                    playSfx(isMatch ? chikataSfx.win : chikataSfx.draw);
+                } else {
+                    playSfx(chikataSfx.message);
+                }
+                return {
+                    ...prev,
+                    myChoice: choice,
+                    matches: isMatch ? prev.matches + 1 : prev.matches,
+                    finished: bothPicked && prev.round >= 5,
+                };
+            });
+            await sendSignal(activeRoomId, 'game', {
+                game: 'tot',
+                action: 'pick',
+                choice,
+            }).catch(() => {});
+        },
+        [playSfx, sendSignal, updateTot],
+    );
+
+    const nextTotRound = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        const nextIdx = Math.floor(Math.random() * TOT_PAIRS.length);
+        updateTot((prev) => ({
+            ...prev,
+            pairIndex: nextIdx,
+            round: Math.min(5, prev.round + 1),
+            myChoice: null,
+            partnerChoice: null,
+            finished: false,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'tot',
+                action: 'next_round',
+                cell: nextIdx,
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateTot]);
+
+    const resetTot = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        const nextIdx = Math.floor(Math.random() * TOT_PAIRS.length);
+        updateTot(() => ({
+            pairIndex: nextIdx,
+            round: 1,
+            matches: 0,
+            myChoice: null,
+            partnerChoice: null,
+            finished: false,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'tot',
+                action: 'reset',
+                cell: nextIdx,
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateTot]);
+
+    // Connect 4 actions
+    const playConnect4 = useCallback(
+        async (col: number) => {
+            const activeRoomId = roomIdRef.current;
+            const current = c4Ref.current;
+            if (
+                !activeRoomId ||
+                current.winner !== null ||
+                current.turn !== current.myDisc
+            ) {
+                return;
+            }
+            const dropped = dropConnect4Disc(
+                current.board,
+                col,
+                current.myDisc,
+            );
+            if (!dropped) {
+                return;
+            }
+            const winner = checkConnect4Winner(dropped.board);
+            const partnerDisc: Connect4Disc =
+                current.myDisc === 'R' ? 'Y' : 'R';
+            if (winner === current.myDisc) {
+                playSfx(chikataSfx.win);
+            } else if (winner === 'draw') {
+                playSfx(chikataSfx.draw);
+            } else {
+                playSfx(chikataSfx.message);
+            }
+            updateC4((prev) => ({
+                ...prev,
+                board: dropped.board,
+                turn: partnerDisc,
+                winner,
+                lastIndex: dropped.index,
+                myScore:
+                    winner === prev.myDisc ? prev.myScore + 1 : prev.myScore,
+            }));
+            await sendSignal(activeRoomId, 'game', {
+                game: 'c4',
+                action: 'move',
+                cell: col,
+            }).catch(() => {});
+        },
+        [playSfx, sendSignal, updateC4],
+    );
+
+    const resetConnect4 = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        updateC4((prev) => ({
+            ...prev,
+            board: createEmptyConnect4Board(),
+            myDisc: prev.myDisc === 'R' ? 'Y' : 'R',
+            turn: 'R',
+            winner: null,
+            lastIndex: null,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'c4',
+                action: 'reset',
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateC4]);
+
+    // Would You Rather actions
+    const pickWyr = useCallback(
+        async (choice: 'a' | 'b') => {
+            const activeRoomId = roomIdRef.current;
+            if (!activeRoomId || wyrRef.current.myChoice !== null) {
+                return;
+            }
+            updateWyr((prev) => {
+                if (prev.partnerChoice !== null) {
+                    playSfx(
+                        prev.partnerChoice === choice
+                            ? chikataSfx.win
+                            : chikataSfx.draw,
+                    );
+                } else {
+                    playSfx(chikataSfx.message);
+                }
+                return {
+                    ...prev,
+                    myChoice: choice,
+                };
+            });
+            await sendSignal(activeRoomId, 'game', {
+                game: 'wyr',
+                action: 'pick',
+                choice,
+            }).catch(() => {});
+        },
+        [playSfx, sendSignal, updateWyr],
+    );
+
+    const nextWyr = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        const nextIdx = Math.floor(Math.random() * WYR_QUESTIONS.length);
+        updateWyr(() => ({
+            questionIndex: nextIdx,
+            myChoice: null,
+            partnerChoice: null,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'wyr',
+                action: 'next_round',
+                cell: nextIdx,
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateWyr]);
+
+    // Memory Flip actions
+    const flipMemoryCard = useCallback(
+        async (cardIdx: number) => {
+            const activeRoomId = roomIdRef.current;
+            const current = memRef.current;
+            if (
+                !activeRoomId ||
+                !current.myTurn ||
+                current.winner !== null ||
+                cardIdx < 0 ||
+                cardIdx >= current.cards.length ||
+                current.matched.includes(cardIdx) ||
+                current.flipped.includes(cardIdx) ||
+                current.flipped.length >= 2
+            ) {
+                return;
+            }
+            updateMem((prev) => {
+                const nextFlipped = [...prev.flipped, cardIdx];
+                if (nextFlipped.length === 1) {
+                    playSfx(chikataSfx.message);
+                    return { ...prev, flipped: nextFlipped };
+                }
+                const [a, b] = nextFlipped;
+                if (prev.cards[a] === prev.cards[b]) {
+                    const nextMatched = [...prev.matched, a, b];
+                    const nextMyScore = prev.myScore + 1;
+                    const done = nextMatched.length === prev.cards.length;
+                    const winner = done
+                        ? nextMyScore > prev.partnerScore
+                            ? 'self'
+                            : prev.partnerScore > nextMyScore
+                              ? 'partner'
+                              : 'draw'
+                        : null;
+                    playSfx(chikataSfx.win);
+                    return {
+                        ...prev,
+                        flipped: [],
+                        matched: nextMatched,
+                        myScore: nextMyScore,
+                        winner,
+                    };
+                }
+                if (memFlipTimerRef.current !== null) {
+                    window.clearTimeout(memFlipTimerRef.current);
+                }
+                memFlipTimerRef.current = window.setTimeout(() => {
+                    memFlipTimerRef.current = null;
+                    updateMem((curr) => ({
+                        ...curr,
+                        flipped: [],
+                        myTurn: false,
+                    }));
+                }, 850);
+                return { ...prev, flipped: nextFlipped };
+            });
+            await sendSignal(activeRoomId, 'game', {
+                game: 'mem',
+                action: 'move',
+                cell: cardIdx,
+            }).catch(() => {});
+        },
+        [playSfx, sendSignal, updateMem],
+    );
+
+    const resetMemory = useCallback(async () => {
+        const activeRoomId = roomIdRef.current;
+        const freshDeck = createShuffledMemoryDeck();
+        if (memFlipTimerRef.current !== null) {
+            window.clearTimeout(memFlipTimerRef.current);
+            memFlipTimerRef.current = null;
+        }
+        updateMem((prev) => ({
+            cards: freshDeck,
+            flipped: [],
+            matched: [],
+            myTurn: !prev.myTurn,
+            myScore: 0,
+            partnerScore: 0,
+            winner: null,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'mem',
+                action: 'reset',
+                prompt: freshDeck.join(','),
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateMem]);
+
     const notifyTyping = useCallback(() => {
         const activeRoomId = roomIdRef.current;
         if (!activeRoomId) {
@@ -2212,6 +3082,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         ttt,
         tod,
         chess,
+        henyo,
+        tot,
+        c4,
+        wyr,
+        mem,
         startChat,
         findMatch,
         nextMatch,
@@ -2232,6 +3107,18 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         drawTruthOrDare,
         playChessMove,
         resetChess,
+        drawHenyoWord,
+        markHenyoCorrect,
+        swapHenyoRoles,
+        pickTot,
+        nextTotRound,
+        resetTot,
+        playConnect4,
+        resetConnect4,
+        pickWyr,
+        nextWyr,
+        flipMemoryCard,
+        resetMemory,
         reportPartner,
     };
 }

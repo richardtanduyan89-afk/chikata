@@ -42,6 +42,11 @@ function ActiveChikataSession({
         ttt,
         tod,
         chess,
+        henyo,
+        tot,
+        c4,
+        wyr,
+        mem,
         startChat,
         findMatch,
         nextMatch,
@@ -62,6 +67,18 @@ function ActiveChikataSession({
         drawTruthOrDare,
         playChessMove,
         resetChess,
+        drawHenyoWord,
+        markHenyoCorrect,
+        swapHenyoRoles,
+        pickTot,
+        nextTotRound,
+        resetTot,
+        playConnect4,
+        resetConnect4,
+        pickWyr,
+        nextWyr,
+        flipMemoryCard,
+        resetMemory,
         reportPartner,
     } = useChikataWebRtc(broadcastConfig);
 
@@ -91,6 +108,11 @@ function ActiveChikataSession({
             ttt={ttt}
             tod={tod}
             chess={chess}
+            henyo={henyo}
+            tot={tot}
+            c4={c4}
+            wyr={wyr}
+            mem={mem}
             onStartMatch={findMatch}
             onNext={nextMatch}
             onPause={pauseChat}
@@ -110,6 +132,18 @@ function ActiveChikataSession({
             onDrawTod={drawTruthOrDare}
             onPlayChess={playChessMove}
             onResetChess={resetChess}
+            onDrawHenyo={drawHenyoWord}
+            onMarkHenyoCorrect={markHenyoCorrect}
+            onSwapHenyo={swapHenyoRoles}
+            onPickTot={pickTot}
+            onNextTotRound={nextTotRound}
+            onResetTot={resetTot}
+            onPlayC4={playConnect4}
+            onResetC4={resetConnect4}
+            onPickWyr={pickWyr}
+            onNextWyr={nextWyr}
+            onFlipMemory={flipMemoryCard}
+            onResetMemory={resetMemory}
             onReport={reportPartner}
         />
     ) : (
@@ -138,7 +172,7 @@ export default function Welcome({
                 <meta
                     head-key="description"
                     name="description"
-                    content="Tambay ug chika live sa Chikata! Free Pinoy random video chat with no sign-up, plus built-in Truth or Dare, Chess, Chase, Tic-Tac-Toe, Bato-Pik, and Duo Selfie."
+                    content="Tambay ug chika live sa Chikata! Free Pinoy random video chat with no sign-up, plus built-in Pinoy Henyo, This or That, Connect 4, Would You Rather, Memory Flip, Truth or Dare, Chess, Tic-Tac-Toe, Bato-Pik, and Duo Selfie."
                 />
             </Head>
 
