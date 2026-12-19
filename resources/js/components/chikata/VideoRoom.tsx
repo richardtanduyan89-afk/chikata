@@ -2,6 +2,8 @@ import {
     ArrowLeft,
     Camera,
     Download,
+    Eye,
+    EyeOff,
     Flag,
     Gamepad2,
     Loader2,
@@ -172,6 +174,7 @@ export default function VideoRoom({
     const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
     const [isRemoteVideoReady, setIsRemoteVideoReady] = useState(false);
     const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
+    const [isRemoteBlurred, setIsRemoteBlurred] = useState(false);
 
     const handleSnapSelfie = () => {
         if (!remoteVideoRef.current || !localVideoRef.current) {
@@ -238,6 +241,7 @@ export default function VideoRoom({
 
     useEffect(() => {
         setIsRemoteVideoReady(false);
+        setIsRemoteBlurred(false);
         const video = remoteVideoRef.current;
         if (video) {
             video.srcObject = remoteStream;
@@ -472,6 +476,46 @@ export default function VideoRoom({
                                 )}
                             </div>
 
+                            {/* 1-Tap Safety Blur Toggle (Top-Right of Stranger Cam) */}
+                            {status === 'connected' && !partnerCameraOff && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setIsRemoteBlurred((prev) => !prev)
+                                    }
+                                    aria-label={
+                                        isRemoteBlurred
+                                            ? 'Unblur stranger video'
+                                            : 'Blur stranger video'
+                                    }
+                                    title={
+                                        isRemoteBlurred
+                                            ? 'Show video'
+                                            : 'Instant safety blur'
+                                    }
+                                    className={`chikata-btn absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black uppercase ${
+                                        isRemoteBlurred
+                                            ? 'bg-[#FBE37A] text-[#1A1D1A]'
+                                            : 'bg-[#FFFDF5]/90 text-[#1A1D1A]'
+                                    }`}
+                                >
+                                    {isRemoteBlurred ? (
+                                        <Eye
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={2.5}
+                                        />
+                                    ) : (
+                                        <EyeOff
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={2.5}
+                                        />
+                                    )}
+                                    <span className="hidden sm:inline">
+                                        {isRemoteBlurred ? 'Show' : 'Blur'}
+                                    </span>
+                                </button>
+                            )}
+
                             <video
                                 ref={remoteVideoRef}
                                 autoPlay
@@ -484,7 +528,9 @@ export default function VideoRoom({
                                 onPlaying={() => setIsRemoteVideoReady(true)}
                                 onWaiting={() => setIsRemoteVideoReady(false)}
                                 onEmptied={() => setIsRemoteVideoReady(false)}
-                                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+                                className={`absolute inset-0 h-full w-full object-cover transition-all duration-200 ${
+                                    isRemoteBlurred ? 'scale-105 blur-2xl' : ''
+                                } ${
                                     remoteStream &&
                                     !partnerCameraOff &&
                                     isRemoteVideoReady
@@ -492,6 +538,27 @@ export default function VideoRoom({
                                         : 'opacity-0'
                                 }`}
                             />
+
+                            {/* Blurred Safety Shield Overlay */}
+                            {status === 'connected' &&
+                                !partnerCameraOff &&
+                                isRemoteBlurred && (
+                                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#1A1D1A]/25 p-4 text-center">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setIsRemoteBlurred(false)
+                                            }
+                                            className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF5] px-3.5 py-2 text-xs font-black text-[#1A1D1A] uppercase"
+                                        >
+                                            <Eye
+                                                className="h-3.5 w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Video Blurred · Tap to Show</span>
+                                        </button>
+                                    </div>
+                                )}
 
                             {/* Partner Video Buffering / Decoding Loader */}
                             {status === 'connected' &&

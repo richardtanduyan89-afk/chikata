@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
  *     room_id: ?string,
  *     match_payload: ?MatchPayload,
  *     recent_partners: array<string, int>,
+ *     blocked_peers: list<string>,
  *     updated_at: int
  * }
  * @phpstan-type QueueEntry array{
@@ -74,9 +75,13 @@ class MatchmakingService
 
     private const int REPORT_BAN_THRESHOLD = 3;
 
+    private const int INAPPROPRIATE_BAN_THRESHOLD = 2;
+
     private const int REPORT_WINDOW_SECONDS = 3600;
 
     private const int IP_BAN_TTL_SECONDS = 3600;
+
+    private const int INAPPROPRIATE_BAN_TTL_SECONDS = 86400;
 
     /**
      * Issue a new anonymous peer session (peer_id + secret peer_token) without requiring login.
@@ -97,6 +102,7 @@ class MatchmakingService
             'room_id' => null,
             'match_payload' => null,
             'recent_partners' => [],
+            'blocked_peers' => [],
             'updated_at' => now()->getTimestamp(),
         ];
 
@@ -145,6 +151,17 @@ class MatchmakingService
             $banned = false;
 
             if ($offenderPeerId !== null) {
+                // Permanently block this offender from re-matching with the reporter during this session
+                $reporter = $this->getPeer($reporterPeerId);
+                if ($reporter !== null) {
+                    $blocked = $reporter['blocked_peers'];
+                    if (! in_array($offenderPeerId, $blocked, true)) {
+                        $blocked[] = $offenderPeerId;
+                        $reporter['blocked_peers'] = array_slice($blocked, -25);
+                        Cache::put($this->peerKey($reporterPeerId), $reporter, self::PEER_TTL_SECONDS);
+                    }
+                }
+
                 $offender = $this->getPeer($offenderPeerId);
                 $offenderIpHash = $offender['ip_hash'] ?? '';
 
@@ -168,8 +185,15 @@ class MatchmakingService
                         Cache::put($reportKey, $reporterList, self::REPORT_WINDOW_SECONDS);
                     }
 
-                    if (count($reporterList) >= self::REPORT_BAN_THRESHOLD) {
-                        Cache::put($this->banKey($offenderIpHash), true, self::IP_BAN_TTL_SECONDS);
+                    $threshold = $reason === 'inappropriate'
+                        ? self::INAPPROPRIATE_BAN_THRESHOLD
+                        : self::REPORT_BAN_THRESHOLD;
+
+                    if (count($reporterList) >= $threshold) {
+                        $banTtl = $reason === 'inappropriate'
+                            ? self::INAPPROPRIATE_BAN_TTL_SECONDS
+                            : self::IP_BAN_TTL_SECONDS;
+                        Cache::put($this->banKey($offenderIpHash), true, $banTtl);
                         Cache::forget($this->peerKey($offenderPeerId));
                         $banned = true;
                     }
@@ -596,6 +620,9 @@ class MatchmakingService
         $roomId = $record['room_id'] ?? null;
         $matchPayload = $this->parseMatchPayload($record['match_payload'] ?? null);
         $recentPartners = $this->parseRecentPartners($record['recent_partners'] ?? null);
+        $blockedPeers = is_array($record['blocked_peers'] ?? null)
+            ? array_values(array_filter($record['blocked_peers'], 'is_string'))
+            : [];
 
         return [
             'peer_id' => $record['peer_id'],
@@ -606,6 +633,7 @@ class MatchmakingService
             'room_id' => is_string($roomId) ? $roomId : null,
             'match_payload' => $matchPayload,
             'recent_partners' => $recentPartners,
+            'blocked_peers' => $blockedPeers,
             'updated_at' => $record['updated_at'],
         ];
     }
@@ -774,6 +802,9 @@ class MatchmakingService
         $joiningRecent = is_array($joiningRaw)
             ? $this->parseRecentPartners($joiningRaw['recent_partners'] ?? null)
             : [];
+        $joiningBlocked = is_array($joiningRaw) && is_array($joiningRaw['blocked_peers'] ?? null)
+            ? array_values(array_filter($joiningRaw['blocked_peers'], 'is_string'))
+            : [];
 
         /** @var list<int> $freshIndices */
         $freshIndices = [];
@@ -790,6 +821,18 @@ class MatchmakingService
             }
 
             $candidateRaw = $records[$this->peerKey($entry['peer_id'])] ?? null;
+            $candidateBlocked = is_array($candidateRaw) && is_array($candidateRaw['blocked_peers'] ?? null)
+                ? array_values(array_filter($candidateRaw['blocked_peers'], 'is_string'))
+                : [];
+
+            // Never pair peers if either side previously reported/blocked the other
+            if (
+                in_array($entry['peer_id'], $joiningBlocked, true)
+                || in_array($joiningPeerId, $candidateBlocked, true)
+            ) {
+                continue;
+            }
+
             $candidateRecent = is_array($candidateRaw)
                 ? $this->parseRecentPartners($candidateRaw['recent_partners'] ?? null)
                 : [];

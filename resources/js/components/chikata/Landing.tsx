@@ -557,6 +557,11 @@ export default function Landing({
                             </span>
                         </span>
                     </button>
+
+                    <p className="text-center text-[11px] leading-snug font-semibold text-[#1A1D1A]/65">
+                        Keep Chikata safe — no nudity or harassment. Violators
+                        will be banned.
+                    </p>
                 </form>
             </main>
         </div>

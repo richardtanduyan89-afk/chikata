@@ -174,7 +174,7 @@ test('queue join endpoint enforces rate limiting', function () {
     ])->assertTooManyRequests();
 });
 
-test('reporting a user terminates the room and bans the offending ip after three unique reports', function () {
+test('reporting a user for inappropriate behavior terminates the room and bans the offending ip after two unique reports', function () {
     Event::fake([MatchFound::class, PeerDisconnected::class]);
 
     $offenderIp = '203.0.113.55';
@@ -183,7 +183,7 @@ test('reporting a user terminates the room and bans the offending ip after three
         ->assertCreated()
         ->json();
 
-    foreach (['198.51.100.1', '198.51.100.2', '198.51.100.3'] as $index => $reporterIp) {
+    foreach (['198.51.100.1', '198.51.100.2'] as $index => $reporterIp) {
         $reporter = $this->withServerVariables(['REMOTE_ADDR' => $reporterIp])
             ->postJson(route('chikata.session'))
             ->assertCreated()
@@ -212,12 +212,12 @@ test('reporting a user terminates the room and bans the offending ip after three
             ])->assertOk();
 
         expect($reportResponse->json('reported'))->toBeTrue();
-        expect($reportResponse->json('banned'))->toBe($index === 2);
+        expect($reportResponse->json('banned'))->toBe($index === 1);
     }
 
     Event::assertDispatched(PeerDisconnected::class, fn (PeerDisconnected $e): bool => $e->reason === 'reported');
 
-    // Offender IP is now temporarily banned from creating new sessions
+    // Offender IP is now banned for 24h from creating new sessions
     $this->withServerVariables(['REMOTE_ADDR' => $offenderIp])
         ->postJson(route('chikata.session'))
         ->assertForbidden();
