@@ -254,13 +254,97 @@ export default function Landing({
                 <ChikataLogo />
             </header>
 
-            {/* Center Playable Paper Panel */}
+            {/* Center Playable Paper Panel (Festive Christmas Edition) */}
             <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-7">
-                {/* Panel Status & Quick Cam Bar */}
-                <div className="mb-5 flex items-center justify-between gap-3">
+                {/* Fluffy Cartoon Snow Cap along top edge of card */}
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 420 26"
+                    preserveAspectRatio="none"
+                    fill="none"
+                    className="pointer-events-none absolute -top-2.5 right-4 left-4 h-5 w-[calc(100%-2rem)]"
+                >
+                    <path
+                        d="M6 12C6 6 14 2 26 2H394C406 2 414 6 414 12C414 18 404 22 394 18C384 14 374 22 362 19C350 16 340 23 326 18C312 13 300 22 286 19C272 16 260 22 246 18C232 14 218 23 204 19C190 15 178 22 164 18C150 14 136 22 122 19C108 16 96 22 82 18C68 14 54 22 40 18C26 14 14 20 6 12Z"
+                        fill="#FFFFFF"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.4"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+
+                {/* Cute Cartoon Holly Leaves & Berries Sticker (Top-Right Corner) */}
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 48 44"
+                    fill="none"
+                    className="pointer-events-none absolute -top-4 -right-3.5 h-11 w-12"
+                >
+                    <path
+                        d="M24 22C16 14 8 15 5 22C10 24 12 28 9 32C16 33 22 29 24 22Z"
+                        fill="#0F7A4D"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.4"
+                        strokeLinejoin="round"
+                    />
+                    <path
+                        d="M24 22C32 14 40 15 43 22C38 24 36 28 39 32C32 33 26 29 24 22Z"
+                        fill="#5CB486"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.4"
+                        strokeLinejoin="round"
+                    />
+                    <circle
+                        cx="24"
+                        cy="22"
+                        r="4.5"
+                        fill="#E84C3D"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.2"
+                    />
+                    <circle
+                        cx="18.5"
+                        cy="16.5"
+                        r="3.8"
+                        fill="#E84C3D"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.2"
+                    />
+                    <circle
+                        cx="29.5"
+                        cy="16.5"
+                        r="3.8"
+                        fill="#E84C3D"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.2"
+                    />
+                </svg>
+
+                {/* Mini Cartoon Star Sticker (Bottom-Left Corner) */}
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 36 36"
+                    fill="none"
+                    className="pointer-events-none absolute -bottom-3.5 -left-3 h-9 w-9"
+                >
+                    <path
+                        d="M18 3L21.9 12.2L32 13.1L24.3 19.7L26.6 29.6L18 24.3L9.4 29.6L11.7 19.7L4 13.1L14.1 12.2L18 3Z"
+                        fill="#FBE37A"
+                        stroke="#1A1D1A"
+                        strokeWidth="2.4"
+                        strokeLinejoin="round"
+                    />
+                </svg>
+
+                {/* Panel Status, Pasko Tag & Quick Cam Bar */}
+                <div className="mb-4 flex items-center justify-between gap-2 pt-1">
                     <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-3 py-1 text-xs font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]">
                         <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
                         {Math.max(1, onlineCount)} online
+                    </span>
+
+                    <span className="hidden items-center gap-1 rounded-full border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A] sm:inline-flex">
+                        Pasko Tambay
                     </span>
 
                     <button
@@ -287,6 +371,12 @@ export default function Landing({
                         <span>{previewStream ? 'Close Cam' : 'Test Cam'}</span>
                     </button>
                 </div>
+
+                {/* Festive Cartoon Candy-Stripe Divider */}
+                <div
+                    aria-hidden="true"
+                    className="mb-4 h-2 w-full overflow-hidden rounded-full border-2 border-[#1A1D1A] bg-[repeating-linear-gradient(90deg,#E84C3D_0px,#E84C3D_14px,#FFFDF5_14px,#FFFDF5_22px,#9BE7B8_22px,#9BE7B8_36px,#FBE37A_36px,#FBE37A_44px)]"
+                />
 
                 {/* Quick Cam Check Preview */}
                 {previewStream && (
