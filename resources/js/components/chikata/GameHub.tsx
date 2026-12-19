@@ -367,10 +367,11 @@ export default function GameHub({
             <div
                 className={`chikata-paper relative bg-[#FFFDF5] ${
                     isExpanded
-                        ? 'flex min-h-0 grow flex-col justify-center overflow-y-auto px-4 py-4 sm:px-6 sm:py-5'
+                        ? 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                         : 'px-3 py-3 sm:px-4 sm:py-3.5'
                 }`}
             >
+                <div className={isExpanded ? 'my-auto w-full' : 'w-full'}>
                 {/* 1. Bato-Bato-Pik */}
                 {activeGame === 'rps' && (
                     <div
@@ -573,14 +574,14 @@ export default function GameHub({
                     <div
                         className={`mx-auto flex w-full items-center ${
                             isExpanded
-                                ? 'max-w-xl flex-col justify-center gap-4 sm:flex-row sm:gap-8 md:max-w-3xl md:gap-12 lg:max-w-4xl'
+                                ? 'max-w-xl flex-col justify-center gap-2.5 sm:flex-row sm:gap-8 md:max-w-3xl md:gap-12 lg:max-w-4xl'
                                 : 'flex-col justify-center gap-2.5 sm:flex-row sm:justify-between sm:gap-4'
                         }`}
                     >
                         <div
                             className={`chikata-dots grid shrink-0 grid-cols-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'w-[min(220px,56vw)] gap-2 p-2.5 sm:w-72 sm:gap-2.5 sm:p-3 md:w-88 md:gap-3 md:p-4 lg:w-[400px]'
+                                    ? 'w-[min(184px,50vw)] gap-1.5 p-2 sm:w-72 sm:gap-2.5 sm:p-3 md:w-88 md:gap-3 md:p-4 lg:w-[400px]'
                                     : 'w-[min(176px,54vw)] gap-1.5 p-2 sm:w-44'
                             }`}
                         >
@@ -878,7 +879,7 @@ export default function GameHub({
                         <div
                             className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 ${
                                 isExpanded
-                                    ? 'max-w-[min(300px,78vw,42dvh)] sm:max-w-[min(460px,54dvh)] md:max-w-[min(560px,62dvh)] lg:max-w-[min(640px,68dvh)]'
+                                    ? 'max-w-[min(252px,72vw,34dvh)] sm:max-w-[min(460px,54dvh)] md:max-w-[min(560px,62dvh)] lg:max-w-[min(640px,68dvh)]'
                                     : 'max-w-[min(232px,76vw,35dvh)] sm:max-w-[284px]'
                             }`}
                         >
@@ -966,14 +967,14 @@ export default function GameHub({
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded
-                                ? 'max-w-xl gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                ? 'max-w-xl gap-2.5 sm:gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
                                 : 'gap-2.5'
                         }`}
                     >
                         <div
                             className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
                                 isExpanded
-                                    ? 'px-4 py-2 text-xs sm:text-sm md:px-6 md:py-3 md:text-base'
+                                    ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-sm md:px-6 md:py-3 md:text-base'
                                     : 'px-3 py-1.5 text-[11px]'
                             }`}
                         >
@@ -987,10 +988,10 @@ export default function GameHub({
                         </div>
 
                         <div
-                            className={`chikata-paper flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] ${
+                            className={`chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-2 ${
                                 isExpanded
-                                    ? 'min-h-[150px] p-6 md:min-h-[240px] md:p-10'
-                                    : 'min-h-[104px] p-4'
+                                    ? 'min-h-[112px] p-3.5 sm:min-h-[150px] sm:p-6 md:min-h-[240px] md:p-10'
+                                    : 'min-h-[100px] p-3.5'
                             } ${
                                 henyo.amClueGiver
                                     ? 'bg-[#FBE37A]'
@@ -1044,15 +1045,15 @@ export default function GameHub({
                             )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 md:gap-3">
                             {henyo.amClueGiver && (
                                 <button
                                     type="button"
                                     onClick={onDrawHenyo}
                                     className={`chikata-btn rounded-xl bg-[#9BE7B8] font-black uppercase ${
                                         isExpanded
-                                            ? 'px-4 py-2.5 text-xs md:px-6 md:py-3.5 md:text-base'
-                                            : 'px-3 py-2 text-xs'
+                                            ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs md:px-6 md:py-3.5 md:text-base'
+                                            : 'px-3 py-1.5 text-[11px]'
                                     }`}
                                 >
                                     {henyo.word ? 'Skip Word' : 'New Word'}
@@ -1062,27 +1063,27 @@ export default function GameHub({
                                 <button
                                     type="button"
                                     onClick={onMarkHenyoCorrect}
-                                    className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
+                                    className={`chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] font-black uppercase ${
                                         isExpanded
-                                            ? 'px-4 py-2.5 text-xs md:px-6 md:py-3.5 md:text-base'
-                                            : 'px-3 py-2 text-xs'
+                                            ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs md:px-6 md:py-3.5 md:text-base'
+                                            : 'px-3 py-1.5 text-[11px]'
                                     }`}
                                 >
-                                    <Check className="h-4 w-4" strokeWidth={3} />
+                                    <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={3} />
                                     Correct! (+1)
                                 </button>
                             )}
                             <button
                                 type="button"
                                 onClick={onSwapHenyo}
-                                className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFD6E8] font-black uppercase ${
+                                className={`chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FFD6E8] font-black uppercase ${
                                     isExpanded
-                                        ? 'px-4 py-2.5 text-xs md:px-6 md:py-3.5 md:text-base'
-                                        : 'px-3 py-2 text-xs'
+                                        ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs md:px-6 md:py-3.5 md:text-base'
+                                        : 'px-3 py-1.5 text-[11px]'
                                 }`}
                             >
-                                <RotateCcw className="h-3.5 w-3.5" strokeWidth={2.5} />
-                                Swap Roles
+                                <RotateCcw className="h-3 w-3 sm:h-3.5 sm:w-3.5" strokeWidth={2.5} />
+                                Swap
                             </button>
                         </div>
                     </div>
@@ -1295,7 +1296,7 @@ export default function GameHub({
                         <div
                             className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 md:p-3 ${
                                 isExpanded
-                                    ? 'max-w-[min(310px,80vw,44dvh)] sm:max-w-[440px] md:max-w-[min(560px,64dvh)] lg:max-w-[min(640px,68dvh)]'
+                                    ? 'max-w-[min(268px,76vw,35dvh)] sm:max-w-[440px] md:max-w-[min(560px,64dvh)] lg:max-w-[min(640px,68dvh)]'
                                     : 'max-w-[min(252px,78vw,36dvh)] sm:max-w-[290px]'
                             }`}
                         >
@@ -1346,7 +1347,7 @@ export default function GameHub({
                         <div
                             className={`mx-auto flex w-full flex-col ${
                                 isExpanded
-                                    ? 'max-w-xl gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
+                                    ? 'max-w-xl gap-2.5 sm:gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
                                     : 'gap-2.5'
                             }`}
                         >
@@ -1356,7 +1357,7 @@ export default function GameHub({
 
                             <div
                                 className={`grid grid-cols-1 sm:grid-cols-2 ${
-                                    isExpanded ? 'gap-3 md:gap-6' : 'gap-2'
+                                    isExpanded ? 'gap-2 sm:gap-3 md:gap-6' : 'gap-2'
                                 }`}
                             >
                                 {(
@@ -1375,10 +1376,10 @@ export default function GameHub({
                                             type="button"
                                             disabled={wyr.myChoice !== null}
                                             onClick={() => onPickWyr(opt.key)}
-                                            className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-2 rounded-2xl text-center font-black leading-snug text-[#1A1D1A] disabled:cursor-default ${
+                                            className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center font-black leading-snug text-[#1A1D1A] disabled:cursor-default sm:gap-2 ${
                                                 isExpanded
-                                                    ? 'min-h-[96px] p-4 text-sm sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
-                                                    : 'min-h-[64px] p-3 text-xs'
+                                                    ? 'min-h-[72px] p-3 text-xs sm:min-h-[96px] sm:p-4 sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
+                                                    : 'min-h-[60px] p-2.5 text-xs'
                                             } ${
                                                 pickedByMe
                                                     ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
@@ -1490,10 +1491,10 @@ export default function GameHub({
                         </div>
 
                         <div
-                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] md:p-3 ${
+                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 md:p-3 ${
                                 isExpanded
-                                    ? 'max-w-[min(272px,74vw,42dvh)] sm:max-w-[360px] md:max-w-[min(460px,58dvh)] lg:max-w-[min(520px,64dvh)]'
-                                    : 'max-w-[min(220px,70vw,34dvh)] sm:max-w-[260px]'
+                                    ? 'max-w-[min(228px,64vw,32dvh)] sm:max-w-[360px] md:max-w-[min(460px,58dvh)] lg:max-w-[min(520px,64dvh)]'
+                                    : 'max-w-[min(212px,66vw,32dvh)] sm:max-w-[260px]'
                             }`}
                         >
                             <div className="grid grid-cols-4 gap-1.5 sm:gap-2 md:gap-3">
@@ -1538,6 +1539,7 @@ export default function GameHub({
                         </div>
                     </div>
                 )}
+                </div>
             </div>
         </div>
     );

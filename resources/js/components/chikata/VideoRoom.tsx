@@ -509,7 +509,7 @@ export default function VideoRoom({
                             status === 'connected' &&
                             rps.isOpen &&
                             isGamesExpanded
-                                ? 'h-28 shrink-0 grid-cols-2 grid-rows-1 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
+                                ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
                                 : 'grow grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1'
                         }`}
                     >
