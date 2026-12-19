@@ -22,27 +22,42 @@
         <meta property="og:url" content="{{ $canonicalUrl }}">
         <meta property="og:title" content="{{ $seoTitle }}">
         <meta property="og:description" content="{{ $seoDescription }}">
+        <meta property="og:image" content="{{ rtrim(url('/'), '/') }}/icon-192.png">
+        <meta property="og:image:width" content="192">
+        <meta property="og:image:height" content="192">
 
         {{-- Twitter / X Card --}}
         <meta name="twitter:card" content="summary">
         <meta name="twitter:title" content="{{ $seoTitle }}">
         <meta name="twitter:description" content="{{ $seoDescription }}">
+        <meta name="twitter:image" content="{{ rtrim(url('/'), '/') }}/icon-192.png">
 
         @if (! $isPrivateRoute)
             <script type="application/ld+json">
                 {!! json_encode([
                     '@context' => 'https://schema.org',
-                    '@type' => 'WebApplication',
-                    'name' => 'Chikata',
-                    'url' => rtrim(url('/'), '/').'/',
-                    'applicationCategory' => 'SocialNetworkingApplication',
-                    'operatingSystem' => 'Web',
-                    'inLanguage' => ['en-PH', 'ceb', 'tl'],
-                    'description' => $seoDescription,
-                    'offers' => [
-                        '@type' => 'Offer',
-                        'price' => '0',
-                        'priceCurrency' => 'PHP',
+                    '@graph' => [
+                        [
+                            '@type' => 'WebSite',
+                            'name' => 'Chikata',
+                            'alternateName' => ['Chikata Video Chat', 'Chikata PH'],
+                            'url' => rtrim(url('/'), '/').'/',
+                        ],
+                        [
+                            '@type' => 'WebApplication',
+                            'name' => 'Chikata',
+                            'url' => rtrim(url('/'), '/').'/',
+                            'image' => rtrim(url('/'), '/').'/icon-192.png',
+                            'applicationCategory' => 'SocialNetworkingApplication',
+                            'operatingSystem' => 'Web',
+                            'inLanguage' => ['en-PH', 'ceb', 'tl'],
+                            'description' => $seoDescription,
+                            'offers' => [
+                                '@type' => 'Offer',
+                                'price' => '0',
+                                'priceCurrency' => 'PHP',
+                            ],
+                        ],
                     ],
                 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
             </script>
@@ -74,9 +89,10 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
-        <link rel="shortcut icon" href="/favicon.svg?v=2" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/favicon.svg?v=2">
+        <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png">
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
 
         @fonts
 
