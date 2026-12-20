@@ -226,17 +226,6 @@ export default function Landing({
             <FallingLeaves />
             <SnowmanBuddy />
 
-            {/* Floating Cartoon ? Button (About & FAQ) */}
-            <button
-                type="button"
-                onClick={() => setShowAbout(true)}
-                aria-label="About Chikata and FAQ"
-                title="About Chikata & FAQ"
-                className="chikata-btn fixed bottom-6 left-4 z-30 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FBE37A] text-[#1A1D1A] sm:bottom-8 sm:left-6 sm:h-12 sm:w-12"
-            >
-                <HelpCircle className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.5} />
-            </button>
-
             {/* Minimal scalloped paper top & bottom edges */}
             <svg
                 aria-hidden="true"
@@ -360,29 +349,48 @@ export default function Landing({
                         Pasko Tambay
                     </span>
 
-                    <button
-                        type="button"
-                        onClick={() => void toggleCamCheck()}
-                        title={
-                            previewStream ? 'Close cam check' : 'Quick cam check'
-                        }
-                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-extrabold uppercase ${
-                            previewStream ? 'bg-[#FFD6E8]' : 'bg-[#A8DCFF]'
-                        }`}
-                    >
-                        {previewStream ? (
-                            <CameraOff
-                                className="h-3.5 w-3.5"
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onClick={() => void toggleCamCheck()}
+                            title={
+                                previewStream
+                                    ? 'Close cam check'
+                                    : 'Quick cam check'
+                            }
+                            className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold uppercase sm:px-3 ${
+                                previewStream ? 'bg-[#FFD6E8]' : 'bg-[#A8DCFF]'
+                            }`}
+                        >
+                            {previewStream ? (
+                                <CameraOff
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                            ) : (
+                                <Camera
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                            )}
+                            <span>
+                                {previewStream ? 'Close Cam' : 'Test Cam'}
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowAbout(true)}
+                            aria-label="About Chikata and FAQ"
+                            title="About Chikata & FAQ"
+                            className="chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FBE37A] text-[#1A1D1A]"
+                        >
+                            <HelpCircle
+                                className="h-4 w-4"
                                 strokeWidth={2.5}
                             />
-                        ) : (
-                            <Camera
-                                className="h-3.5 w-3.5"
-                                strokeWidth={2.5}
-                            />
-                        )}
-                        <span>{previewStream ? 'Close Cam' : 'Test Cam'}</span>
-                    </button>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Festive Cartoon Candy-Stripe Divider */}
