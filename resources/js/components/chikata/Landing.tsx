@@ -1,4 +1,4 @@
-import { Camera, CameraOff, Video, X } from 'lucide-react';
+import { Camera, CameraOff, HelpCircle, Video, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import ChikataLogo from '@/components/chikata/ChikataLogo';
 import {
@@ -100,6 +100,7 @@ export default function Landing({
 }: LandingProps) {
     const [nickname, setNickname] = useState('');
     const [nicknameError, setNicknameError] = useState<string | null>(null);
+    const [showAbout, setShowAbout] = useState(false);
     const [gender, setGender] = useState<PeerGender>('other');
     const [prefer, setPrefer] = useState<MeetPreference>('any');
     const [tagInput, setTagInput] = useState('');
@@ -220,10 +221,21 @@ export default function Landing({
     };
 
     return (
-        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center overflow-x-hidden bg-[#0F7A4D] px-3 text-[#1A1D1A] sm:px-4">
+        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-3 overflow-x-hidden bg-[#0F7A4D] px-3 pt-10 pb-6 text-[#1A1D1A] sm:gap-5 sm:px-4 sm:pt-14 sm:pb-10">
             <ChristmasLights />
             <FallingLeaves />
             <SnowmanBuddy />
+
+            {/* Floating Cartoon ? Button (About & FAQ) */}
+            <button
+                type="button"
+                onClick={() => setShowAbout(true)}
+                aria-label="About Chikata and FAQ"
+                title="About Chikata & FAQ"
+                className="chikata-btn fixed bottom-6 left-4 z-30 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FBE37A] text-[#1A1D1A] sm:bottom-8 sm:left-6 sm:h-12 sm:w-12"
+            >
+                <HelpCircle className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.5} />
+            </button>
 
             {/* Minimal scalloped paper top & bottom edges */}
             <svg
@@ -246,19 +258,17 @@ export default function Landing({
                 <path d="M0,0 L1200,0 L1200,10 Q1185,24 1170,10 Q1155,24 1140,10 Q1125,24 1110,10 Q1095,24 1080,10 Q1065,24 1050,10 Q1035,24 1020,10 Q1005,24 990,10 Q975,24 960,10 Q945,24 930,10 Q915,24 900,10 Q885,24 870,10 Q855,24 840,10 Q825,24 810,10 Q795,24 780,10 Q765,24 750,10 Q735,24 720,10 Q705,24 690,10 Q675,24 660,10 Q645,24 630,10 Q615,24 600,10 Q585,24 570,10 Q555,24 540,10 Q525,24 510,10 Q495,24 480,10 Q465,24 450,10 Q435,24 420,10 Q405,24 390,10 Q375,24 360,10 Q345,24 330,10 Q315,24 300,10 Q285,24 270,10 Q255,24 240,10 Q225,24 210,10 Q195,24 180,10 Q165,24 150,10 Q135,24 120,10 Q105,24 90,10 Q75,24 60,10 Q45,24 30,10 Q15,24 0,10 Z" />
             </svg>
 
-            {/* Primary Above-the-Fold Hero: Logo + Start Video Chat Card */}
-            <div className="relative z-10 flex min-h-dvh w-full flex-col items-center justify-center gap-3 pt-10 pb-8 sm:gap-5 sm:pt-14 sm:pb-10">
-                {/* Cartoon-Paper CHIKATA Title Logo */}
-                <header className="mb-1 flex flex-col items-center sm:-mt-2 sm:mb-3">
-                    <h1 className="sr-only">
-                        Chikata — Free Pinoy &amp; Bisaya Random Video Chat &amp;
-                        Mini-Games
-                    </h1>
-                    <ChikataLogo />
-                </header>
+            {/* Cartoon-Paper CHIKATA Title Logo */}
+            <header className="relative z-10 mb-1 flex flex-col items-center sm:-mt-2 sm:mb-3">
+                <h1 className="sr-only">
+                    Chikata — Free Pinoy &amp; Bisaya Random Video Chat &amp;
+                    Mini-Games
+                </h1>
+                <ChikataLogo />
+            </header>
 
-                {/* Center Playable Paper Panel (Festive Christmas Edition) */}
-                <main className="chikata-paper chikata-panel chikata-panel-in relative w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-7">
+            {/* Center Playable Paper Panel (Festive Christmas Edition) */}
+            <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-7">
                 {/* Fluffy Cartoon Snow Cap along top edge of card */}
                 <svg
                     aria-hidden="true"
@@ -567,100 +577,159 @@ export default function Landing({
                     </p>
                 </form>
             </main>
-            </div>
 
-            {/* Scrollable SEO Content: About Chikata, Games & FAQ */}
-            <section
-                aria-label="About Chikata"
-                className="relative z-10 mb-12 flex w-full max-w-2xl flex-col gap-4 pb-6"
-            >
-                <article className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-5 sm:p-6">
-                    <h2 className="text-base font-black tracking-tight text-[#0F7A4D] uppercase sm:text-lg">
-                        What is Chikata?
-                    </h2>
-                    <p className="mt-2 text-xs leading-relaxed font-semibold text-[#1A1D1A]/80 sm:text-sm">
-                        <strong>Chikata</strong> is a free Pinoy and Bisaya
-                        random video chat web app made for fun, instant
-                        tambayan — no sign-up, no account, and no download
-                        needed. Just type a nickname, pick who you want to meet,
-                        and start a live 1-on-1 video call directly in your
-                        browser on Android, iPhone, or laptop.
-                    </p>
-
-                    <h3 className="mt-4 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-sm">
-                        Built-in Mini-Games &amp; Icebreakers
-                    </h3>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                        {[
-                            { name: 'Pinoy Henyo', bg: 'bg-[#A8DCFF]' },
-                            { name: 'This or That (Match %)', bg: 'bg-[#FFD6E8]' },
-                            { name: 'Connect 4', bg: 'bg-[#9BE7B8]' },
-                            { name: 'Would You Rather', bg: 'bg-[#FBE37A]' },
-                            { name: 'Memory Flip', bg: 'bg-[#A8DCFF]' },
-                            { name: 'Truth or Dare (1,000+)', bg: 'bg-[#FFD6E8]' },
-                            { name: '2-Player Chess', bg: 'bg-[#FBE37A]' },
-                            { name: 'Tic-Tac-Toe', bg: 'bg-[#9BE7B8]' },
-                            { name: 'Bato-Bato-Pik', bg: 'bg-[#FBE37A]' },
-                            { name: 'Duo Selfie Polaroid', bg: 'bg-[#9BE7B8]' },
-                        ].map((item) => (
-                            <span
-                                key={item.name}
-                                className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-1 text-[11px] font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] ${item.bg}`}
-                            >
-                                {item.name}
+            {/* About Chikata & FAQ Modal Popup (Opened via ? Button) */}
+            {showAbout && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="About Chikata and FAQ"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
+                    onClick={() => setShowAbout(false)}
+                >
+                    <div
+                        className="chikata-paper chikata-panel chikata-panel-in relative flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="chikata-dots flex shrink-0 items-center justify-between border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-4 py-3">
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FBE37A] px-3 py-1 text-xs font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                <HelpCircle
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                                <span>About Chikata &amp; FAQ</span>
                             </span>
-                        ))}
+                            <button
+                                type="button"
+                                onClick={() => setShowAbout(false)}
+                                aria-label="Close about dialog"
+                                className="chikata-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
+                            >
+                                <X className="h-4 w-4" strokeWidth={2.5} />
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col gap-4 overflow-y-auto p-4 sm:p-6">
+                            <article>
+                                <h2 className="text-sm font-black tracking-tight text-[#0F7A4D] uppercase sm:text-base">
+                                    What is Chikata?
+                                </h2>
+                                <p className="mt-1.5 text-xs leading-relaxed font-semibold text-[#1A1D1A]/80 sm:text-sm">
+                                    <strong>Chikata</strong> is a free Pinoy and
+                                    Bisaya random video chat web app made for
+                                    fun, instant tambayan — no sign-up, no
+                                    account, and no download needed. Just type a
+                                    nickname, pick who you want to meet, and
+                                    start a live 1-on-1 video call directly in
+                                    your browser on Android, iPhone, or laptop.
+                                </p>
+
+                                <h3 className="mt-3.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase">
+                                    Built-in Mini-Games &amp; Icebreakers
+                                </h3>
+                                <div className="mt-2 flex flex-wrap gap-1.5">
+                                    {[
+                                        {
+                                            name: 'Pinoy Henyo',
+                                            bg: 'bg-[#A8DCFF]',
+                                        },
+                                        {
+                                            name: 'This or That (Match %)',
+                                            bg: 'bg-[#FFD6E8]',
+                                        },
+                                        {
+                                            name: 'Connect 4',
+                                            bg: 'bg-[#9BE7B8]',
+                                        },
+                                        {
+                                            name: 'Would You Rather',
+                                            bg: 'bg-[#FBE37A]',
+                                        },
+                                        {
+                                            name: 'Memory Flip',
+                                            bg: 'bg-[#A8DCFF]',
+                                        },
+                                        {
+                                            name: 'Truth or Dare (1,000+)',
+                                            bg: 'bg-[#FFD6E8]',
+                                        },
+                                        {
+                                            name: '2-Player Chess',
+                                            bg: 'bg-[#FBE37A]',
+                                        },
+                                        {
+                                            name: 'Tic-Tac-Toe',
+                                            bg: 'bg-[#9BE7B8]',
+                                        },
+                                        {
+                                            name: 'Bato-Bato-Pik',
+                                            bg: 'bg-[#FBE37A]',
+                                        },
+                                        {
+                                            name: 'Duo Selfie Polaroid',
+                                            bg: 'bg-[#9BE7B8]',
+                                        },
+                                    ].map((item) => (
+                                        <span
+                                            key={item.name}
+                                            className={`rounded-lg border-2 border-[#1A1D1A] px-2.5 py-1 text-[11px] font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] ${item.bg}`}
+                                        >
+                                            {item.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            </article>
+
+                            <article>
+                                <h2 className="text-sm font-black tracking-tight text-[#0F7A4D] uppercase sm:text-base">
+                                    Frequently Asked Questions
+                                </h2>
+                                <div className="mt-2.5 flex flex-col gap-2.5">
+                                    <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3">
+                                        <h3 className="text-xs font-black text-[#1A1D1A] sm:text-sm">
+                                            Is Chikata free with no login?
+                                        </h3>
+                                        <p className="mt-1 text-xs font-semibold text-[#1A1D1A]/75">
+                                            Yes! Chikata is 100% free and works
+                                            without registration. Enter any
+                                            nickname and jump right into a
+                                            random Pinoy or Bisaya video chat.
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3">
+                                        <h3 className="text-xs font-black text-[#1A1D1A] sm:text-sm">
+                                            Can I use Chikata on mobile (Android
+                                            &amp; iPhone) and laptop?
+                                        </h3>
+                                        <p className="mt-1 text-xs font-semibold text-[#1A1D1A]/75">
+                                            Yes! Chikata runs in Chrome, Safari,
+                                            and Edge on both phones and
+                                            desktops, with built-in chat topics,
+                                            live speaking indicators, and 9
+                                            synced mini-games.
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3">
+                                        <h3 className="text-xs font-black text-[#1A1D1A] sm:text-sm">
+                                            How does Chikata keep video calls
+                                            safe?
+                                        </h3>
+                                        <p className="mt-1 text-xs font-semibold text-[#1A1D1A]/75">
+                                            Every call includes a 1-tap Blur
+                                            button to hide a stranger&apos;s
+                                            camera instantly, plus a Report
+                                            button that blocks and bans abusive
+                                            users.
+                                        </p>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
                     </div>
-                </article>
-
-                <article className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-5 sm:p-6">
-                    <h2 className="text-base font-black tracking-tight text-[#0F7A4D] uppercase sm:text-lg">
-                        Frequently Asked Questions
-                    </h2>
-                    <div className="mt-3 flex flex-col gap-3">
-                        <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3.5">
-                            <h3 className="text-xs font-black text-[#1A1D1A] sm:text-sm">
-                                Is Chikata free with no login?
-                            </h3>
-                            <p className="mt-1 text-xs font-semibold text-[#1A1D1A]/75">
-                                Yes! Chikata is 100% free and works without
-                                registration. Enter any nickname and jump right
-                                into a random Pinoy or Bisaya video chat.
-                            </p>
-                        </div>
-
-                        <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3.5">
-                            <h3 className="text-xs font-black text-[#1A1D1A] sm:text-sm">
-                                Can I use Chikata on mobile (Android &amp;
-                                iPhone) and laptop?
-                            </h3>
-                            <p className="mt-1 text-xs font-semibold text-[#1A1D1A]/75">
-                                Yes! Chikata runs in Chrome, Safari, and Edge on
-                                both phones and desktops, with built-in chat
-                                topics, live speaking indicators, and 9 synced
-                                mini-games.
-                            </p>
-                        </div>
-
-                        <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3.5">
-                            <h3 className="text-xs font-black text-[#1A1D1A] sm:text-sm">
-                                How does Chikata keep video calls safe?
-                            </h3>
-                            <p className="mt-1 text-xs font-semibold text-[#1A1D1A]/75">
-                                Every call includes a 1-tap Blur button to hide
-                                a stranger&apos;s camera instantly, plus a
-                                Report button that blocks and bans abusive
-                                users.
-                            </p>
-                        </div>
-                    </div>
-                </article>
-
-                <footer className="text-center text-xs font-extrabold text-[#FFFDF5]/85">
-                    Chikata · Free Pinoy &amp; Bisaya Random Video Chat &amp;
-                    Online Tambayan
-                </footer>
-            </section>
+                </div>
+            )}
         </div>
     );
 }
