@@ -2882,6 +2882,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     );
 
     const nextWyr = useCallback(async () => {
+        if (!wyrRef.current.myChoice || !wyrRef.current.partnerChoice) {
+            return;
+        }
         const activeRoomId = roomIdRef.current;
         const nextIdx = Math.floor(Math.random() * WYR_QUESTIONS.length);
         updateWyr(() => ({

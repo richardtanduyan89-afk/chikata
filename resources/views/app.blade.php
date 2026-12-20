@@ -58,6 +58,35 @@
                                 'priceCurrency' => 'PHP',
                             ],
                         ],
+                        [
+                            '@type' => 'FAQPage',
+                            'mainEntity' => [
+                                [
+                                    '@type' => 'Question',
+                                    'name' => 'What is Chikata?',
+                                    'acceptedAnswer' => [
+                                        '@type' => 'Answer',
+                                        'text' => 'Chikata is a free Pinoy and Bisaya random video chat web app with no sign-up required, featuring live 1-on-1 video calls, Duo Selfie, and 9 built-in mini-games like Pinoy Henyo, Truth or Dare, Chess, and Connect 4.',
+                                    ],
+                                ],
+                                [
+                                    '@type' => 'Question',
+                                    'name' => 'Is Chikata free with no login?',
+                                    'acceptedAnswer' => [
+                                        '@type' => 'Answer',
+                                        'text' => 'Yes, Chikata is 100% free and works without registration. Just enter a nickname and start matching.',
+                                    ],
+                                ],
+                                [
+                                    '@type' => 'Question',
+                                    'name' => 'Does Chikata work on Android, iPhone, and laptop?',
+                                    'acceptedAnswer' => [
+                                        '@type' => 'Answer',
+                                        'text' => 'Yes, Chikata runs directly in mobile and desktop browsers with no app download needed.',
+                                    ],
+                                ],
+                            ],
+                        ],
                     ],
                 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
             </script>

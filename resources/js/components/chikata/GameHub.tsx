@@ -147,6 +147,18 @@ const RPS_CHOICES: { value: RpsChoice; label: string; bg: string }[] = [
     { value: 'scissors', label: 'Scissors', bg: 'bg-[#FFD6E8]' },
 ];
 
+const GAME_INSTRUCTIONS: Record<GameType, string> = {
+    rps: 'Pick Rock, Paper, or Scissors — sabay mo-reveal inyong pick!',
+    ttt: 'Take turns placing X or O — first to 3 in a row wins!',
+    tod: 'Tap Truth or Dare — prompt appears on both screens!',
+    chess: 'Tap a piece to see legal moves — checkmate the King to win!',
+    henyo: 'Clue giver answers Oo / Dili / Pwede only — tap Correct (+1) if guessed!',
+    tot: 'Pick A or B for 5 rounds — see your Match % compatibility!',
+    c4: 'Tap any column to drop your chip — connect 4 in a row to win!',
+    wyr: 'Both players must pick first to reveal & unlock Next!',
+    mem: 'Flip 2 cards on your turn — match pairs to score & go again!',
+};
+
 function getRpsOutcome(mine: RpsChoice, theirs: RpsChoice) {
     if (mine === theirs) {
         return { text: 'DRAW!', bg: 'bg-[#FBE37A]' };
@@ -381,6 +393,11 @@ export default function GameHub({
                         );
                     })}
                 </div>
+            </div>
+
+            {/* Short Direct-to-the-Point Game Instruction Strip */}
+            <div className="border-b-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1 text-center text-[10px] font-extrabold text-[#1A1D1A]/85 sm:text-xs">
+                {GAME_INSTRUCTIONS[activeGame]}
             </div>
 
             {/* Cartoon Paper Game Body */}
@@ -1486,8 +1503,14 @@ export default function GameHub({
                                 )}
                                 <button
                                     type="button"
+                                    disabled={!bothPicked}
                                     onClick={onNextWyr}
-                                    className="chikata-btn rounded-xl bg-[#9BE7B8] px-3.5 py-1.5 text-xs font-black uppercase md:px-5 md:py-2.5 md:text-sm"
+                                    title={
+                                        bothPicked
+                                            ? 'Next Would You Rather question'
+                                            : 'Both players must choose first'
+                                    }
+                                    className="chikata-btn rounded-xl bg-[#9BE7B8] px-3.5 py-1.5 text-xs font-black uppercase disabled:cursor-not-allowed disabled:opacity-45 md:px-5 md:py-2.5 md:text-sm"
                                 >
                                     Next →
                                 </button>
