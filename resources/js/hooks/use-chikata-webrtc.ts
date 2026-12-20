@@ -479,6 +479,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const gatheredIceRef = useRef<Record<string, unknown>[]>([]);
     const partnerReadyRef = useRef(false);
     const outgoingIceTimerRef = useRef<number | null>(null);
+    const iceRestartTimerRef = useRef<number | null>(null);
+    const iceRestartCountRef = useRef(0);
     const offerSentRef = useRef(false);
     const isInitiatorRef = useRef(false);
     const disconnectGraceTimerRef = useRef<number | null>(null);
@@ -566,6 +568,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             window.clearTimeout(outgoingIceTimerRef.current);
             outgoingIceTimerRef.current = null;
         }
+        if (iceRestartTimerRef.current !== null) {
+            window.clearTimeout(iceRestartTimerRef.current);
+            iceRestartTimerRef.current = null;
+        }
         outgoingIceBatchRef.current = [];
         gatheredIceRef.current = [];
         partnerReadyRef.current = false;
@@ -584,6 +590,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         if (peerConnectionRef.current) {
             peerConnectionRef.current.onicecandidate = null;
             peerConnectionRef.current.ontrack = null;
+            peerConnectionRef.current.oniceconnectionstatechange = null;
             peerConnectionRef.current.onconnectionstatechange = null;
             peerConnectionRef.current.close();
             peerConnectionRef.current = null;
@@ -645,6 +652,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             roomIdRef.current = roomId;
             isInitiatorRef.current = initiator;
             offerSentRef.current = false;
+            gatheredIceRef.current = [];
+            partnerReadyRef.current = false;
+            iceRestartCountRef.current = 0;
+            if (iceRestartTimerRef.current !== null) {
+                window.clearTimeout(iceRestartTimerRef.current);
+                iceRestartTimerRef.current = null;
+            }
             const freshTtt: TttState = {
                 ...INITIAL_TTT_STATE,
                 myMark: initiator ? 'X' : 'O',
@@ -1579,6 +1593,40 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 });
             }
 
+            // Prefer H.264 & VP8 first for rock-solid Android Chrome <-> iPhone Safari hardware video decoding
+            try {
+                const videoCaps =
+                    typeof RTCRtpReceiver !== 'undefined' &&
+                    typeof RTCRtpReceiver.getCapabilities === 'function'
+                        ? RTCRtpReceiver.getCapabilities('video')
+                        : null;
+                if (videoCaps && videoCaps.codecs.length > 0) {
+                    const preferred = [
+                        ...videoCaps.codecs.filter((c) =>
+                            c.mimeType.toLowerCase().includes('h264'),
+                        ),
+                        ...videoCaps.codecs.filter((c) =>
+                            c.mimeType.toLowerCase().includes('vp8'),
+                        ),
+                        ...videoCaps.codecs.filter(
+                            (c) =>
+                                !c.mimeType.toLowerCase().includes('h264') &&
+                                !c.mimeType.toLowerCase().includes('vp8'),
+                        ),
+                    ];
+                    pc.getTransceivers().forEach((transceiver) => {
+                        if (
+                            transceiver.receiver.track?.kind === 'video' &&
+                            typeof transceiver.setCodecPreferences === 'function'
+                        ) {
+                            transceiver.setCodecPreferences(preferred);
+                        }
+                    });
+                }
+            } catch {
+                // Ignore if browser does not allow codec preference override
+            }
+
             const incomingStream = new MediaStream();
             const handlePeerConnected = () => {
                 if (roomIdRef.current !== roomId) {
@@ -1592,6 +1640,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     window.clearInterval(handshakeRetryTimerRef.current);
                     handshakeRetryTimerRef.current = null;
                 }
+                if (iceRestartTimerRef.current !== null) {
+                    window.clearTimeout(iceRestartTimerRef.current);
+                    iceRestartTimerRef.current = null;
+                }
                 setStatus((prev) => {
                     if (prev !== 'connected') {
                         playSfx(chikataSfx.match);
@@ -1600,25 +1652,67 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 });
             };
 
+            const triggerIceRestart = () => {
+                if (
+                    roomIdRef.current !== roomId ||
+                    !isInitiatorRef.current ||
+                    iceRestartCountRef.current >= 2
+                ) {
+                    return;
+                }
+                const activePc = peerConnectionRef.current;
+                if (
+                    !activePc ||
+                    activePc.signalingState !== 'stable' ||
+                    activePc.iceConnectionState === 'connected' ||
+                    activePc.iceConnectionState === 'completed'
+                ) {
+                    return;
+                }
+                iceRestartCountRef.current += 1;
+                setConnectionDetail('Reconnecting video...');
+                void activePc
+                    .createOffer({ iceRestart: true })
+                    .then(async (offer) => {
+                        if (roomIdRef.current !== roomId) {
+                            return;
+                        }
+                        await activePc.setLocalDescription(offer);
+                        await sendSignal(roomId, 'offer', {
+                            type: offer.type,
+                            sdp: offer.sdp,
+                        });
+                    })
+                    .catch(() => {});
+            };
+
             pc.ontrack = (event) => {
-                if (event.streams[0]) {
-                    // Always pass a fresh MediaStream reference so React re-triggers <video>
-                    // attachment/play on iOS Safari when the video track arrives after audio
-                    setRemoteStream(
-                        new MediaStream(event.streams[0].getTracks()),
-                    );
-                } else {
+                const tracks = event.streams[0]
+                    ? event.streams[0].getTracks()
+                    : event.track
+                      ? [event.track]
+                      : [];
+                let changed = false;
+                for (const track of tracks) {
                     if (
-                        event.track &&
                         !incomingStream
                             .getTracks()
-                            .some((existing) => existing.id === event.track.id)
+                            .some((existing) => existing.id === track.id)
                     ) {
-                        incomingStream.addTrack(event.track);
+                        incomingStream.addTrack(track);
+                        changed = true;
                     }
+                }
+                if (changed || incomingStream.getTracks().length > 0) {
                     setRemoteStream(new MediaStream(incomingStream.getTracks()));
                 }
-                handlePeerConnected();
+                if (
+                    pc.iceConnectionState === 'connected' ||
+                    pc.iceConnectionState === 'completed' ||
+                    pc.connectionState === 'connected'
+                ) {
+                    handlePeerConnected();
+                }
             };
 
             const flushOutgoingIce = () => {
@@ -1628,8 +1722,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 }
                 const batch = outgoingIceBatchRef.current;
                 outgoingIceBatchRef.current = [];
-        gatheredIceRef.current = [];
-        partnerReadyRef.current = false;
                 if (batch.length === 0 || roomIdRef.current !== roomId) {
                     return;
                 }
@@ -1687,15 +1779,31 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 }
                 if (pc.iceConnectionState === 'checking') {
                     setConnectionDetail('Connecting video...');
+                    if (
+                        isInitiatorRef.current &&
+                        iceRestartTimerRef.current === null
+                    ) {
+                        iceRestartTimerRef.current = window.setTimeout(() => {
+                            iceRestartTimerRef.current = null;
+                            triggerIceRestart();
+                        }, 7000);
+                    }
                 } else if (
                     pc.iceConnectionState === 'connected' ||
                     pc.iceConnectionState === 'completed'
                 ) {
                     handlePeerConnected();
                 } else if (pc.iceConnectionState === 'failed') {
-                    setConnectionDetail(
-                        'Network blocked P2P video (TURN relay needed).',
-                    );
+                    if (
+                        isInitiatorRef.current &&
+                        iceRestartCountRef.current < 2
+                    ) {
+                        triggerIceRestart();
+                    } else {
+                        setConnectionDetail(
+                            'Network blocked P2P video (tap Next to retry).',
+                        );
+                    }
                 }
             };
 

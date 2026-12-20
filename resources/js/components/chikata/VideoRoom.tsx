@@ -284,28 +284,66 @@ export default function VideoRoom({
         setRemotePlayBlocked(false);
         setIsRemoteBlurred(false);
         const video = remoteVideoRef.current;
-        if (video) {
-            video.setAttribute('playsinline', 'true');
-            video.setAttribute('webkit-playsinline', 'true');
-            video.srcObject = remoteStream;
-            if (remoteStream) {
-                void video
-                    .play()
-                    .then(() => {
-                        setRemotePlayBlocked(false);
-                        if (video.videoWidth > 0) {
-                            setIsRemoteVideoReady(true);
-                        }
-                    })
-                    .catch(() => {
-                        // iOS Safari may block unmuted autoplay until user taps
-                        setRemotePlayBlocked(true);
-                    });
-                if (video.readyState >= 2 && video.videoWidth > 0) {
-                    setIsRemoteVideoReady(true);
-                }
-            }
+        if (!video) {
+            return;
         }
+
+        video.setAttribute('playsinline', 'true');
+        video.setAttribute('webkit-playsinline', 'true');
+        video.srcObject = remoteStream;
+
+        if (!remoteStream) {
+            return;
+        }
+
+        const tryPlayAndReveal = () => {
+            void video
+                .play()
+                .then(() => {
+                    setRemotePlayBlocked(false);
+                    if (video.videoWidth > 0) {
+                        setIsRemoteVideoReady(true);
+                    }
+                })
+                .catch(() => {
+                    // iOS Safari may block unmuted autoplay until user taps
+                    setRemotePlayBlocked(true);
+                });
+            if (video.readyState >= 2 && video.videoWidth > 0) {
+                setIsRemoteVideoReady(true);
+            }
+        };
+
+        tryPlayAndReveal();
+
+        // Listen for video track unmute (fires on iOS/Android the instant first RTP frame arrives)
+        const videoTracks = remoteStream.getVideoTracks();
+        const handleTrackUnmute = () => {
+            tryPlayAndReveal();
+        };
+        videoTracks.forEach((track) => {
+            track.addEventListener('unmute', handleTrackUnmute);
+        });
+
+        // Lightweight safety poll that clears itself as soon as first video frame decodes
+        const readyCheckInterval = window.setInterval(() => {
+            if (video.videoWidth > 0 && video.readyState >= 2) {
+                setIsRemoteVideoReady(true);
+                setRemotePlayBlocked(false);
+                window.clearInterval(readyCheckInterval);
+            } else if (video.paused && remoteStream.active) {
+                void video.play().catch(() => {
+                    setRemotePlayBlocked(true);
+                });
+            }
+        }, 350);
+
+        return () => {
+            window.clearInterval(readyCheckInterval);
+            videoTracks.forEach((track) => {
+                track.removeEventListener('unmute', handleTrackUnmute);
+            });
+        };
     }, [remoteStream]);
 
     // Keyboard shortcuts: Esc = Next, M = Mute, C = Camera (ignored while typing)

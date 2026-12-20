@@ -9,6 +9,7 @@ import {
     Hand,
     Heart,
     HelpCircle,
+    Loader2,
     Maximize2,
     Minimize2,
     RotateCcw,
@@ -198,7 +199,11 @@ export default function GameHub({
 }: GameHubProps) {
     const truthDeckRef = useRef<string[]>([]);
     const dareDeckRef = useRef<string[]>([]);
+    const todThinkTimerRef = useRef<number | null>(null);
     const [todCooldown, setTodCooldown] = useState(0);
+    const [todThinking, setTodThinking] = useState<'truth' | 'dare' | null>(
+        null,
+    );
     const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
     const partnerLabel = partnerNickname ?? 'Stranger';
 
@@ -246,8 +251,16 @@ export default function GameHub({
         return () => window.clearInterval(timer);
     }, [tod.cooldownUntil]);
 
+    useEffect(() => {
+        return () => {
+            if (todThinkTimerRef.current !== null) {
+                window.clearTimeout(todThinkTimerRef.current);
+            }
+        };
+    }, []);
+
     const handleDrawTod = (mode: 'truth' | 'dare') => {
-        if (todCooldown > 0) {
+        if (todCooldown > 0 || todThinking !== null) {
             return;
         }
 
@@ -259,9 +272,16 @@ export default function GameHub({
         }
 
         const chosen = deckRef.current.pop();
-        if (chosen) {
-            onDrawTod(mode, chosen);
+        if (!chosen) {
+            return;
         }
+
+        setTodThinking(mode);
+        todThinkTimerRef.current = window.setTimeout(() => {
+            todThinkTimerRef.current = null;
+            setTodThinking(null);
+            onDrawTod(mode, chosen);
+        }, 650);
     };
 
     const bothRpsPicked = rps.myChoice !== null && rps.partnerChoice !== null;
@@ -699,7 +719,37 @@ export default function GameHub({
                                 : 'gap-3'
                         }`}
                     >
-                        {tod.prompt ? (
+                        {todThinking ? (
+                            <div
+                                className={`chikata-paper relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] ${
+                                    isExpanded
+                                        ? 'min-h-[140px] p-6 sm:p-8 md:min-h-[210px] md:p-10'
+                                        : 'min-h-[96px] p-4'
+                                } ${
+                                    todThinking === 'truth'
+                                        ? 'bg-[#A8DCFF]'
+                                        : 'bg-[#FFD6E8]'
+                                }`}
+                            >
+                                <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] md:h-12 md:w-12">
+                                    <Loader2
+                                        className="h-5 w-5 animate-spin text-[#0F7A4D] md:h-6 md:w-6"
+                                        strokeWidth={2.5}
+                                    />
+                                </div>
+                                <p
+                                    className={`font-black text-[#1A1D1A] ${
+                                        isExpanded
+                                            ? 'text-sm sm:text-lg md:text-2xl'
+                                            : 'text-xs'
+                                    }`}
+                                >
+                                    {todThinking === 'truth'
+                                        ? 'Thinking of a Truth...'
+                                        : 'Thinking of a Dare...'}
+                                </p>
+                            </div>
+                        ) : tod.prompt ? (
                             <div
                                 className={`chikata-paper relative overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
                                     isExpanded
@@ -756,7 +806,9 @@ export default function GameHub({
                         >
                             <button
                                 type="button"
-                                disabled={todCooldown > 0}
+                                disabled={
+                                    todCooldown > 0 || todThinking !== null
+                                }
                                 onClick={() => handleDrawTod('truth')}
                                 className={`chikata-btn chikata-paper relative inline-flex items-center justify-center gap-2 rounded-2xl bg-[#A8DCFF] font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55 ${
                                     isExpanded
@@ -773,14 +825,18 @@ export default function GameHub({
                                     strokeWidth={2.5}
                                 />
                                 <span>
-                                    {todCooldown > 0
-                                        ? `Truth (${todCooldown}s)`
-                                        : 'Truth'}
+                                    {todThinking === 'truth'
+                                        ? 'Thinking...'
+                                        : todCooldown > 0
+                                          ? `Truth (${todCooldown}s)`
+                                          : 'Truth'}
                                 </span>
                             </button>
                             <button
                                 type="button"
-                                disabled={todCooldown > 0}
+                                disabled={
+                                    todCooldown > 0 || todThinking !== null
+                                }
                                 onClick={() => handleDrawTod('dare')}
                                 className={`chikata-btn chikata-paper relative inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FFD6E8] font-black text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-55 ${
                                     isExpanded
@@ -797,9 +853,11 @@ export default function GameHub({
                                     strokeWidth={2.5}
                                 />
                                 <span>
-                                    {todCooldown > 0
-                                        ? `Dare (${todCooldown}s)`
-                                        : 'Dare'}
+                                    {todThinking === 'dare'
+                                        ? 'Thinking...'
+                                        : todCooldown > 0
+                                          ? `Dare (${todCooldown}s)`
+                                          : 'Dare'}
                                 </span>
                             </button>
                         </div>
