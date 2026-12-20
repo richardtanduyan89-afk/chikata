@@ -304,7 +304,7 @@ export default function GameHub({
     return (
         <div
             className={`chikata-panel chikata-panel-in relative mx-auto flex w-full flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200 ${
-                isExpanded ? 'h-full' : 'max-w-md'
+                isExpanded ? 'h-full' : 'h-full md:h-auto md:max-w-md'
             }`}
         >
             {/* Orchard-Green Cartoon Paper Header Strip */}
@@ -332,7 +332,7 @@ export default function GameHub({
                                     ? 'Minimize Games'
                                     : 'Full View Games (syncs both users)'
                             }
-                            className="chikata-btn inline-flex h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2 text-[10px] font-black text-[#1A1D1A] uppercase"
+                            className="chikata-btn hidden h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2 text-[10px] font-black text-[#1A1D1A] uppercase md:inline-flex"
                         >
                             {isExpanded ? (
                                 <Minimize2
@@ -405,10 +405,14 @@ export default function GameHub({
                 className={`chikata-paper relative bg-[#FFFDF5] ${
                     isExpanded
                         ? 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
-                        : 'px-3 py-3 sm:px-4 sm:py-3.5'
+                        : 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 md:block md:grow-0 md:overflow-visible md:px-4 md:py-3.5'
                 }`}
             >
-                <div className={isExpanded ? 'my-auto w-full' : 'w-full'}>
+                <div
+                    className={
+                        isExpanded ? 'my-auto w-full' : 'my-auto w-full md:my-0'
+                    }
+                >
                 {/* 1. Bato-Bato-Pik */}
                 {activeGame === 'rps' && (
                     <div

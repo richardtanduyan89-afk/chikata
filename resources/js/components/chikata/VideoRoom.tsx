@@ -531,23 +531,21 @@ export default function VideoRoom({
                     </div>
                 </header>
 
-                {/* Main Stage: 50/50 Cameras (full split normally; minimized cleanly when Games is in Full View) */}
+                {/* Main Stage: 50/50 Cameras (auto full-stage on mobile when Games opens; desktop keeps Mini/Full toggle) */}
                 <div
                     className={`flex min-h-0 grow flex-col ${
                         status === 'connected' && rps.isOpen
-                            ? isGamesExpanded
-                                ? 'gap-2.5 md:flex-row md:items-stretch md:gap-4'
-                                : 'md:flex-row md:items-stretch md:gap-4'
+                            ? 'gap-2.5 md:flex-row md:items-stretch md:gap-4'
                             : ''
                     }`}
                 >
-                    {/* 50/50 Split Video Cameras — minimized strip in Full Game Mode, full split otherwise */}
+                    {/* 50/50 Split Video Cameras — minimized strip on mobile whenever Games is open; desktop follows isGamesExpanded */}
                     <div
                         className={`grid min-h-0 gap-2.5 sm:gap-4 ${
-                            status === 'connected' &&
-                            rps.isOpen &&
-                            isGamesExpanded
-                                ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
+                            status === 'connected' && rps.isOpen
+                                ? isGamesExpanded
+                                    ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
+                                    : 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:grow md:grid-cols-2 md:grid-rows-1'
                                 : 'grow grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1'
                         }`}
                     >
@@ -921,13 +919,13 @@ export default function VideoRoom({
                         </section>
                     </div>
 
-                    {/* Games Hub Panel — Full View expands to fill entire stage & minimizes cams for both users */}
+                    {/* Games Hub Panel — auto full-stage on mobile; desktop supports sidebar or Full View */}
                     {status === 'connected' && rps.isOpen && (
                         <div
                             className={
                                 isGamesExpanded
                                     ? 'flex min-h-0 grow items-stretch justify-center overflow-hidden'
-                                    : 'fixed inset-x-3 bottom-20 z-25 max-h-[62dvh] overflow-y-auto md:static md:inset-auto md:flex md:max-h-none md:w-[400px] md:shrink-0 md:items-center md:overflow-visible lg:w-[430px]'
+                                    : 'flex min-h-0 grow items-stretch justify-center overflow-hidden md:w-[400px] md:grow-0 md:shrink-0 md:items-center md:overflow-visible lg:w-[430px]'
                             }
                         >
                             <GameHub
