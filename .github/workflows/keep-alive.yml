@@ -1,0 +1,14 @@
+name: Keep Chikata Awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Chikata health endpoint
+        run: curl -fsS --retry 2 --max-time 30 https://chikata.onrender.com/up > /dev/null
