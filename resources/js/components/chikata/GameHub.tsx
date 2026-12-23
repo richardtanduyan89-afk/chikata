@@ -19,7 +19,7 @@ import {
     Sparkles,
     X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type {
     ChessState,
     Connect4State,
@@ -249,7 +249,7 @@ function getRpsOutcome(mine: RpsChoice, theirs: RpsChoice) {
     return { text: 'YOU LOSE!', bg: 'bg-[#FFD6E8]' };
 }
 
-export default function GameHub({
+const GameHub = memo(function GameHub({
     activeGame,
     topGame = null,
     isExpanded,
@@ -2191,4 +2191,6 @@ export default function GameHub({
             </div>
         </div>
     );
-}
+});
+
+export default GameHub;

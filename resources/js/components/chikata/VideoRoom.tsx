@@ -22,15 +22,16 @@ import {
     VolumeX,
     X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import ChatBox from '@/components/chikata/ChatBox';
 import {
     ChristmasLights,
     SnowmanBuddy,
 } from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
-import GameHub from '@/components/chikata/GameHub';
 import ThemePicker from '@/components/chikata/ThemePicker';
+
+const GameHub = lazy(() => import('@/components/chikata/GameHub'));
 import {
     type ChikataThemeId,
     getThemeConfig,
@@ -1119,43 +1120,52 @@ export default function VideoRoom({
                                     : 'flex min-h-0 grow items-stretch justify-center overflow-hidden lg:w-[420px] lg:grow-0 lg:shrink-0 lg:items-center lg:overflow-visible'
                             }
                         >
-                            <GameHub
-                                activeGame={activeGame}
-                                topGame={topGame}
-                                isExpanded={isGamesExpanded}
-                                rps={rps}
-                                ttt={ttt}
-                                tod={tod}
-                                chess={chess}
-                                henyo={henyo}
-                                tot={tot}
-                                c4={c4}
-                                wyr={wyr}
-                                mem={mem}
-                                partnerNickname={partner?.nickname ?? null}
-                                onSelectGame={onSelectGame}
-                                onToggleExpand={onToggleGamesExpanded}
-                                onPickRps={onPickRps}
-                                onNextRpsRound={onNextRpsRound}
-                                onPlayTtt={onPlayTtt}
-                                onResetTtt={onResetTtt}
-                                onDrawTod={onDrawTod}
-                                onPlayChess={onPlayChess}
-                                onResetChess={onResetChess}
-                                onDrawHenyo={onDrawHenyo}
-                                onMarkHenyoCorrect={onMarkHenyoCorrect}
-                                onSwapHenyo={onSwapHenyo}
-                                onPickTot={onPickTot}
-                                onNextTotRound={onNextTotRound}
-                                onResetTot={onResetTot}
-                                onPlayC4={onPlayC4}
-                                onResetC4={onResetC4}
-                                onPickWyr={onPickWyr}
-                                onNextWyr={onNextWyr}
-                                onFlipMemory={onFlipMemory}
-                                onResetMemory={onResetMemory}
-                                onClose={onToggleRps}
-                            />
+                            <Suspense
+                                fallback={
+                                    <div className="chikata-panel chikata-paper flex h-40 w-full items-center justify-center gap-2 rounded-3xl bg-[#FFFDF5] text-xs font-black text-[#1A1D1A] uppercase">
+                                        <Loader2 className="h-4 w-4 animate-spin text-[#0F7A4D]" />
+                                        <span>Loading Games...</span>
+                                    </div>
+                                }
+                            >
+                                <GameHub
+                                    activeGame={activeGame}
+                                    topGame={topGame}
+                                    isExpanded={isGamesExpanded}
+                                    rps={rps}
+                                    ttt={ttt}
+                                    tod={tod}
+                                    chess={chess}
+                                    henyo={henyo}
+                                    tot={tot}
+                                    c4={c4}
+                                    wyr={wyr}
+                                    mem={mem}
+                                    partnerNickname={partner?.nickname ?? null}
+                                    onSelectGame={onSelectGame}
+                                    onToggleExpand={onToggleGamesExpanded}
+                                    onPickRps={onPickRps}
+                                    onNextRpsRound={onNextRpsRound}
+                                    onPlayTtt={onPlayTtt}
+                                    onResetTtt={onResetTtt}
+                                    onDrawTod={onDrawTod}
+                                    onPlayChess={onPlayChess}
+                                    onResetChess={onResetChess}
+                                    onDrawHenyo={onDrawHenyo}
+                                    onMarkHenyoCorrect={onMarkHenyoCorrect}
+                                    onSwapHenyo={onSwapHenyo}
+                                    onPickTot={onPickTot}
+                                    onNextTotRound={onNextTotRound}
+                                    onResetTot={onResetTot}
+                                    onPlayC4={onPlayC4}
+                                    onResetC4={onResetC4}
+                                    onPickWyr={onPickWyr}
+                                    onNextWyr={onNextWyr}
+                                    onFlipMemory={onFlipMemory}
+                                    onResetMemory={onResetMemory}
+                                    onClose={onToggleRps}
+                                />
+                            </Suspense>
                         </div>
                     )}
                 </div>

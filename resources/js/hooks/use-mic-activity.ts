@@ -45,9 +45,10 @@ export function useMicActivity(
         }
 
         const data = new Uint8Array(analyser.fftSize);
+        let currentlySpeaking = false;
 
         const interval = window.setInterval(() => {
-            if (!active || !analyser || !audioCtx) {
+            if (!active || !analyser || !audioCtx || document.hidden) {
                 return;
             }
 
@@ -67,8 +68,12 @@ export function useMicActivity(
 
             if (rms >= SPEAK_THRESHOLD) {
                 lastSpokeAt = now;
-                setIsSpeaking(true);
-            } else if (now - lastSpokeAt > HOLD_MS) {
+                if (!currentlySpeaking) {
+                    currentlySpeaking = true;
+                    setIsSpeaking(true);
+                }
+            } else if (currentlySpeaking && now - lastSpokeAt > HOLD_MS) {
+                currentlySpeaking = false;
                 setIsSpeaking(false);
             }
         }, POLL_MS);

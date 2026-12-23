@@ -96,8 +96,8 @@ function ActiveChikataSession({
 
     const inSession = status !== 'idle' && status !== 'requesting_media';
 
-    // Poll online count every 10s (keeps Render Free CPU/RAM light; auto-pauses when tab is hidden)
-    usePoll(10000, { only: ['onlineCount'] });
+    // Poll online count every 15s (keeps Render Free CPU/RAM light; auto-pauses when tab is hidden)
+    usePoll(15000, { only: ['onlineCount'] });
 
     return inSession ? (
         <VideoRoom

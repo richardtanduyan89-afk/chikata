@@ -228,6 +228,7 @@
 
 .chikata-leaf-fall {
     will-change: transform, opacity;
+    contain: layout style;
     animation-name: chikata-leaf-fall;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
@@ -290,6 +291,7 @@
 
 .chikata-wind-glide {
     will-change: transform, opacity;
+    contain: layout style;
     animation-name: chikata-wind-glide;
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
     animation-iteration-count: infinite;
@@ -299,11 +301,20 @@
     0%,
     100% {
         opacity: 1;
-        filter: drop-shadow(0 0 5px currentColor);
     }
     50% {
-        opacity: 0.48;
-        filter: drop-shadow(0 0 1px currentColor);
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chikata-leaf-fall,
+    .chikata-leaf-sway,
+    .chikata-wind-glide,
+    .chikata-bulb-a,
+    .chikata-bulb-b,
+    .chikata-snowman-bob {
+        animation: none !important;
     }
 }
 
