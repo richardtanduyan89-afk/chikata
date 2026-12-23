@@ -207,10 +207,10 @@ export default function ChikataAdmin({
     return (
         <>
             <Head title="Chikata Admin Dashboard" />
-            <div className="chikata-paper chikata-dots min-h-dvh bg-[#0F7A4D] p-3 text-[#1A1D1A] sm:p-6">
-                <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+            <div className="chikata-dots min-h-dvh bg-[#0F7A4D] p-3 text-[#1A1D1A] sm:p-5 lg:p-6">
+                <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
                     {/* Top Bar */}
-                    <header className="chikata-paper chikata-panel flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFDF5] px-4 py-3 sm:px-6">
+                    <header className="chikata-panel relative flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFDF5] px-4 py-3 sm:px-6">
                         <div className="flex items-center gap-2.5">
                             <span className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]">
                                 <Shield className="h-5 w-5" strokeWidth={2.5} />
@@ -253,305 +253,385 @@ export default function ChikataAdmin({
                     )}
 
                     {/* Live Stats Row */}
-                    <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        <div className="chikata-paper rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] p-3.5 shadow-[4px_4px_0_#1A1D1A]">
+                    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        <div className="relative rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:p-4">
                             <div className="flex items-center justify-between text-[11px] font-black uppercase">
                                 <span>Online Now</span>
                                 <Users className="h-4 w-4" strokeWidth={2.5} />
                             </div>
-                            <p className="mt-1 text-2xl font-black">
+                            <p className="mt-1 text-2xl font-black sm:text-3xl">
                                 {snapshot?.online_count ?? 0}
                             </p>
                         </div>
-                        <div className="chikata-paper rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] p-3.5 shadow-[4px_4px_0_#1A1D1A]">
+                        <div className="relative rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:p-4">
                             <div className="flex items-center justify-between text-[11px] font-black uppercase">
                                 <span>In Queue</span>
                                 <Users className="h-4 w-4" strokeWidth={2.5} />
                             </div>
-                            <p className="mt-1 text-2xl font-black">
+                            <p className="mt-1 text-2xl font-black sm:text-3xl">
                                 {snapshot?.waiting_count ?? 0}
                             </p>
                         </div>
-                        <div className="chikata-paper rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-3.5 shadow-[4px_4px_0_#1A1D1A]">
+                        <div className="relative rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:p-4">
                             <div className="flex items-center justify-between text-[11px] font-black uppercase">
                                 <span>Active Bans</span>
                                 <Ban className="h-4 w-4" strokeWidth={2.5} />
                             </div>
-                            <p className="mt-1 text-2xl font-black">{bans.length}</p>
+                            <p className="mt-1 text-2xl font-black sm:text-3xl">
+                                {bans.length}
+                            </p>
                         </div>
-                        <div className="chikata-paper rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] p-3.5 shadow-[4px_4px_0_#1A1D1A]">
+                        <div className="relative rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:p-4">
                             <div className="flex items-center justify-between text-[11px] font-black uppercase">
                                 <span>Reports</span>
-                                <AlertTriangle className="h-4 w-4" strokeWidth={2.5} />
+                                <AlertTriangle
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
                             </div>
-                            <p className="mt-1 text-2xl font-black">{reports.length}</p>
+                            <p className="mt-1 text-2xl font-black sm:text-3xl">
+                                {reports.length}
+                            </p>
                         </div>
                     </section>
 
-                    {/* Most Played Games Analytics */}
-                    <section className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                                <BarChart3
-                                    className="h-4 w-4 text-[#0F7A4D]"
-                                    strokeWidth={2.5}
-                                />
-                                <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
-                                    Most Played Games ({totalGamePlays} plays)
-                                </h2>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                {topGame && (
-                                    <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black uppercase shadow-[2px_2px_0_#1A1D1A]">
-                                        <Trophy
-                                            className="h-3 w-3"
+                    {/* Responsive 2-Column Main Grid on Desktop, Clean Stack on Mobile */}
+                    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+                        {/* Left Column: Game Analytics + Manual Ban */}
+                        <div className="flex flex-col gap-4 lg:col-span-7">
+                            {/* Most Played Games Analytics */}
+                            <section className="chikata-panel relative rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <BarChart3
+                                            className="h-4 w-4 text-[#0F7A4D]"
                                             strokeWidth={2.5}
                                         />
-                                        <span>
-                                            #1 {topGame.name} ({topGame.percent}%)
-                                        </span>
-                                    </span>
+                                        <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
+                                            Most Played Games ({totalGamePlays}{' '}
+                                            {totalGamePlays === 1
+                                                ? 'play'
+                                                : 'plays'}
+                                            )
+                                        </h2>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {topGame && (
+                                            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                                <Trophy
+                                                    className="h-3 w-3"
+                                                    strokeWidth={2.5}
+                                                />
+                                                <span>
+                                                    #1 {topGame.name} (
+                                                    {topGame.percent}%)
+                                                </span>
+                                            </span>
+                                        )}
+                                        {totalGamePlays > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.post(
+                                                        resetGameStatsAction.url(),
+                                                    )
+                                                }
+                                                className="chikata-btn rounded-xl bg-[#FDF6E3] px-2.5 py-1 text-[10px] font-black uppercase"
+                                            >
+                                                Reset
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {totalGamePlays === 0 ? (
+                                    <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
+                                        No game plays recorded yet — once users
+                                        pick a game during a video call,
+                                        rankings appear here!
+                                    </p>
+                                ) : (
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                        {gameStats.map((game, idx) => (
+                                            <div
+                                                key={game.id}
+                                                className="flex flex-col gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2.5"
+                                            >
+                                                <div className="flex items-center justify-between gap-1 text-[11px] font-black">
+                                                    <span className="truncate">
+                                                        #{idx + 1} {game.name}
+                                                    </span>
+                                                    <span className="shrink-0">
+                                                        {game.plays} (
+                                                        {game.percent}%)
+                                                    </span>
+                                                </div>
+                                                <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#1A1D1A] bg-[#FFFDF5]">
+                                                    <div
+                                                        className={`h-full rounded-full transition-all duration-300 ${
+                                                            idx === 0
+                                                                ? 'bg-[#E84C3D]'
+                                                                : idx === 1
+                                                                  ? 'bg-[#FBE37A]'
+                                                                  : idx === 2
+                                                                    ? 'bg-[#9BE7B8]'
+                                                                    : 'bg-[#A8DCFF]'
+                                                        }`}
+                                                        style={{
+                                                            width: `${Math.max(
+                                                                game.plays > 0
+                                                                    ? 8
+                                                                    : 0,
+                                                                game.percent,
+                                                            )}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
                                 )}
-                                {totalGamePlays > 0 && (
+                            </section>
+
+                            {/* Manual Ban + Quick Actions */}
+                            <section className="chikata-panel relative rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
+                                        Manual Ban &amp; Maintenance
+                                    </h2>
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post(
-                                                resetGameStatsAction.url(),
+                                            router.post(clearQueueAction.url())
+                                        }
+                                        className="chikata-btn rounded-xl bg-[#FDF6E3] px-3 py-1 text-[11px] font-black uppercase"
+                                    >
+                                        Flush Waiting Queue
+                                    </button>
+                                </div>
+
+                                <form
+                                    onSubmit={handleManualBan}
+                                    className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+                                >
+                                    <input
+                                        type="text"
+                                        required
+                                        value={banForm.data.target}
+                                        onChange={(e) =>
+                                            banForm.setData(
+                                                'target',
+                                                e.target.value,
                                             )
                                         }
-                                        className="chikata-btn rounded-xl bg-[#FDF6E3] px-2.5 py-1 text-[10px] font-black uppercase"
-                                    >
-                                        Reset
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-
-                        {totalGamePlays === 0 ? (
-                            <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
-                                No game plays recorded yet — once users pick a
-                                game during a video call, rankings appear here!
-                            </p>
-                        ) : (
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                {gameStats.map((game, idx) => (
-                                    <div
-                                        key={game.id}
-                                        className="flex flex-col gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2"
-                                    >
-                                        <div className="flex items-center justify-between text-xs font-black">
-                                            <span>
-                                                #{idx + 1} {game.name}
-                                            </span>
-                                            <span>
-                                                {game.plays} ({game.percent}%)
-                                            </span>
-                                        </div>
-                                        <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#1A1D1A] bg-[#FFFDF5]">
-                                            <div
-                                                className={`h-full rounded-full transition-all duration-300 ${
-                                                    idx === 0
-                                                        ? 'bg-[#9BE7B8]'
-                                                        : idx === 1
-                                                          ? 'bg-[#FBE37A]'
-                                                          : idx === 2
-                                                            ? 'bg-[#A8DCFF]'
-                                                            : 'bg-[#FFD6E8]'
-                                                }`}
-                                                style={{
-                                                    width: `${Math.max(
-                                                        game.plays > 0 ? 6 : 0,
-                                                        game.percent,
-                                                    )}%`,
-                                                }}
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-
-                    {/* Manual Ban + Quick Actions */}
-                    <section className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
-                                Manual Ban &amp; Maintenance
-                            </h2>
-                            <button
-                                type="button"
-                                onClick={() => router.post(clearQueueAction.url())}
-                                className="chikata-btn rounded-xl bg-[#FDF6E3] px-3 py-1 text-[11px] font-black uppercase"
-                            >
-                                Flush Waiting Queue
-                            </button>
-                        </div>
-
-                        <form
-                            onSubmit={handleManualBan}
-                            className="grid grid-cols-1 gap-2.5 sm:grid-cols-5"
-                        >
-                            <input
-                                type="text"
-                                required
-                                value={banForm.data.target}
-                                onChange={(e) => banForm.setData('target', e.target.value)}
-                                placeholder="IP address or IP Hash..."
-                                className="rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 text-xs font-bold sm:col-span-2"
-                            />
-                            <input
-                                type="text"
-                                value={banForm.data.nickname}
-                                onChange={(e) => banForm.setData('nickname', e.target.value)}
-                                placeholder="Nickname (optional)"
-                                className="rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 text-xs font-bold"
-                            />
-                            <select
-                                value={banForm.data.duration_hours}
-                                onChange={(e) =>
-                                    banForm.setData('duration_hours', Number(e.target.value))
-                                }
-                                className="rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 text-xs font-bold"
-                            >
-                                <option value={1}>1 Hour</option>
-                                <option value={24}>24 Hours</option>
-                                <option value={168}>7 Days</option>
-                                <option value={720}>30 Days</option>
-                            </select>
-                            <button
-                                type="submit"
-                                disabled={banForm.processing}
-                                className="chikata-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#E84C3D] px-3 py-2 text-xs font-black text-[#FFFDF5] uppercase"
-                            >
-                                <Ban className="h-3.5 w-3.5" strokeWidth={2.5} />
-                                <span>Ban User</span>
-                            </button>
-                        </form>
-                    </section>
-
-                    {/* Active Bans List */}
-                    <section className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
-                        <h2 className="mb-3 text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
-                            Active Bans ({bans.length})
-                        </h2>
-
-                        {bans.length === 0 ? (
-                            <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
-                                No currently banned users.
-                            </p>
-                        ) : (
-                            <div className="flex flex-col gap-2">
-                                {bans.map((ban) => (
-                                    <div
-                                        key={ban.ip_hash}
-                                        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5"
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                <span className="text-xs font-black">
-                                                    {ban.nickname}
-                                                </span>
-                                                <span className="rounded-md border border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-[10px] font-black uppercase">
-                                                    {ban.reason}
-                                                </span>
-                                                <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px] font-black">
-                                                    {formatRemaining(ban.expires_at)}
-                                                </span>
-                                            </div>
-                                            <p className="mt-0.5 text-[11px] font-semibold text-[#1A1D1A]/65">
-                                                ID: {ban.ip_hash.slice(0, 14)}… · Banned{' '}
-                                                {formatTime(ban.banned_at)}
-                                            </p>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => handleUnban(ban.ip_hash)}
-                                            className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#9BE7B8] px-3 py-1.5 text-[11px] font-black uppercase"
+                                        placeholder="IP address or IP Hash..."
+                                        className="rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 text-xs font-bold sm:col-span-2"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={banForm.data.nickname}
+                                        onChange={(e) =>
+                                            banForm.setData(
+                                                'nickname',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="Nickname (optional)"
+                                        className="rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 text-xs font-bold"
+                                    />
+                                    <div className="flex gap-2">
+                                        <select
+                                            value={banForm.data.duration_hours}
+                                            onChange={(e) =>
+                                                banForm.setData(
+                                                    'duration_hours',
+                                                    Number(e.target.value),
+                                                )
+                                            }
+                                            className="grow rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-2.5 py-2 text-xs font-bold"
                                         >
-                                            <Unlock className="h-3.5 w-3.5" strokeWidth={2.5} />
-                                            <span>Unban</span>
+                                            <option value={1}>1 Hour</option>
+                                            <option value={24}>24 Hours</option>
+                                            <option value={168}>7 Days</option>
+                                            <option value={720}>30 Days</option>
+                                        </select>
+                                        <button
+                                            type="submit"
+                                            disabled={banForm.processing}
+                                            className="chikata-btn inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#E84C3D] px-4 py-2 text-xs font-black text-[#FFFDF5] uppercase"
+                                        >
+                                            <Ban
+                                                className="h-3.5 w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Ban</span>
                                         </button>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-
-                    {/* Recent Reports Log */}
-                    <section className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
-                        <div className="mb-3 flex items-center justify-between gap-2">
-                            <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
-                                Recent User Reports ({reports.length})
-                            </h2>
-                            {reports.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => router.post(clearReportsAction.url())}
-                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FFD6E8] px-2.5 py-1 text-[10px] font-black uppercase"
-                                >
-                                    <Trash2 className="h-3 w-3" strokeWidth={2.5} />
-                                    <span>Clear Log</span>
-                                </button>
-                            )}
+                                </form>
+                            </section>
                         </div>
 
-                        {reports.length === 0 ? (
-                            <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
-                                No abuse reports logged yet.
-                            </p>
-                        ) : (
-                            <div className="flex flex-col gap-2">
-                                {reports.map((rep) => {
-                                    const alreadyBanned = bannedHashSet.has(
-                                        rep.offender_ip_hash,
-                                    );
-                                    return (
-                                        <div
-                                            key={rep.id}
-                                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5"
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <span className="text-xs font-black">
-                                                        {rep.offender_nickname}
-                                                    </span>
-                                                    <span className="rounded-md border border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-[10px] font-black uppercase">
-                                                        {rep.reason}
-                                                    </span>
-                                                    {alreadyBanned && (
-                                                        <span className="rounded-md border border-[#1A1D1A] bg-[#E84C3D] px-1.5 py-0.5 text-[10px] font-black text-[#FFFDF5] uppercase">
-                                                            Banned
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <p className="mt-0.5 text-[11px] font-semibold text-[#1A1D1A]/65">
-                                                    Reported by {rep.reporter_nickname} ·{' '}
-                                                    {formatTime(rep.reported_at)} · ID:{' '}
-                                                    {rep.offender_ip_hash.slice(0, 14)}…
-                                                </p>
-                                            </div>
+                        {/* Right Column: Active Bans + Recent Reports */}
+                        <div className="flex flex-col gap-4 lg:col-span-5">
+                            {/* Active Bans List */}
+                            <section className="chikata-panel relative rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
+                                <h2 className="mb-3 text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
+                                    Active Bans ({bans.length})
+                                </h2>
 
-                                            {!alreadyBanned && (
+                                {bans.length === 0 ? (
+                                    <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
+                                        No currently banned users.
+                                    </p>
+                                ) : (
+                                    <div className="flex max-h-72 flex-col gap-2 overflow-y-auto pr-0.5">
+                                        {bans.map((ban) => (
+                                            <div
+                                                key={ban.ip_hash}
+                                                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5"
+                                            >
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="text-xs font-black">
+                                                            {ban.nickname}
+                                                        </span>
+                                                        <span className="rounded-md border border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-[10px] font-black uppercase">
+                                                            {ban.reason}
+                                                        </span>
+                                                        <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px] font-black">
+                                                            {formatRemaining(
+                                                                ban.expires_at,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-0.5 text-[11px] font-semibold text-[#1A1D1A]/65">
+                                                        ID:{' '}
+                                                        {ban.ip_hash.slice(
+                                                            0,
+                                                            12,
+                                                        )}
+                                                        … ·{' '}
+                                                        {formatTime(
+                                                            ban.banned_at,
+                                                        )}
+                                                    </p>
+                                                </div>
+
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleQuickBan(rep)}
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#E84C3D] px-3 py-1.5 text-[11px] font-black text-[#FFFDF5] uppercase"
+                                                    onClick={() =>
+                                                        handleUnban(ban.ip_hash)
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#9BE7B8] px-3 py-1.5 text-[11px] font-black uppercase"
                                                 >
-                                                    <Ban
+                                                    <Unlock
                                                         className="h-3.5 w-3.5"
                                                         strokeWidth={2.5}
                                                     />
-                                                    <span>Ban 24h</span>
+                                                    <span>Unban</span>
                                                 </button>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </section>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </section>
+
+                            {/* Recent Reports Log */}
+                            <section className="chikata-panel relative rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
+                                <div className="mb-3 flex items-center justify-between gap-2">
+                                    <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
+                                        Recent User Reports ({reports.length})
+                                    </h2>
+                                    {reports.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post(
+                                                    clearReportsAction.url(),
+                                                )
+                                            }
+                                            className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#FFD6E8] px-2.5 py-1 text-[10px] font-black uppercase"
+                                        >
+                                            <Trash2
+                                                className="h-3 w-3"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Clear Log</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {reports.length === 0 ? (
+                                    <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
+                                        No abuse reports logged yet.
+                                    </p>
+                                ) : (
+                                    <div className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-0.5">
+                                        {reports.map((rep) => {
+                                            const alreadyBanned =
+                                                bannedHashSet.has(
+                                                    rep.offender_ip_hash,
+                                                );
+                                            return (
+                                                <div
+                                                    key={rep.id}
+                                                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span className="text-xs font-black">
+                                                                {
+                                                                    rep.offender_nickname
+                                                                }
+                                                            </span>
+                                                            <span className="rounded-md border border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-[10px] font-black uppercase">
+                                                                {rep.reason}
+                                                            </span>
+                                                            {alreadyBanned && (
+                                                                <span className="rounded-md border border-[#1A1D1A] bg-[#E84C3D] px-1.5 py-0.5 text-[10px] font-black text-[#FFFDF5] uppercase">
+                                                                    Banned
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="mt-0.5 text-[11px] font-semibold text-[#1A1D1A]/65">
+                                                            By{' '}
+                                                            {
+                                                                rep.reporter_nickname
+                                                            }{' '}
+                                                            ·{' '}
+                                                            {formatTime(
+                                                                rep.reported_at,
+                                                            )}
+                                                        </p>
+                                                    </div>
+
+                                                    {!alreadyBanned && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleQuickBan(
+                                                                    rep,
+                                                                )
+                                                            }
+                                                            className="chikata-btn inline-flex items-center gap-1 rounded-xl bg-[#E84C3D] px-3 py-1.5 text-[11px] font-black text-[#FFFDF5] uppercase"
+                                                        >
+                                                            <Ban
+                                                                className="h-3.5 w-3.5"
+                                                                strokeWidth={
+                                                                    2.5
+                                                                }
+                                                            />
+                                                            <span>Ban 24h</span>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </section>
+                        </div>
+                    </div>
                 </div>
             </div>
         </>
