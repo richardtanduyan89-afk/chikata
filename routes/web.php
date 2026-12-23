@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\ChikataAdminController;
 use App\Http\Controllers\ChikataBroadcastAuthController;
 use App\Http\Controllers\ChikataController;
+use App\Http\Middleware\EnsureChikataAdmin;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ChikataController::class, 'index'])->name('home');
@@ -51,6 +53,23 @@ Route::prefix('chikata')
         Route::post('/broadcasting/auth', ChikataBroadcastAuthController::class)
             ->middleware('throttle:chikata-auth')
             ->name('broadcasting.auth');
+    });
+
+Route::prefix('admin')
+    ->name('chikata.admin.')
+    ->group(function (): void {
+        Route::get('/', [ChikataAdminController::class, 'index'])->name('index');
+        Route::post('/login', [ChikataAdminController::class, 'login'])
+            ->middleware('throttle:6,1')
+            ->name('login');
+
+        Route::middleware([EnsureChikataAdmin::class])->group(function (): void {
+            Route::post('/logout', [ChikataAdminController::class, 'logout'])->name('logout');
+            Route::post('/ban', [ChikataAdminController::class, 'ban'])->name('ban');
+            Route::post('/unban', [ChikataAdminController::class, 'unban'])->name('unban');
+            Route::post('/reports/clear', [ChikataAdminController::class, 'clearReports'])->name('reports.clear');
+            Route::post('/queue/clear', [ChikataAdminController::class, 'clearQueue'])->name('queue.clear');
+        });
     });
 
 Route::middleware(['auth', 'verified'])->group(function () {

@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         @php
-            $isPrivateRoute = request()->is('dashboard', 'settings*', 'login', 'register', 'forgot-password', 'reset-password*', 'two-factor-challenge*', 'user/*');
+            $isPrivateRoute = request()->is('admin', 'admin/*', 'dashboard', 'settings*', 'login', 'register', 'forgot-password', 'reset-password*', 'two-factor-challenge*', 'user/*');
             $seoTitle = 'Chikata — Free Pinoy Random Video Chat & Mini-Games';
             $seoDescription = 'Tambay ug chika live sa Chikata! Free Pinoy random video chat with no sign-up, plus built-in Truth or Dare, Chess, Tic-Tac-Toe, Bato-Pik, and Duo Selfie.';
             $canonicalUrl = url()->current();

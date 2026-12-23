@@ -9,4 +9,5 @@ return [
     'relay_only' => (bool) env('WEBRTC_RELAY_ONLY', false),
     'ga_measurement_id' => trim((string) env('GA_MEASUREMENT_ID', '')),
     'cf_analytics_token' => trim((string) env('CF_ANALYTICS_TOKEN', '')),
+    'admin_password' => (string) env('CHIKATA_ADMIN_PASSWORD', ''),
 ];

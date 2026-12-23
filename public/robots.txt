@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /chikata/
+Disallow: /admin
 Disallow: /dashboard
 Disallow: /settings
 Disallow: /login

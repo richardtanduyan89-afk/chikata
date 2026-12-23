@@ -53,6 +53,10 @@ class MatchmakingService
 
     private const string ONLINE_COUNT_KEY = 'chikata:online_count';
 
+    private const string ADMIN_BANS_KEY = 'chikata:admin:bans';
+
+    private const string ADMIN_REPORTS_KEY = 'chikata:admin:reports';
+
     private const int WAITING_COUNT_TTL_SECONDS = 3;
 
     private const int ONLINE_COUNT_TTL_SECONDS = 3;
@@ -164,6 +168,8 @@ class MatchmakingService
 
                 $offender = $this->getPeer($offenderPeerId);
                 $offenderIpHash = $offender['ip_hash'] ?? '';
+                $offenderNickname = $offender['nickname'] ?? 'Stranger';
+                $reporterNickname = $reporter['nickname'] ?? 'User';
 
                 Log::warning('Chikata user reported', [
                     'room_id' => $roomId,
@@ -193,10 +199,25 @@ class MatchmakingService
                         $banTtl = $reason === 'inappropriate'
                             ? self::INAPPROPRIATE_BAN_TTL_SECONDS
                             : self::IP_BAN_TTL_SECONDS;
-                        Cache::put($this->banKey($offenderIpHash), true, $banTtl);
+                        $this->recordActiveBan(
+                            ipHash: $offenderIpHash,
+                            nickname: $offenderNickname,
+                            reason: $reason,
+                            ttlSeconds: $banTtl,
+                        );
                         Cache::forget($this->peerKey($offenderPeerId));
                         $banned = true;
                     }
+
+                    $this->recordAdminReport([
+                        'id' => (string) Str::uuid(),
+                        'offender_nickname' => $offenderNickname,
+                        'reporter_nickname' => $reporterNickname,
+                        'offender_ip_hash' => $offenderIpHash,
+                        'reason' => $reason,
+                        'auto_banned' => $banned,
+                        'reported_at' => now()->getTimestamp(),
+                    ]);
                 }
 
                 $queue = $this->pruneQueue($this->getQueue(), $offenderPeerId);
@@ -1106,6 +1127,177 @@ class MatchmakingService
     private function reportKey(string $ipHash): string
     {
         return 'chikata:reports:ip:'.$ipHash;
+    }
+
+    /**
+     * Return live stats, active bans, and recent reports for the owner admin panel.
+     *
+     * @return array{
+     *     online_count: int,
+     *     waiting_count: int,
+     *     bans: list<array{ip_hash: string, nickname: string, reason: string, banned_at: int, expires_at: int}>,
+     *     reports: list<array{id: string, offender_nickname: string, reporter_nickname: string, offender_ip_hash: string, reason: string, auto_banned: bool, reported_at: int}>
+     * }
+     */
+    public function getAdminSnapshot(): array
+    {
+        $now = now()->getTimestamp();
+        $rawBans = Cache::get(self::ADMIN_BANS_KEY, []);
+        $activeBans = [];
+
+        if (is_array($rawBans)) {
+            foreach ($rawBans as $ipHash => $ban) {
+                if (
+                    is_string($ipHash)
+                    && is_array($ban)
+                    && is_int($ban['expires_at'] ?? null)
+                    && $ban['expires_at'] > $now
+                    && Cache::has($this->banKey($ipHash))
+                ) {
+                    $activeBans[$ipHash] = [
+                        'ip_hash' => $ipHash,
+                        'nickname' => is_string($ban['nickname'] ?? null) ? $ban['nickname'] : 'Stranger',
+                        'reason' => is_string($ban['reason'] ?? null) ? $ban['reason'] : 'manual',
+                        'banned_at' => is_int($ban['banned_at'] ?? null) ? $ban['banned_at'] : $now,
+                        'expires_at' => $ban['expires_at'],
+                    ];
+                }
+            }
+        }
+
+        Cache::put(self::ADMIN_BANS_KEY, $activeBans, 86400 * 30);
+
+        $rawReports = Cache::get(self::ADMIN_REPORTS_KEY, []);
+        $reports = [];
+
+        if (is_array($rawReports)) {
+            foreach ($rawReports as $entry) {
+                if (
+                    is_array($entry)
+                    && is_string($entry['id'] ?? null)
+                    && is_string($entry['offender_ip_hash'] ?? null)
+                ) {
+                    $reports[] = [
+                        'id' => $entry['id'],
+                        'offender_nickname' => is_string($entry['offender_nickname'] ?? null) ? $entry['offender_nickname'] : 'Stranger',
+                        'reporter_nickname' => is_string($entry['reporter_nickname'] ?? null) ? $entry['reporter_nickname'] : 'User',
+                        'offender_ip_hash' => $entry['offender_ip_hash'],
+                        'reason' => is_string($entry['reason'] ?? null) ? $entry['reason'] : 'other',
+                        'auto_banned' => (bool) ($entry['auto_banned'] ?? false),
+                        'reported_at' => is_int($entry['reported_at'] ?? null) ? $entry['reported_at'] : $now,
+                    ];
+                }
+            }
+        }
+
+        usort($activeBans, fn (array $a, array $b): int => $b['banned_at'] <=> $a['banned_at']);
+
+        return [
+            'online_count' => $this->getOnlineCount(),
+            'waiting_count' => $this->getWaitingCount(),
+            'bans' => array_values($activeBans),
+            'reports' => $reports,
+        ];
+    }
+
+    /**
+     * Manually ban a user by either their raw IP address or 64-char SHA-256 IP hash.
+     */
+    public function banByIpOrHash(
+        string $target,
+        string $reason = 'manual',
+        int $ttlSeconds = 86400,
+        string $nickname = 'Manual Ban',
+    ): string {
+        $cleaned = trim($target);
+        $ipHash = preg_match('/^[a-f0-9]{64}$/i', $cleaned) === 1
+            ? Str::lower($cleaned)
+            : $this->hashIp($cleaned);
+
+        if ($ipHash !== '') {
+            $this->recordActiveBan(
+                ipHash: $ipHash,
+                nickname: $this->normalizeNickname($nickname),
+                reason: Str::limit(trim($reason) !== '' ? trim($reason) : 'manual', 40, ''),
+                ttlSeconds: max(60, min($ttlSeconds, 86400 * 30)),
+            );
+        }
+
+        return $ipHash;
+    }
+
+    /**
+     * Immediately remove an active IP ban and reset its report strike counter.
+     */
+    public function unbanByIpHash(string $ipHash): void
+    {
+        $cleaned = Str::lower(trim($ipHash));
+        if ($cleaned === '') {
+            return;
+        }
+
+        Cache::forget($this->banKey($cleaned));
+        Cache::forget($this->reportKey($cleaned));
+
+        $bans = Cache::get(self::ADMIN_BANS_KEY, []);
+        if (is_array($bans) && isset($bans[$cleaned])) {
+            unset($bans[$cleaned]);
+            Cache::put(self::ADMIN_BANS_KEY, $bans, 86400 * 30);
+        }
+    }
+
+    /**
+     * Clear the recent abuse reports log.
+     */
+    public function clearReports(): void
+    {
+        Cache::forget(self::ADMIN_REPORTS_KEY);
+    }
+
+    /**
+     * Flush any stale entries from the matchmaking waiting queue.
+     */
+    public function clearQueue(): void
+    {
+        Cache::lock(self::QUEUE_LOCK_KEY, 5)->block(5, function (): void {
+            Cache::put(self::QUEUE_KEY, [], self::PEER_TTL_SECONDS);
+            Cache::put(self::WAITING_COUNT_KEY, 0, self::WAITING_COUNT_TTL_SECONDS);
+        });
+    }
+
+    private function recordActiveBan(
+        string $ipHash,
+        string $nickname,
+        string $reason,
+        int $ttlSeconds,
+    ): void {
+        $now = now()->getTimestamp();
+        Cache::put($this->banKey($ipHash), true, $ttlSeconds);
+
+        $bans = Cache::get(self::ADMIN_BANS_KEY, []);
+        $map = is_array($bans) ? $bans : [];
+        $map[$ipHash] = [
+            'ip_hash' => $ipHash,
+            'nickname' => $nickname,
+            'reason' => $reason,
+            'banned_at' => $now,
+            'expires_at' => $now + $ttlSeconds,
+        ];
+
+        Cache::put(self::ADMIN_BANS_KEY, $map, 86400 * 30);
+    }
+
+    /**
+     * @param  array{id: string, offender_nickname: string, reporter_nickname: string, offender_ip_hash: string, reason: string, auto_banned: bool, reported_at: int}  $entry
+     */
+    private function recordAdminReport(array $entry): void
+    {
+        $existing = Cache::get(self::ADMIN_REPORTS_KEY, []);
+        $list = is_array($existing) ? $existing : [];
+        array_unshift($list, $entry);
+        $list = array_slice($list, 0, 50);
+
+        Cache::put(self::ADMIN_REPORTS_KEY, $list, 86400 * 14);
     }
 
     private function banKey(string $ipHash): string
