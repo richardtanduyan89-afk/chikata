@@ -432,24 +432,31 @@ XML;
 
     private function fetchMyMemoryTranslation(string $text, string $target): ?string
     {
-        try {
-            $source = $target === 'en' ? 'ceb' : 'en';
-            $response = Http::timeout(5)->get('https://api.mymemory.translated.net/get', [
-                'q' => $text,
-                'langpair' => "{$source}|{$target}",
-            ]);
+        $sources = $target === 'en' ? ['ceb', 'tl'] : ['ceb', 'en'];
 
-            if ($response->successful()) {
-                $translated = $response->json('responseData.translatedText');
-                if (is_string($translated)) {
-                    $cleaned = trim(html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-                    if ($cleaned !== '' && ! str_contains(strtoupper($cleaned), 'MYMEMORY WARNING')) {
-                        return $cleaned;
+        foreach ($sources as $source) {
+            try {
+                $response = Http::timeout(5)->get('https://api.mymemory.translated.net/get', [
+                    'q' => $text,
+                    'langpair' => "{$source}|{$target}",
+                ]);
+
+                if ($response->successful()) {
+                    $translated = $response->json('responseData.translatedText');
+                    if (is_string($translated)) {
+                        $cleaned = trim(html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                        if (
+                            $cleaned !== ''
+                            && ! str_contains(strtoupper($cleaned), 'MYMEMORY WARNING')
+                            && mb_strtolower($cleaned) !== mb_strtolower($text)
+                        ) {
+                            return $cleaned;
+                        }
                     }
                 }
+            } catch (\Throwable) {
+                // Try next source pair
             }
-        } catch (\Throwable) {
-            // Ignore network error
         }
 
         return null;

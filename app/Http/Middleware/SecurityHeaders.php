@@ -44,7 +44,12 @@ class SecurityHeaders
 
         $scriptSrc = ["'self'", "'unsafe-inline'"];
         $styleSrc = ["'self'", "'unsafe-inline'"];
-        $connectSrc = ["'self'", $wsOrigin];
+        $connectSrc = [
+            "'self'",
+            $wsOrigin,
+            'https://translate.googleapis.com',
+            'https://api.mymemory.translated.net',
+        ];
 
         if (config('broadcasting.default') === 'pusher') {
             $cluster = (string) config('broadcasting.connections.pusher.options.cluster', 'ap1');
