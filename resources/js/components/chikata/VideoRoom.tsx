@@ -225,6 +225,7 @@ export default function VideoRoom({
     const [isWideFit, setIsWideFit] = useState(true);
     const [partnerVolume, setPartnerVolume] = useState(100);
     const [volumeMenuOpen, setVolumeMenuOpen] = useState(false);
+    const [camCountdown, setCamCountdown] = useState<number | null>(null);
     const volumeMenuRef = useRef<HTMLDivElement | null>(null);
     const isLocalSpeaking = useMicActivity(localStream, !isMuted);
     const isRemoteSpeaking = useMicActivity(
@@ -391,6 +392,37 @@ export default function VideoRoom({
         return () => document.removeEventListener('mousedown', handleOutside);
     }, [volumeMenuOpen]);
 
+    const handleSafeToggleCamera = () => {
+        if (camCountdown !== null) {
+            setCamCountdown(null);
+            return;
+        }
+        if (!isCameraOff) {
+            // Instant turn-off for immediate privacy
+            onToggleCamera();
+            return;
+        }
+        // 3-second safety delay before turning camera back ON so user can cancel if not ready
+        setCamCountdown(3);
+    };
+
+    useEffect(() => {
+        if (camCountdown === null) {
+            return;
+        }
+        if (camCountdown <= 0) {
+            setCamCountdown(null);
+            if (isCameraOff) {
+                onToggleCamera();
+            }
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            setCamCountdown((prev) => (prev !== null ? prev - 1 : null));
+        }, 1000);
+        return () => window.clearTimeout(timer);
+    }, [camCountdown, isCameraOff, onToggleCamera]);
+
     // Keyboard shortcuts: Esc = Next, M = Mute, C = Camera (ignored while typing)
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -412,13 +444,13 @@ export default function VideoRoom({
                 onToggleMute();
             } else if (event.key === 'c' || event.key === 'C') {
                 event.preventDefault();
-                onToggleCamera();
+                handleSafeToggleCamera();
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onNext, onToggleCamera, onToggleMute, status]);
+    }, [camCountdown, isCameraOff, onNext, onToggleCamera, onToggleMute, status]);
 
     const currentStatus =
         status === 'ready' ||
@@ -1028,13 +1060,36 @@ export default function VideoRoom({
                             )}
 
                             {isCameraOff && (
-                                <div className="chikata-paper absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] text-[#1A1D1A]">
-                                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] shadow-[4px_4px_0_#1A1D1A]">
-                                        <VideoOff className="h-7 w-7 text-[#1A1D1A]" />
-                                    </div>
-                                    <span className="text-xs font-extrabold uppercase">
-                                        Camera Off
-                                    </span>
+                                <div className="chikata-paper absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#FDF6E3] p-4 text-center text-[#1A1D1A]">
+                                    {camCountdown !== null ? (
+                                        <>
+                                            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] text-2xl font-black shadow-[4px_4px_0_#1A1D1A]">
+                                                {camCountdown}
+                                            </div>
+                                            <span className="text-xs font-extrabold uppercase">
+                                                Turning camera on in{' '}
+                                                {camCountdown}s...
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setCamCountdown(null)
+                                                }
+                                                className="chikata-btn rounded-xl bg-[#E84C3D] px-4 py-1.5 text-xs font-black text-[#FFFDF5] uppercase"
+                                            >
+                                                Cancel
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] shadow-[4px_4px_0_#1A1D1A]">
+                                                <VideoOff className="h-7 w-7 text-[#1A1D1A]" />
+                                            </div>
+                                            <span className="text-xs font-extrabold uppercase">
+                                                Camera Off
+                                            </span>
+                                        </>
+                                    )}
                                 </div>
                             )}
                         </section>
@@ -1148,22 +1203,34 @@ export default function VideoRoom({
 
                         <button
                             type="button"
-                            onClick={onToggleCamera}
+                            onClick={handleSafeToggleCamera}
                             aria-label={
-                                isCameraOff
-                                    ? 'Turn camera on'
-                                    : 'Turn camera off'
+                                camCountdown !== null
+                                    ? 'Cancel turning camera on'
+                                    : isCameraOff
+                                      ? 'Turn camera on'
+                                      : 'Turn camera off'
                             }
                             title={
-                                isCameraOff
-                                    ? 'Turn Camera On'
-                                    : 'Turn Camera Off'
+                                camCountdown !== null
+                                    ? `Turning on in ${camCountdown}s (tap to cancel)`
+                                    : isCameraOff
+                                      ? 'Turn Camera On (3s delay)'
+                                      : 'Turn Camera Off'
                             }
                             className={`chikata-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-11 sm:w-11 ${
-                                isCameraOff ? 'bg-[#FFD6E8]' : 'bg-[#9BE7B8]'
+                                camCountdown !== null
+                                    ? 'bg-[#FBE37A]'
+                                    : isCameraOff
+                                      ? 'bg-[#FFD6E8]'
+                                      : 'bg-[#9BE7B8]'
                             }`}
                         >
-                            {isCameraOff ? (
+                            {camCountdown !== null ? (
+                                <span className="text-sm font-black">
+                                    {camCountdown}
+                                </span>
+                            ) : isCameraOff ? (
                                 <VideoOff
                                     className="h-4 w-4 sm:h-5 sm:w-5"
                                     strokeWidth={2.5}
