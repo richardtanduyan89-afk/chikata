@@ -339,7 +339,7 @@ XML;
             'peer_id' => ['required', 'uuid'],
             'peer_token' => ['required', 'string', 'size:40'],
             'room_id' => ['required', 'uuid'],
-            'game' => ['required', 'string', 'in:rps,ttt,tod,chess,henyo,tot,c4,wyr,mem'],
+            'game' => ['required', 'string', 'in:rps,ttt,tod,chess,henyo,tot,c4,wyr,mem,flag'],
         ]);
 
         if ($this->matchmaking->authorizePeer($validated['peer_id'], $validated['peer_token']) === null) {

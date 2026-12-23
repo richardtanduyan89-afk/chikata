@@ -4,6 +4,7 @@ import {
     Check,
     CircleDot,
     Crown,
+    Flag,
     Flame,
     Gamepad2,
     Grid3X3,
@@ -23,6 +24,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import type {
     ChessState,
     Connect4State,
+    FlagState,
     GameType,
     HenyoState,
     MemoryState,
@@ -37,6 +39,7 @@ import { useChikataTranslate } from '@/hooks/use-chikata-translate';
 import { getLegalChessMoves, PIECE_GLYPHS } from '@/lib/chikata-chess';
 import {
     CONNECT4_COLS,
+    FLAG_SCENARIOS,
     MEMORY_SYMBOLS,
     TOT_PAIRS,
     WYR_QUESTIONS,
@@ -56,6 +59,7 @@ interface GameHubProps {
     tot: TotState;
     c4: Connect4State;
     wyr: WyrState;
+    flag: FlagState;
     mem: MemoryState;
     partnerNickname: string | null;
     onSelectGame: (game: GameType) => void;
@@ -77,6 +81,8 @@ interface GameHubProps {
     onResetC4: () => void;
     onPickWyr: (choice: 'a' | 'b') => void;
     onNextWyr: () => void;
+    onPickFlag: (choice: 'red' | 'green') => void;
+    onNextFlag: () => void;
     onFlipMemory: (cardIdx: number) => void;
     onResetMemory: () => void;
     onClose: () => void;
@@ -159,6 +165,13 @@ const GAME_CATALOG: {
     icon: typeof Hand;
 }[] = [
     {
+        id: 'flag',
+        name: 'Red or Green Flag',
+        tagline: 'Marites Verdict',
+        bg: 'bg-[#FFD6E8]',
+        icon: Flag,
+    },
+    {
         id: 'rps',
         name: 'Bato-Pik',
         tagline: 'Rock Paper Scissors',
@@ -224,6 +237,7 @@ const GAME_CATALOG: {
 ];
 
 const GAME_INSTRUCTIONS: Record<GameType, string> = {
+    flag: 'Chikata Original! Both vote Red Flag or Green Flag — compare standards & debate!',
     rps: 'Pick Rock, Paper, or Scissors — sabay mo-reveal inyong pick!',
     ttt: 'Take turns placing X or O — first to 3 in a row wins!',
     tod: 'Tap Truth or Dare — prompt appears on both screens!',
@@ -261,6 +275,7 @@ const GameHub = memo(function GameHub({
     tot,
     c4,
     wyr,
+    flag,
     mem,
     partnerNickname,
     onSelectGame,
@@ -282,6 +297,8 @@ const GameHub = memo(function GameHub({
     onResetC4,
     onPickWyr,
     onNextWyr,
+    onPickFlag,
+    onNextFlag,
     onFlipMemory,
     onResetMemory,
     onClose,
@@ -318,6 +335,10 @@ const GameHub = memo(function GameHub({
         resetFlip('wyr-a');
         resetFlip('wyr-b');
     }, [resetFlip, wyr.questionIndex]);
+
+    useEffect(() => {
+        resetFlip('flag');
+    }, [resetFlip, flag.scenarioIndex]);
 
     // Clear stale selected chess square on any move, game end, or reset
     useEffect(() => {
@@ -529,79 +550,447 @@ const GameHub = memo(function GameHub({
                         isExpanded ? 'my-auto w-full' : 'my-auto w-full lg:my-0'
                     }
                 >
-                {/* 0. Clean Visual Game Menu Lobby (No more cryptic 1-letter tabs!) */}
+                {/* 0. Clean Visual Game Menu Lobby (Featured Chikata Original + 3x3 Grid) */}
                 {showMenu && (
                     <div
-                        className={`mx-auto grid w-full grid-cols-3 ${
+                        className={`mx-auto flex w-full flex-col ${
                             isExpanded
                                 ? 'max-w-xl gap-2.5 sm:gap-3 md:max-w-3xl md:gap-4'
                                 : 'gap-2'
                         }`}
                     >
-                        {[...GAME_CATALOG]
-                            .sort((a, b) =>
-                                a.id === topGame
-                                    ? -1
-                                    : b.id === topGame
-                                      ? 1
-                                      : 0,
-                            )
-                            .map((item) => {
-                                const Icon = item.icon;
-                                const isCurrent = activeGame === item.id;
-                                const isTop = item.id === topGame;
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        onClick={() => {
-                                            onSelectGame(item.id);
-                                            setShowMenu(false);
-                                        }}
-                                        className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center sm:p-3 md:gap-1.5 ${
-                                            isTop
-                                                ? 'bg-[#E84C3D] text-[#FFFDF5]'
-                                                : `${item.bg} text-[#1A1D1A]`
-                                        } ${isExpanded ? 'md:p-5' : ''} ${
-                                            isCurrent
-                                                ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
-                                                : ''
+                        {/* Featured Chikata Original Signature Banner */}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onSelectGame('flag');
+                                setShowMenu(false);
+                            }}
+                            className={`chikata-btn chikata-paper relative flex w-full items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5 text-left sm:px-4 sm:py-3 ${
+                                topGame === 'flag'
+                                    ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                    : 'bg-gradient-to-r from-[#FFD6E8] via-[#FFFDF5] to-[#9BE7B8] text-[#1A1D1A]'
+                            } ${
+                                activeGame === 'flag'
+                                    ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                    : ''
+                            }`}
+                        >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] sm:h-10 sm:w-10">
+                                    <Flag
+                                        className="h-4 w-4 sm:h-5 sm:w-5"
+                                        strokeWidth={2.5}
+                                    />
+                                </span>
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <span className="truncate text-xs font-black sm:text-sm">
+                                            Red Flag or Green Flag?
+                                        </span>
+                                        <span className="rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
+                                            {topGame === 'flag'
+                                                ? 'TOP #1 · ORIGINAL'
+                                                : 'CHIKATA ORIGINAL'}
+                                        </span>
+                                    </div>
+                                    <p
+                                        className={`truncate text-[10px] font-bold sm:text-xs ${
+                                            topGame === 'flag'
+                                                ? 'text-[#FFFDF5]/90'
+                                                : 'text-[#1A1D1A]/75'
                                         }`}
                                     >
-                                        {isTop && (
-                                            <span className="absolute -top-2 right-1.5 rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
-                                                TOP #1
-                                            </span>
-                                        )}
-                                        <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">
-                                            <Icon
-                                                className="h-4 w-4 md:h-5 md:w-5"
-                                                strokeWidth={2.5}
-                                            />
-                                        </span>
-                                        <span
-                                            className={`leading-tight font-black ${
-                                                isExpanded
-                                                    ? 'text-[11px] sm:text-xs md:text-sm'
-                                                    : 'text-[11px]'
-                                            }`}
-                                        >
-                                            {item.name}
-                                        </span>
-                                        <span
-                                            className={`hidden text-[10px] leading-tight font-bold sm:block ${
+                                        Marites Verdict — compare standards &amp;
+                                        debate!
+                                    </p>
+                                </div>
+                            </div>
+                            <span className="shrink-0 rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                Play
+                            </span>
+                        </button>
+
+                        <div
+                            className={`grid w-full grid-cols-3 ${
+                                isExpanded ? 'gap-2.5 sm:gap-3 md:gap-4' : 'gap-2'
+                            }`}
+                        >
+                            {GAME_CATALOG.filter((item) => item.id !== 'flag')
+                                .sort((a, b) =>
+                                    a.id === topGame
+                                        ? -1
+                                        : b.id === topGame
+                                          ? 1
+                                          : 0,
+                                )
+                                .map((item) => {
+                                    const Icon = item.icon;
+                                    const isCurrent = activeGame === item.id;
+                                    const isTop = item.id === topGame;
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => {
+                                                onSelectGame(item.id);
+                                                setShowMenu(false);
+                                            }}
+                                            className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center sm:p-3 md:gap-1.5 ${
                                                 isTop
-                                                    ? 'text-[#FFFDF5]/90'
-                                                    : 'text-[#1A1D1A]/70'
+                                                    ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                                    : `${item.bg} text-[#1A1D1A]`
+                                            } ${isExpanded ? 'md:p-5' : ''} ${
+                                                isCurrent
+                                                    ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                                    : ''
                                             }`}
                                         >
-                                            {item.tagline}
-                                        </span>
-                                    </button>
-                                );
-                            })}
+                                            {isTop && (
+                                                <span className="absolute -top-2 right-1.5 rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
+                                                    TOP #1
+                                                </span>
+                                            )}
+                                            <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">
+                                                <Icon
+                                                    className="h-4 w-4 md:h-5 md:w-5"
+                                                    strokeWidth={2.5}
+                                                />
+                                            </span>
+                                            <span
+                                                className={`leading-tight font-black ${
+                                                    isExpanded
+                                                        ? 'text-[11px] sm:text-xs md:text-sm'
+                                                        : 'text-[11px]'
+                                                }`}
+                                            >
+                                                {item.name}
+                                            </span>
+                                            <span
+                                                className={`hidden text-[10px] leading-tight font-bold sm:block ${
+                                                    isTop
+                                                        ? 'text-[#FFFDF5]/90'
+                                                        : 'text-[#1A1D1A]/70'
+                                                }`}
+                                            >
+                                                {item.tagline}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                        </div>
                     </div>
                 )}
+
+                {/* 0.5 Chikata Original: Red Flag or Green Flag? (Marites Verdict) */}
+                {!showMenu && activeGame === 'flag' && (() => {
+                    const scenario =
+                        FLAG_SCENARIOS[
+                            flag.scenarioIndex % FLAG_SCENARIOS.length
+                        ];
+                    const bothPicked =
+                        flag.myChoice !== null && flag.partnerChoice !== null;
+                    const sameStandards =
+                        bothPicked && flag.myChoice === flag.partnerChoice;
+                    const matchPct =
+                        flag.rounds > 0
+                            ? Math.round((flag.matches / flag.rounds) * 100)
+                            : null;
+                    return (
+                        <div
+                            className={`mx-auto flex w-full flex-col ${
+                                isExpanded
+                                    ? 'max-w-xl gap-3 sm:gap-4 md:max-w-3xl md:gap-5 lg:max-w-4xl'
+                                    : 'gap-2.5'
+                            }`}
+                        >
+                            {/* Top Meta Bar */}
+                            <div
+                                className={`flex items-center justify-between gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
+                                    isExpanded
+                                        ? 'px-4 py-2 text-xs sm:text-sm md:px-5 md:py-2.5 md:text-base'
+                                        : 'px-3 py-1.5 text-[11px]'
+                                }`}
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[9px] uppercase sm:text-[10px]">
+                                        Original
+                                    </span>
+                                    <span>
+                                        Scenario #
+                                        {flag.rounds + (bothPicked ? 0 : 1)}
+                                    </span>
+                                </span>
+                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-0.5 text-[10px] uppercase md:text-xs">
+                                    {matchPct !== null
+                                        ? `Standards Match: ${matchPct}%`
+                                        : 'Marites Verdict'}
+                                </span>
+                            </div>
+
+                            {/* 3D Flippable Scenario Card (with EN / TL Translator) */}
+                            <div className="chikata-flip-scene w-full">
+                                <div
+                                    className={`chikata-flip-card relative grid ${
+                                        flipped.flag ? 'is-flipped' : ''
+                                    }`}
+                                >
+                                    {/* Front Face (Original Bisaya/Taglish) */}
+                                    <div
+                                        className={`chikata-flip-face chikata-flip-front chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] shadow-[3px_3px_0_#1A1D1A] ${
+                                            isExpanded
+                                                ? 'p-4 sm:p-7 md:p-9'
+                                                : 'p-3.5'
+                                        }`}
+                                    >
+                                        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 font-black uppercase">
+                                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] md:text-xs">
+                                                Scenario
+                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        loadingKey === 'flag'
+                                                    }
+                                                    onClick={() =>
+                                                        void translateTo(
+                                                            'flag',
+                                                            scenario,
+                                                            'en',
+                                                        )
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    <Languages
+                                                        className="h-3 w-3"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                    <span>
+                                                        {loadingKey === 'flag'
+                                                            ? '...'
+                                                            : 'EN'}
+                                                    </span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        loadingKey === 'flag'
+                                                    }
+                                                    onClick={() =>
+                                                        void translateTo(
+                                                            'flag',
+                                                            scenario,
+                                                            'tl',
+                                                        )
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    <span>
+                                                        {loadingKey === 'flag'
+                                                            ? '...'
+                                                            : 'TL'}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <p
+                                            className={`leading-snug font-black text-[#1A1D1A] ${
+                                                isExpanded
+                                                    ? 'text-base sm:text-2xl md:text-3xl'
+                                                    : 'text-sm font-extrabold'
+                                            }`}
+                                        >
+                                            &ldquo;{scenario}&rdquo;
+                                        </p>
+                                    </div>
+
+                                    {/* Back Face (English / Tagalog Translation) */}
+                                    <div
+                                        className={`chikata-flip-face chikata-flip-back chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF] shadow-[3px_3px_0_#1A1D1A] ${
+                                            isExpanded
+                                                ? 'p-4 sm:p-7 md:p-9'
+                                                : 'p-3.5'
+                                        }`}
+                                    >
+                                        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 font-black uppercase">
+                                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] md:text-xs">
+                                                {activeLang.flag === 'tl'
+                                                    ? 'Tagalog'
+                                                    : 'English'}
+                                            </span>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        loadingKey === 'flag'
+                                                    }
+                                                    onClick={() =>
+                                                        void translateTo(
+                                                            'flag',
+                                                            scenario,
+                                                            activeLang.flag ===
+                                                                'tl'
+                                                                ? 'en'
+                                                                : 'tl',
+                                                        )
+                                                    }
+                                                    className="chikata-btn rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    {loadingKey === 'flag'
+                                                        ? '...'
+                                                        : activeLang.flag ===
+                                                            'tl'
+                                                          ? 'EN'
+                                                          : 'TL'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        resetFlip('flag')
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    <Languages
+                                                        className="h-3 w-3"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                    <span>Original</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <p
+                                            className={`leading-snug font-black text-[#1A1D1A] ${
+                                                isExpanded
+                                                    ? 'text-base sm:text-2xl md:text-3xl'
+                                                    : 'text-sm font-extrabold'
+                                            }`}
+                                        >
+                                            &ldquo;
+                                            {translations.flag ?? scenario}
+                                            &rdquo;
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Red Flag vs Green Flag Vote Buttons */}
+                            <div
+                                className={`grid grid-cols-2 ${
+                                    isExpanded ? 'gap-3 md:gap-5' : 'gap-2.5'
+                                }`}
+                            >
+                                {(
+                                    [
+                                        {
+                                            key: 'red',
+                                            label: 'Red Flag',
+                                            bg: 'bg-[#E84C3D] text-[#FFFDF5]',
+                                            faded: 'bg-[#FFD6E8] text-[#1A1D1A] opacity-55',
+                                        },
+                                        {
+                                            key: 'green',
+                                            label: 'Green Flag',
+                                            bg: 'bg-[#9BE7B8] text-[#1A1D1A]',
+                                            faded: 'bg-[#FDF6E3] text-[#1A1D1A] opacity-55',
+                                        },
+                                    ] as const
+                                ).map((opt) => {
+                                    const pickedByMe =
+                                        flag.myChoice === opt.key;
+                                    const pickedByPartner =
+                                        bothPicked &&
+                                        flag.partnerChoice === opt.key;
+                                    return (
+                                        <button
+                                            key={opt.key}
+                                            type="button"
+                                            disabled={flag.myChoice !== null}
+                                            onClick={() => onPickFlag(opt.key)}
+                                            className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl font-black uppercase disabled:cursor-default ${
+                                                isExpanded
+                                                    ? 'min-h-[82px] px-3 py-4 text-sm sm:min-h-[110px] sm:text-base md:min-h-[130px] md:text-xl'
+                                                    : 'min-h-[68px] px-2.5 py-3 text-xs'
+                                            } ${
+                                                pickedByMe
+                                                    ? `${opt.bg} ring-2 ring-[#1A1D1A] ring-offset-2`
+                                                    : flag.myChoice !== null
+                                                      ? opt.faded
+                                                      : opt.bg
+                                            }`}
+                                        >
+                                            <span className="inline-flex items-center gap-1.5">
+                                                <Flag
+                                                    className={
+                                                        isExpanded
+                                                            ? 'h-5 w-5 md:h-6 md:w-6'
+                                                            : 'h-4 w-4'
+                                                    }
+                                                    strokeWidth={2.5}
+                                                />
+                                                <span>{opt.label}</span>
+                                            </span>
+                                            {bothPicked && (
+                                                <span className="flex flex-wrap justify-center gap-1 text-[10px] font-black text-[#1A1D1A] uppercase">
+                                                    {pickedByMe && (
+                                                        <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5">
+                                                            You
+                                                        </span>
+                                                    )}
+                                                    {pickedByPartner && (
+                                                        <span className="rounded border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5">
+                                                            {partnerLabel}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Reveal Banner & Next Button */}
+                            <div className="flex items-center justify-between gap-2">
+                                {bothPicked ? (
+                                    <span
+                                        className={`rounded-xl border-2 border-[#1A1D1A] px-3 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] md:px-4 md:py-2 md:text-sm ${
+                                            sameStandards
+                                                ? 'bg-[#9BE7B8]'
+                                                : 'bg-[#FBE37A]'
+                                        }`}
+                                    >
+                                        {sameStandards
+                                            ? 'Same Standards!'
+                                            : 'Debate Time!'}
+                                    </span>
+                                ) : (
+                                    <span className="text-xs font-extrabold text-[#1A1D1A]/75 md:text-sm">
+                                        {flag.myChoice
+                                            ? `Waiting for ${partnerLabel}...`
+                                            : flag.partnerChoice
+                                              ? `${partnerLabel} voted! Your turn.`
+                                              : 'Vote Red or Green Flag!'}
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    disabled={!bothPicked}
+                                    onClick={onNextFlag}
+                                    title={
+                                        bothPicked
+                                            ? 'Next scenario'
+                                            : 'Both players must vote first'
+                                    }
+                                    className="chikata-btn rounded-xl bg-[#A8DCFF] px-3.5 py-1.5 text-xs font-black uppercase disabled:cursor-not-allowed disabled:opacity-45 md:px-5 md:py-2 md:text-sm"
+                                >
+                                    {bothPicked
+                                        ? 'Next →'
+                                        : 'Vote First'}
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })()}
 
                 {/* 1. Bato-Bato-Pik */}
                 {!showMenu && activeGame === 'rps' && (

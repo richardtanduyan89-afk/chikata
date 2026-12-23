@@ -61,6 +61,7 @@ class MatchmakingService
 
     /** @var array<string, string> */
     private const array GAME_LABELS = [
+        'flag' => 'Red or Green Flag',
         'rps' => 'Bato-Pik',
         'tod' => 'Truth or Dare',
         'henyo' => 'Pinoy Henyo',

@@ -26,6 +26,7 @@ import {
     createSeededMemoryDeck,
     createShuffledMemoryDeck,
     dropConnect4Disc,
+    FLAG_SCENARIOS,
     HENYO_WORDS,
     seededIndex,
     TOT_PAIRS,
@@ -70,7 +71,16 @@ export type GameType =
     | 'tot'
     | 'c4'
     | 'wyr'
-    | 'mem';
+    | 'mem'
+    | 'flag';
+
+export interface FlagState {
+    scenarioIndex: number;
+    myChoice: 'red' | 'green' | null;
+    partnerChoice: 'red' | 'green' | null;
+    matches: number;
+    rounds: number;
+}
 
 export interface HenyoState {
     word: string | null;
@@ -376,6 +386,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         myChoice: null,
         partnerChoice: null,
     });
+    const [flag, setFlag] = useState<FlagState>({
+        scenarioIndex: 0,
+        myChoice: null,
+        partnerChoice: null,
+        matches: 0,
+        rounds: 0,
+    });
     const [mem, setMem] = useState<MemoryState>({
         cards: createSeededMemoryDeck('chikata'),
         flipped: [],
@@ -393,6 +410,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const totRef = useRef<TotState>(tot);
     const c4Ref = useRef<Connect4State>(c4);
     const wyrRef = useRef<WyrState>(wyr);
+    const flagRef = useRef<FlagState>(flag);
     const memRef = useRef<MemoryState>(mem);
     const memFlipTimerRef = useRef<number | null>(null);
     const trackedRoomGamesRef = useRef<Set<string>>(new Set());
@@ -431,6 +449,16 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         setWyr(next);
         return next;
     }, []);
+
+    const updateFlag = useCallback(
+        (updater: (prev: FlagState) => FlagState) => {
+            const next = updater(flagRef.current);
+            flagRef.current = next;
+            setFlag(next);
+            return next;
+        },
+        [],
+    );
 
     const updateMem = useCallback(
         (updater: (prev: MemoryState) => MemoryState) => {
@@ -735,6 +763,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             memRef.current = freshMem;
             setMem(freshMem);
 
+            const freshFlag: FlagState = {
+                scenarioIndex: seededIndex(
+                    `${roomId}:flag`,
+                    FLAG_SCENARIOS.length,
+                ),
+                myChoice: null,
+                partnerChoice: null,
+                matches: 0,
+                rounds: 0,
+            };
+            flagRef.current = freshFlag;
+            setFlag(freshFlag);
+
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
             setConnectionDetail('Waiting for peer...');
@@ -947,6 +988,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             event.payload.game === 'c4' ||
                             event.payload.game === 'wyr' ||
                             event.payload.game === 'mem' ||
+                            event.payload.game === 'flag' ||
                             event.payload.game === 'rps'
                                 ? event.payload.game
                                 : 'rps';
@@ -1364,6 +1406,55 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                  setActiveGame('wyr');
                                  updateWyr(() => ({
                                      questionIndex: nextIdx,
+                                     myChoice: null,
+                                     partnerChoice: null,
+                                 }));
+                             }
+                         } else if (gameKind === 'flag') {
+                             if (
+                                 action === 'pick' &&
+                                 (event.payload.choice === 'red' ||
+                                     event.payload.choice === 'green')
+                             ) {
+                                 const partnerPick = event.payload.choice;
+                                 setActiveGame('flag');
+                                 updateRps((prev) => ({
+                                     ...prev,
+                                     hasChallenge: !prev.isOpen,
+                                 }));
+                                 updateFlag((prev) => {
+                                     if (prev.partnerChoice !== null) {
+                                         return prev;
+                                     }
+                                     const bothDone = prev.myChoice !== null;
+                                     const matched =
+                                         bothDone &&
+                                         prev.myChoice === partnerPick;
+                                     if (bothDone) {
+                                         playSfx(
+                                             matched
+                                                 ? chikataSfx.win
+                                                 : chikataSfx.draw,
+                                         );
+                                     }
+                                     return {
+                                         ...prev,
+                                         partnerChoice: partnerPick,
+                                         matches:
+                                             prev.matches + (matched ? 1 : 0),
+                                         rounds: prev.rounds + (bothDone ? 1 : 0),
+                                     };
+                                 });
+                             } else if (
+                                 action === 'next_round' &&
+                                 typeof event.payload.cell === 'number'
+                             ) {
+                                 const nextIdx =
+                                     event.payload.cell % FLAG_SCENARIOS.length;
+                                 setActiveGame('flag');
+                                 updateFlag((prev) => ({
+                                     ...prev,
+                                     scenarioIndex: nextIdx,
                                      myChoice: null,
                                      partnerChoice: null,
                                  }));
@@ -2946,6 +3037,63 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         }
     }, [sendSignal, updateWyr]);
 
+    // Red Flag or Green Flag (Chikata Signature Game) actions
+    const pickFlag = useCallback(
+        async (choice: 'red' | 'green') => {
+            const activeRoomId = roomIdRef.current;
+            if (!activeRoomId || flagRef.current.myChoice !== null) {
+                return;
+            }
+            updateFlag((prev) => {
+                const bothDone = prev.partnerChoice !== null;
+                const matched = bothDone && prev.partnerChoice === choice;
+                if (bothDone) {
+                    playSfx(matched ? chikataSfx.win : chikataSfx.draw);
+                } else {
+                    playSfx(chikataSfx.message);
+                }
+                return {
+                    ...prev,
+                    myChoice: choice,
+                    matches: prev.matches + (matched ? 1 : 0),
+                    rounds: prev.rounds + (bothDone ? 1 : 0),
+                };
+            });
+            await sendSignal(activeRoomId, 'game', {
+                game: 'flag',
+                action: 'pick',
+                choice,
+            }).catch(() => {});
+        },
+        [playSfx, sendSignal, updateFlag],
+    );
+
+    const nextFlag = useCallback(async () => {
+        if (!flagRef.current.myChoice || !flagRef.current.partnerChoice) {
+            return;
+        }
+        const activeRoomId = roomIdRef.current;
+        const prevIdx = flagRef.current.scenarioIndex;
+        const nextIdx =
+            (prevIdx +
+                1 +
+                Math.floor(Math.random() * (FLAG_SCENARIOS.length - 1))) %
+            FLAG_SCENARIOS.length;
+        updateFlag((prev) => ({
+            ...prev,
+            scenarioIndex: nextIdx,
+            myChoice: null,
+            partnerChoice: null,
+        }));
+        if (activeRoomId) {
+            await sendSignal(activeRoomId, 'game', {
+                game: 'flag',
+                action: 'next_round',
+                cell: nextIdx,
+            }).catch(() => {});
+        }
+    }, [sendSignal, updateFlag]);
+
     // Memory Flip actions
     const flipMemoryCard = useCallback(
         async (cardIdx: number) => {
@@ -3265,6 +3413,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         tot,
         c4,
         wyr,
+        flag,
         mem,
         startChat,
         findMatch,
@@ -3296,6 +3445,8 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         resetConnect4,
         pickWyr,
         nextWyr,
+        pickFlag,
+        nextFlag,
         flipMemoryCard,
         resetMemory,
         reportPartner,

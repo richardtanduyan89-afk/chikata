@@ -41,6 +41,7 @@ import type {
     ChatMessage,
     ChessState,
     Connect4State,
+    FlagState,
     GameType,
     HenyoState,
     MemoryState,
@@ -84,6 +85,7 @@ interface VideoRoomProps {
     tot: TotState;
     c4: Connect4State;
     wyr: WyrState;
+    flag: FlagState;
     mem: MemoryState;
     onStartMatch: () => void;
     onNext: () => void;
@@ -114,6 +116,8 @@ interface VideoRoomProps {
     onResetC4: () => void;
     onPickWyr: (choice: 'a' | 'b') => void;
     onNextWyr: () => void;
+    onPickFlag: (choice: 'red' | 'green') => void;
+    onNextFlag: () => void;
     onFlipMemory: (cardIdx: number) => void;
     onResetMemory: () => void;
     onReport: (reason: ReportReason) => Promise<void>;
@@ -177,6 +181,7 @@ export default function VideoRoom({
     tot,
     c4,
     wyr,
+    flag,
     mem,
     onStartMatch,
     onNext,
@@ -207,6 +212,8 @@ export default function VideoRoom({
     onResetC4,
     onPickWyr,
     onNextWyr,
+    onPickFlag,
+    onNextFlag,
     onFlipMemory,
     onResetMemory,
     onReport,
@@ -1140,6 +1147,7 @@ export default function VideoRoom({
                                     tot={tot}
                                     c4={c4}
                                     wyr={wyr}
+                                    flag={flag}
                                     mem={mem}
                                     partnerNickname={partner?.nickname ?? null}
                                     onSelectGame={onSelectGame}
@@ -1161,6 +1169,8 @@ export default function VideoRoom({
                                     onResetC4={onResetC4}
                                     onPickWyr={onPickWyr}
                                     onNextWyr={onNextWyr}
+                                    onPickFlag={onPickFlag}
+                                    onNextFlag={onNextFlag}
                                     onFlipMemory={onFlipMemory}
                                     onResetMemory={onResetMemory}
                                     onClose={onToggleRps}

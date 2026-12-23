@@ -58,6 +58,7 @@ function ActiveChikataSession({
         tot,
         c4,
         wyr,
+        flag,
         mem,
         startChat,
         findMatch,
@@ -89,6 +90,8 @@ function ActiveChikataSession({
         resetConnect4,
         pickWyr,
         nextWyr,
+        pickFlag,
+        nextFlag,
         flipMemoryCard,
         resetMemory,
         reportPartner,
@@ -127,6 +130,7 @@ function ActiveChikataSession({
             tot={tot}
             c4={c4}
             wyr={wyr}
+            flag={flag}
             mem={mem}
             onStartMatch={findMatch}
             onNext={nextMatch}
@@ -157,6 +161,8 @@ function ActiveChikataSession({
             onResetC4={resetConnect4}
             onPickWyr={pickWyr}
             onNextWyr={nextWyr}
+            onPickFlag={pickFlag}
+            onNextFlag={nextFlag}
             onFlipMemory={flipMemoryCard}
             onResetMemory={resetMemory}
             onReport={reportPartner}
