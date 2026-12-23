@@ -1,4 +1,5 @@
 import {
+    ArrowLeft,
     Brain,
     Check,
     CircleDot,
@@ -147,6 +148,78 @@ const RPS_CHOICES: { value: RpsChoice; label: string; bg: string }[] = [
     { value: 'scissors', label: 'Scissors', bg: 'bg-[#FFD6E8]' },
 ];
 
+const GAME_CATALOG: {
+    id: GameType;
+    name: string;
+    tagline: string;
+    bg: string;
+    icon: typeof Hand;
+}[] = [
+    {
+        id: 'rps',
+        name: 'Bato-Pik',
+        tagline: 'Rock Paper Scissors',
+        bg: 'bg-[#FBE37A]',
+        icon: Hand,
+    },
+    {
+        id: 'tod',
+        name: 'Truth or Dare',
+        tagline: '1,000+ Pinoy Prompts',
+        bg: 'bg-[#FFD6E8]',
+        icon: Flame,
+    },
+    {
+        id: 'henyo',
+        name: 'Pinoy Henyo',
+        tagline: 'Guess the Word',
+        bg: 'bg-[#A8DCFF]',
+        icon: HelpCircle,
+    },
+    {
+        id: 'tot',
+        name: 'This or That',
+        tagline: 'Match % Quiz',
+        bg: 'bg-[#FFD6E8]',
+        icon: Heart,
+    },
+    {
+        id: 'wyr',
+        name: 'Would You Rather',
+        tagline: 'Pick A or B',
+        bg: 'bg-[#FBE37A]',
+        icon: Scale,
+    },
+    {
+        id: 'ttt',
+        name: 'Tic-Tac-Toe',
+        tagline: '3 in a Row',
+        bg: 'bg-[#9BE7B8]',
+        icon: Grid3X3,
+    },
+    {
+        id: 'c4',
+        name: 'Connect 4',
+        tagline: 'Drop 4 in a Row',
+        bg: 'bg-[#9BE7B8]',
+        icon: CircleDot,
+    },
+    {
+        id: 'chess',
+        name: 'Chess',
+        tagline: '2-Player Board',
+        bg: 'bg-[#FBE37A]',
+        icon: Crown,
+    },
+    {
+        id: 'mem',
+        name: 'Memory Flip',
+        tagline: 'Match Card Pairs',
+        bg: 'bg-[#A8DCFF]',
+        icon: Brain,
+    },
+];
+
 const GAME_INSTRUCTIONS: Record<GameType, string> = {
     rps: 'Pick Rock, Paper, or Scissors — sabay mo-reveal inyong pick!',
     ttt: 'Take turns placing X or O — first to 3 in a row wins!',
@@ -212,12 +285,26 @@ export default function GameHub({
     const truthDeckRef = useRef<string[]>([]);
     const dareDeckRef = useRef<string[]>([]);
     const todThinkTimerRef = useRef<number | null>(null);
+    const prevActiveGameRef = useRef<GameType>(activeGame);
+    const [showMenu, setShowMenu] = useState(true);
     const [todCooldown, setTodCooldown] = useState(0);
     const [todThinking, setTodThinking] = useState<'truth' | 'dare' | null>(
         null,
     );
     const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
     const partnerLabel = partnerNickname ?? 'Stranger';
+
+    // If partner switches to a game, jump directly into that game
+    useEffect(() => {
+        if (prevActiveGameRef.current !== activeGame) {
+            prevActiveGameRef.current = activeGame;
+            setShowMenu(false);
+        }
+    }, [activeGame]);
+
+    const currentGameMeta =
+        GAME_CATALOG.find((g) => g.id === activeGame) ?? GAME_CATALOG[0];
+    const CurrentGameIcon = currentGameMeta.icon;
 
     const chessLegalTargets =
         selectedChessSq !== null &&
@@ -308,97 +395,89 @@ export default function GameHub({
             }`}
         >
             {/* Orchard-Green Cartoon Paper Header Strip */}
-            <div className="chikata-dots flex flex-col gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3 py-2.5 sm:px-4">
-                <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 text-[11px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
-                        <Gamepad2
-                            className="h-3.5 w-3.5 text-[#0F7A4D]"
-                            strokeWidth={2.5}
-                        />
-                        <span>Games</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={onToggleExpand}
-                            aria-label={
-                                isExpanded
-                                    ? 'Minimize games'
-                                    : 'Full view games'
-                            }
-                            title={
-                                isExpanded
-                                    ? 'Minimize Games'
-                                    : 'Full View Games (syncs both users)'
-                            }
-                            className="chikata-btn hidden h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2 text-[10px] font-black text-[#1A1D1A] uppercase md:inline-flex"
-                        >
-                            {isExpanded ? (
-                                <Minimize2
-                                    className="h-3.5 w-3.5"
-                                    strokeWidth={2.5}
-                                />
-                            ) : (
-                                <Maximize2
-                                    className="h-3.5 w-3.5"
-                                    strokeWidth={2.5}
-                                />
-                            )}
-                            <span>{isExpanded ? 'Mini' : 'Full'}</span>
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            aria-label="Close games"
-                            className="chikata-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
-                        >
-                            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        </button>
-                    </div>
-                </div>
-
-                {/* 9-Game Switcher: compact scrollable row on mobile (preserves vertical height), full grid on desktop */}
-                <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] lg:grid lg:grid-cols-9 lg:overflow-visible lg:pb-0 [&::-webkit-scrollbar]:hidden">
-                    {(
-                        [
-                            { id: 'rps', label: 'RPS', bg: 'bg-[#FBE37A]', icon: Hand },
-                            { id: 'ttt', label: 'TTT', bg: 'bg-[#9BE7B8]', icon: Grid3X3 },
-                            { id: 'tod', label: 'T/D', bg: 'bg-[#FFD6E8]', icon: Flame },
-                            { id: 'chess', label: 'Chess', bg: 'bg-[#FBE37A]', icon: Crown },
-                            { id: 'henyo', label: 'Henyo', bg: 'bg-[#A8DCFF]', icon: HelpCircle },
-                            { id: 'tot', label: 'Match%', bg: 'bg-[#FFD6E8]', icon: Heart },
-                            { id: 'c4', label: '4-Row', bg: 'bg-[#9BE7B8]', icon: CircleDot },
-                            { id: 'wyr', label: 'WYR', bg: 'bg-[#FBE37A]', icon: Scale },
-                            { id: 'mem', label: 'Memory', bg: 'bg-[#A8DCFF]', icon: Brain },
-                        ] as const
-                    ).map((tab) => {
-                        const Icon = tab.icon;
-                        const active = activeGame === tab.id;
-                        return (
+            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3 py-2.5 sm:px-4">
+                <div className="flex min-w-0 items-center gap-1.5">
+                    {showMenu ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 text-[11px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <Gamepad2
+                                className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                strokeWidth={2.5}
+                            />
+                            <span>Choose a Game</span>
+                        </div>
+                    ) : (
+                        <>
                             <button
-                                key={tab.id}
                                 type="button"
-                                onClick={() => onSelectGame(tab.id)}
-                                className={`flex shrink-0 items-center justify-center gap-1 rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1.5 text-[10px] font-black uppercase transition lg:px-1 ${
-                                    active
-                                        ? `${tab.bg} shadow-[2px_2px_0_#1A1D1A]`
-                                        : 'bg-[#FFFDF5]/90 opacity-85 hover:bg-[#FFFDF5] hover:opacity-100'
-                                }`}
+                                onClick={() => setShowMenu(true)}
+                                className="chikata-btn inline-flex h-7 shrink-0 items-center gap-1 rounded-xl bg-[#FFFDF5] px-2 text-[10px] font-black text-[#1A1D1A] uppercase"
                             >
-                                <Icon className="h-3 w-3 shrink-0" strokeWidth={2.5} />
-                                <span className="truncate">{tab.label}</span>
+                                <ArrowLeft
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
+                                <span>Games</span>
                             </button>
-                        );
-                    })}
+                            <div
+                                className={`inline-flex min-w-0 items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A] sm:text-[11px] ${currentGameMeta.bg}`}
+                            >
+                                <CurrentGameIcon
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    strokeWidth={2.5}
+                                />
+                                <span className="truncate">
+                                    {currentGameMeta.name}
+                                </span>
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={onToggleExpand}
+                        aria-label={
+                            isExpanded ? 'Minimize games' : 'Full view games'
+                        }
+                        title={
+                            isExpanded
+                                ? 'Minimize Games'
+                                : 'Full View Games (syncs both users)'
+                        }
+                        className="chikata-btn hidden h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2 text-[10px] font-black text-[#1A1D1A] uppercase md:inline-flex"
+                    >
+                        {isExpanded ? (
+                            <Minimize2
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.5}
+                            />
+                        ) : (
+                            <Maximize2
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.5}
+                            />
+                        )}
+                        <span>{isExpanded ? 'Mini' : 'Full'}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close games"
+                        className="chikata-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
+                    >
+                        <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    </button>
                 </div>
             </div>
 
-            {/* Short Direct-to-the-Point Game Instruction Strip */}
-            <div className="border-b-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1 text-center text-[10px] font-extrabold text-[#1A1D1A]/85 sm:text-xs">
-                {GAME_INSTRUCTIONS[activeGame]}
-            </div>
+            {/* Short Direct-to-the-Point Game Instruction Strip (shown inside active game) */}
+            {!showMenu && (
+                <div className="border-b-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1 text-center text-[10px] font-extrabold text-[#1A1D1A]/85 sm:text-xs">
+                    {GAME_INSTRUCTIONS[activeGame]}
+                </div>
+            )}
 
             {/* Cartoon Paper Game Body */}
             <div
@@ -413,8 +492,60 @@ export default function GameHub({
                         isExpanded ? 'my-auto w-full' : 'my-auto w-full md:my-0'
                     }
                 >
+                {/* 0. Clean Visual Game Menu Lobby (No more cryptic 1-letter tabs!) */}
+                {showMenu && (
+                    <div
+                        className={`mx-auto grid w-full grid-cols-3 ${
+                            isExpanded
+                                ? 'max-w-xl gap-2.5 sm:gap-3 md:max-w-3xl md:gap-4'
+                                : 'gap-2'
+                        }`}
+                    >
+                        {GAME_CATALOG.map((item) => {
+                            const Icon = item.icon;
+                            const isCurrent = activeGame === item.id;
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => {
+                                        onSelectGame(item.id);
+                                        setShowMenu(false);
+                                    }}
+                                    className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center text-[#1A1D1A] sm:p-3 md:gap-1.5 ${item.bg} ${
+                                        isExpanded ? 'md:p-5' : ''
+                                    } ${
+                                        isCurrent
+                                            ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                            : ''
+                                    }`}
+                                >
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">
+                                        <Icon
+                                            className="h-4 w-4 md:h-5 md:w-5"
+                                            strokeWidth={2.5}
+                                        />
+                                    </span>
+                                    <span
+                                        className={`leading-tight font-black ${
+                                            isExpanded
+                                                ? 'text-[11px] sm:text-xs md:text-sm'
+                                                : 'text-[11px]'
+                                        }`}
+                                    >
+                                        {item.name}
+                                    </span>
+                                    <span className="hidden text-[10px] leading-tight font-bold text-[#1A1D1A]/70 sm:block">
+                                        {item.tagline}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
                 {/* 1. Bato-Bato-Pik */}
-                {activeGame === 'rps' && (
+                {!showMenu && activeGame === 'rps' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded
@@ -611,7 +742,7 @@ export default function GameHub({
                 )}
 
                 {/* 2. Tic-Tac-Toe */}
-                {activeGame === 'ttt' && (
+                {!showMenu && activeGame === 'ttt' && (
                     <div
                         className={`mx-auto flex w-full items-center ${
                             isExpanded
@@ -732,7 +863,7 @@ export default function GameHub({
                 )}
 
                 {/* 3. Pinoy Truth or Dare */}
-                {activeGame === 'tod' && (
+                {!showMenu && activeGame === 'tod' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded
@@ -886,7 +1017,7 @@ export default function GameHub({
                 )}
 
                 {/* 4. Real-Time 2-Player Chess */}
-                {activeGame === 'chess' && (
+                {!showMenu && activeGame === 'chess' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded
@@ -1042,7 +1173,7 @@ export default function GameHub({
                 )}
 
                 {/* 5. Pinoy Henyo (Guess the Word!) */}
-                {activeGame === 'henyo' && (
+                {!showMenu && activeGame === 'henyo' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded
@@ -1169,7 +1300,7 @@ export default function GameHub({
                 )}
 
                 {/* 6. This or That (5-Round Compatibility Test) */}
-                {activeGame === 'tot' && (() => {
+                {!showMenu && activeGame === 'tot' && (() => {
                     const pair = TOT_PAIRS[tot.pairIndex % TOT_PAIRS.length];
                     const bothPicked =
                         tot.myChoice !== null && tot.partnerChoice !== null;
@@ -1313,7 +1444,7 @@ export default function GameHub({
                 })()}
 
                 {/* 7. Connect 4 (4-in-a-Row) */}
-                {activeGame === 'c4' && (
+                {!showMenu && activeGame === 'c4' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded
@@ -1415,7 +1546,7 @@ export default function GameHub({
                 )}
 
                 {/* 8. Would You Rather (Asa Imong Pilion?) */}
-                {activeGame === 'wyr' && (() => {
+                {!showMenu && activeGame === 'wyr' && (() => {
                     const q =
                         WYR_QUESTIONS[wyr.questionIndex % WYR_QUESTIONS.length];
                     const bothPicked =
@@ -1524,7 +1655,7 @@ export default function GameHub({
                 })()}
 
                 {/* 9. Memory Flip (4x4 Cartoon Cards) */}
-                {activeGame === 'mem' && (
+                {!showMenu && activeGame === 'mem' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${
                             isExpanded

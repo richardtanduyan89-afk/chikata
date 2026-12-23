@@ -9,8 +9,22 @@ export interface ChessPiece {
 export type ChessBoard = (ChessPiece | null)[];
 
 export const PIECE_GLYPHS: Record<ChessColor, Record<ChessPieceType, string>> = {
-    w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
-    b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
+    w: {
+        k: '♔\uFE0E',
+        q: '♕\uFE0E',
+        r: '♖\uFE0E',
+        b: '♗\uFE0E',
+        n: '♘\uFE0E',
+        p: '♙\uFE0E',
+    },
+    b: {
+        k: '♚\uFE0E',
+        q: '♛\uFE0E',
+        r: '♜\uFE0E',
+        b: '♝\uFE0E',
+        n: '♞\uFE0E',
+        p: '♟\uFE0E',
+    },
 };
 
 export function createInitialChessBoard(): ChessBoard {
