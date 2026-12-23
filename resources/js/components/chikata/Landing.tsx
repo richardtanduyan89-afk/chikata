@@ -6,6 +6,7 @@ import {
     SnowmanBuddy,
 } from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
+import LoopWheelPicker from '@/components/chikata/LoopWheelPicker';
 import ThemePicker from '@/components/chikata/ThemePicker';
 import {
     type ChikataThemeId,
@@ -481,63 +482,23 @@ export default function Landing({
                         )}
                     </div>
 
-                    {/* I am */}
-                    <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase">
-                            I am
-                        </span>
-                        <div className="grid grid-cols-3 gap-2">
-                            {GENDER_OPTIONS.map((option) => {
-                                const selected = gender === option.value;
-                                return (
-                                    <button
-                                        key={option.value}
-                                        type="button"
-                                        onClick={() => setGender(option.value)}
-                                        className={`chikata-btn inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold uppercase ${
-                                            selected
-                                                ? option.activeBg
-                                                : 'bg-[#FDF6E3] text-[#1A1D1A]/75'
-                                        }`}
-                                    >
-                                        {option.icon && (
-                                            <GenderIcon kind={option.icon} />
-                                        )}
-                                        <span>{option.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
+                    {/* I am — Infinite-Loop Scrollable Wheel with Center Arrow */}
+                    <LoopWheelPicker
+                        label="I am"
+                        options={GENDER_OPTIONS}
+                        value={gender}
+                        onChange={setGender}
+                        renderIcon={(kind) => <GenderIcon kind={kind} />}
+                    />
 
-                    {/* Want to meet */}
-                    <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase">
-                            Meet
-                        </span>
-                        <div className="grid grid-cols-3 gap-2">
-                            {PREFER_OPTIONS.map((option) => {
-                                const selected = prefer === option.value;
-                                return (
-                                    <button
-                                        key={option.value}
-                                        type="button"
-                                        onClick={() => setPrefer(option.value)}
-                                        className={`chikata-btn inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold uppercase ${
-                                            selected
-                                                ? option.activeBg
-                                                : 'bg-[#FDF6E3] text-[#1A1D1A]/75'
-                                        }`}
-                                    >
-                                        {option.icon && (
-                                            <GenderIcon kind={option.icon} />
-                                        )}
-                                        <span>{option.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
+                    {/* Want to meet — Infinite-Loop Scrollable Wheel with Center Arrow */}
+                    <LoopWheelPicker
+                        label="Meet"
+                        options={PREFER_OPTIONS}
+                        value={prefer}
+                        onChange={setPrefer}
+                        renderIcon={(kind) => <GenderIcon kind={kind} />}
+                    />
 
                     {/* Interests (Optional) */}
                     <div className="flex flex-col gap-1.5">
