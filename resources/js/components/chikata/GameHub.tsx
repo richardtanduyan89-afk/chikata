@@ -49,6 +49,7 @@ import { createShuffledDeck } from '@/lib/chikata-topics';
 
 interface GameHubProps {
     activeGame: GameType;
+    partnerInvitedGame?: GameType | null;
     topGame?: GameType | null;
     isExpanded: boolean;
     rps: RpsState;
@@ -265,6 +266,7 @@ function getRpsOutcome(mine: RpsChoice, theirs: RpsChoice) {
 
 const GameHub = memo(function GameHub({
     activeGame,
+    partnerInvitedGame = null,
     topGame = null,
     isExpanded,
     rps,
@@ -307,7 +309,9 @@ const GameHub = memo(function GameHub({
     const dareDeckRef = useRef<string[]>([]);
     const todThinkTimerRef = useRef<number | null>(null);
     const prevActiveGameRef = useRef<GameType>(activeGame);
-    const [showMenu, setShowMenu] = useState(true);
+    const [showMenu, setShowMenu] = useState(
+        () => partnerInvitedGame === null && !isExpanded,
+    );
     const [todCooldown, setTodCooldown] = useState(0);
     const [todThinking, setTodThinking] = useState<'truth' | 'dare' | null>(
         null,
@@ -589,9 +593,11 @@ const GameHub = memo(function GameHub({
                                             Red Flag or Green Flag?
                                         </span>
                                         <span className="rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
-                                            {topGame === 'flag'
-                                                ? 'TOP #1 · ORIGINAL'
-                                                : 'CHIKATA ORIGINAL'}
+                                            {partnerInvitedGame === 'flag'
+                                                ? 'PARTNER PICKED!'
+                                                : topGame === 'flag'
+                                                  ? 'TOP #1 · ORIGINAL'
+                                                  : 'CHIKATA ORIGINAL'}
                                         </span>
                                     </div>
                                     <p
@@ -628,6 +634,8 @@ const GameHub = memo(function GameHub({
                                     const Icon = item.icon;
                                     const isCurrent = activeGame === item.id;
                                     const isTop = item.id === topGame;
+                                    const isPartnerPick =
+                                        item.id === partnerInvitedGame;
                                     return (
                                         <button
                                             key={item.id}
@@ -637,7 +645,7 @@ const GameHub = memo(function GameHub({
                                                 setShowMenu(false);
                                             }}
                                             className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center sm:p-3 md:gap-1.5 ${
-                                                isTop
+                                                isPartnerPick || isTop
                                                     ? 'bg-[#E84C3D] text-[#FFFDF5]'
                                                     : `${item.bg} text-[#1A1D1A]`
                                             } ${isExpanded ? 'md:p-5' : ''} ${
@@ -646,9 +654,11 @@ const GameHub = memo(function GameHub({
                                                     : ''
                                             }`}
                                         >
-                                            {isTop && (
+                                            {(isPartnerPick || isTop) && (
                                                 <span className="absolute -top-2 right-1.5 rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
-                                                    TOP #1
+                                                    {isPartnerPick
+                                                        ? 'PICKED!'
+                                                        : 'TOP #1'}
                                                 </span>
                                             )}
                                             <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">

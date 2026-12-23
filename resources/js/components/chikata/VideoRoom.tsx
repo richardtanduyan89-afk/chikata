@@ -123,6 +123,19 @@ interface VideoRoomProps {
     onReport: (reason: ReportReason) => Promise<void>;
 }
 
+const GAME_NAMES: Record<GameType, string> = {
+    flag: 'Red or Green Flag',
+    rps: 'Bato-Pik',
+    tod: 'Truth or Dare',
+    henyo: 'Pinoy Henyo',
+    tot: 'This or That',
+    wyr: 'Would You Rather',
+    ttt: 'Tic-Tac-Toe',
+    c4: 'Connect 4',
+    chess: 'Chess',
+    mem: 'Memory Flip',
+};
+
 const STATUS_BADGE: Record<
     Exclude<CallStatus, 'idle' | 'requesting_media'>,
     { text: string; bg: string; dot: string }
@@ -234,6 +247,8 @@ export default function VideoRoom({
     const [partnerVolume, setPartnerVolume] = useState(100);
     const [volumeMenuOpen, setVolumeMenuOpen] = useState(false);
     const [camCountdown, setCamCountdown] = useState<number | null>(null);
+    const [partnerInvitedGame, setPartnerInvitedGame] =
+        useState<GameType | null>(null);
     const volumeMenuRef = useRef<HTMLDivElement | null>(null);
     const reportMenuRef = useRef<HTMLDivElement | null>(null);
     const isLocalSpeaking = useMicActivity(localStream, !isMuted);
@@ -408,6 +423,18 @@ export default function VideoRoom({
         document.addEventListener('mousedown', handleOutside);
         return () => document.removeEventListener('mousedown', handleOutside);
     }, [volumeMenuOpen, reportMenuOpen]);
+
+    useEffect(() => {
+        if (rps.hasChallenge) {
+            setPartnerInvitedGame(activeGame);
+        }
+    }, [activeGame, rps.hasChallenge]);
+
+    useEffect(() => {
+        if (status !== 'connected') {
+            setPartnerInvitedGame(null);
+        }
+    }, [status]);
 
     const handleSafeToggleCamera = () => {
         if (camCountdown !== null) {
@@ -1137,6 +1164,7 @@ export default function VideoRoom({
                             >
                                 <GameHub
                                     activeGame={activeGame}
+                                    partnerInvitedGame={partnerInvitedGame}
                                     topGame={topGame}
                                     isExpanded={isGamesExpanded}
                                     rps={rps}
@@ -1278,25 +1306,51 @@ export default function VideoRoom({
                             )}
                         </button>
 
-                        <button
-                            type="button"
-                            onClick={onToggleRps}
-                            disabled={status !== 'connected'}
-                            aria-label="Play Games"
-                            title="Play Games (Bato-Pik, Tic-Tac-Toe, Truth or Dare, Chess)"
-                            className={`chikata-btn relative inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:w-auto sm:px-4 sm:text-sm ${
-                                rps.isOpen ? 'bg-[#FBE37A]' : 'bg-[#A8DCFF]'
-                            }`}
-                        >
-                            <Gamepad2
-                                className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
-                                strokeWidth={2.5}
-                            />
-                            <span className="hidden sm:inline">Games</span>
+                        <div className="relative">
                             {rps.hasChallenge && !rps.isOpen && (
-                                <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 animate-bounce rounded-full border-2 border-[#1A1D1A] bg-[#E84C3D]" />
+                                <button
+                                    type="button"
+                                    onClick={onToggleRps}
+                                    className="chikata-btn absolute -top-11 left-1/2 z-30 flex -translate-x-1/2 animate-bounce items-center gap-1.5 rounded-xl bg-[#E84C3D] px-2.5 py-1 text-[10px] font-black whitespace-nowrap text-[#FFFDF5] uppercase sm:-top-12 sm:px-3 sm:text-[11px]"
+                                >
+                                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#FBE37A]" />
+                                    <span className="max-w-44 truncate sm:max-w-60">
+                                        {partner?.nickname ?? 'Stranger'}:{' '}
+                                        {GAME_NAMES[activeGame]}!
+                                    </span>
+                                </button>
                             )}
-                        </button>
+                            <button
+                                type="button"
+                                onClick={onToggleRps}
+                                disabled={status !== 'connected'}
+                                aria-label="Play Games"
+                                title={
+                                    rps.hasChallenge && !rps.isOpen
+                                        ? `${partner?.nickname ?? 'Stranger'} picked ${GAME_NAMES[activeGame]}`
+                                        : 'Play Games'
+                                }
+                                className={`chikata-btn relative inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl text-xs font-black tracking-wide uppercase disabled:cursor-not-allowed disabled:opacity-40 sm:h-11 sm:w-auto sm:px-4 sm:text-sm ${
+                                    rps.isOpen
+                                        ? 'bg-[#FBE37A] text-[#1A1D1A]'
+                                        : rps.hasChallenge
+                                          ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                          : 'bg-[#A8DCFF] text-[#1A1D1A]'
+                                }`}
+                            >
+                                <Gamepad2
+                                    className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
+                                    strokeWidth={2.5}
+                                />
+                                <span className="hidden sm:inline">Games</span>
+                                {rps.hasChallenge && !rps.isOpen && (
+                                    <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 animate-ping rounded-full bg-[#FBE37A]" />
+                                )}
+                                {rps.hasChallenge && !rps.isOpen && (
+                                    <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full border-2 border-[#1A1D1A] bg-[#FBE37A]" />
+                                )}
+                            </button>
+                        </div>
 
                         <button
                             type="button"
