@@ -54,6 +54,10 @@ Route::prefix('chikata')
             ->middleware('throttle:chikata-chat')
             ->name('game-event');
 
+        Route::post('/translate', [ChikataController::class, 'translate'])
+            ->middleware('throttle:chikata-chat')
+            ->name('translate');
+
         Route::post('/broadcasting/auth', ChikataBroadcastAuthController::class)
             ->middleware('throttle:chikata-auth')
             ->name('broadcasting.auth');

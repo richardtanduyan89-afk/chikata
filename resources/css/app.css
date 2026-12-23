@@ -240,6 +240,29 @@
     animation-iteration-count: infinite;
 }
 
+/* 3D Card Flip Transition for Game Translator */
+.chikata-flip-scene {
+    perspective: 1000px;
+}
+
+.chikata-flip-card {
+    transform-style: preserve-3d;
+    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chikata-flip-card.is-flipped {
+    transform: rotateY(180deg);
+}
+
+.chikata-flip-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+.chikata-flip-back {
+    transform: rotateY(180deg);
+}
+
 @keyframes chikata-wind-glide {
     0% {
         transform: translate3d(-260px, 0, 0);

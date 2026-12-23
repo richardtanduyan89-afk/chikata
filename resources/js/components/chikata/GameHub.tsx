@@ -10,6 +10,7 @@ import {
     Hand,
     Heart,
     HelpCircle,
+    Languages,
     Loader2,
     Maximize2,
     Minimize2,
@@ -32,6 +33,7 @@ import type {
     TttState,
     WyrState,
 } from '@/hooks/use-chikata-webrtc';
+import { useChikataTranslate } from '@/hooks/use-chikata-translate';
 import { getLegalChessMoves, PIECE_GLYPHS } from '@/lib/chikata-chess';
 import {
     CONNECT4_COLS,
@@ -294,7 +296,22 @@ export default function GameHub({
         null,
     );
     const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
+    const { loadingKey, translations, flipped, toggleTranslate, resetFlip } =
+        useChikataTranslate();
     const partnerLabel = partnerNickname ?? 'Stranger';
+
+    useEffect(() => {
+        resetFlip('tod');
+    }, [resetFlip, tod.prompt]);
+
+    useEffect(() => {
+        resetFlip('henyo');
+    }, [henyo.word, resetFlip]);
+
+    useEffect(() => {
+        resetFlip('wyr-a');
+        resetFlip('wyr-b');
+    }, [resetFlip, wyr.questionIndex]);
 
     // If partner switches to a game, jump directly into that game
     useEffect(() => {
@@ -926,42 +943,122 @@ export default function GameHub({
                                 </p>
                             </div>
                         ) : tod.prompt ? (
-                            <div
-                                className={`chikata-paper relative overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
-                                    isExpanded
-                                        ? 'p-6 sm:p-8 md:p-10 lg:p-12'
-                                        : 'p-3.5'
-                                } ${
-                                    tod.mode === 'truth'
-                                        ? 'bg-[#A8DCFF]'
-                                        : 'bg-[#FFD6E8]'
-                                }`}
-                            >
+                            <div className="chikata-flip-scene w-full">
                                 <div
-                                    className={`mb-2.5 flex items-center justify-between font-black uppercase ${
-                                        isExpanded
-                                            ? 'text-xs md:text-sm'
-                                            : 'text-[10px]'
+                                    className={`chikata-flip-card relative grid ${
+                                        flipped.tod ? 'is-flipped' : ''
                                     }`}
                                 >
-                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5">
-                                        {tod.mode}
-                                    </span>
-                                    <span className="rounded-lg border border-[#1A1D1A] bg-[#FFFDF5]/80 px-2.5 py-0.5">
-                                        {tod.pickedBy === 'self'
-                                            ? 'You picked'
-                                            : `${partnerLabel} picked`}
-                                    </span>
+                                    {/* Front Face (Original) */}
+                                    <div
+                                        className={`chikata-flip-face chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
+                                            isExpanded
+                                                ? 'p-5 sm:p-8 md:p-10 lg:p-12'
+                                                : 'p-3.5'
+                                        } ${
+                                            tod.mode === 'truth'
+                                                ? 'bg-[#A8DCFF]'
+                                                : 'bg-[#FFD6E8]'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`mb-2.5 flex flex-wrap items-center justify-between gap-1.5 font-black uppercase ${
+                                                isExpanded
+                                                    ? 'text-xs md:text-sm'
+                                                    : 'text-[10px]'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5">
+                                                    {tod.mode}
+                                                </span>
+                                                <span className="rounded-lg border border-[#1A1D1A] bg-[#FFFDF5]/80 px-2 py-0.5">
+                                                    {tod.pickedBy === 'self'
+                                                        ? 'You picked'
+                                                        : `${partnerLabel} picked`}
+                                                </span>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                disabled={loadingKey === 'tod'}
+                                                onClick={() =>
+                                                    void toggleTranslate(
+                                                        'tod',
+                                                        tod.prompt!,
+                                                        'en',
+                                                    )
+                                                }
+                                                className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                            >
+                                                <Languages
+                                                    className="h-3 w-3"
+                                                    strokeWidth={2.5}
+                                                />
+                                                <span>
+                                                    {loadingKey === 'tod'
+                                                        ? '...'
+                                                        : 'Translate'}
+                                                </span>
+                                            </button>
+                                        </div>
+                                        <p
+                                            className={`leading-snug font-black text-[#1A1D1A] ${
+                                                isExpanded
+                                                    ? 'text-lg sm:text-2xl md:text-3xl lg:text-4xl'
+                                                    : 'text-sm font-extrabold'
+                                            }`}
+                                        >
+                                            {tod.prompt}
+                                        </p>
+                                    </div>
+
+                                    {/* Back Face (Translated English) */}
+                                    <div
+                                        className={`chikata-flip-face chikata-flip-back chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[3px_3px_0_#1A1D1A] ${
+                                            isExpanded
+                                                ? 'p-5 sm:p-8 md:p-10 lg:p-12'
+                                                : 'p-3.5'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`mb-2.5 flex items-center justify-between gap-1.5 font-black uppercase ${
+                                                isExpanded
+                                                    ? 'text-xs md:text-sm'
+                                                    : 'text-[10px]'
+                                            }`}
+                                        >
+                                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5">
+                                                English Translation
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    void toggleTranslate(
+                                                        'tod',
+                                                        tod.prompt!,
+                                                        'en',
+                                                    )
+                                                }
+                                                className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                            >
+                                                <Languages
+                                                    className="h-3 w-3"
+                                                    strokeWidth={2.5}
+                                                />
+                                                <span>Original</span>
+                                            </button>
+                                        </div>
+                                        <p
+                                            className={`leading-snug font-black text-[#1A1D1A] ${
+                                                isExpanded
+                                                    ? 'text-lg sm:text-2xl md:text-3xl lg:text-4xl'
+                                                    : 'text-sm font-extrabold'
+                                            }`}
+                                        >
+                                            {translations.tod ?? tod.prompt}
+                                        </p>
+                                    </div>
                                 </div>
-                                <p
-                                    className={`leading-snug font-black text-[#1A1D1A] ${
-                                        isExpanded
-                                            ? 'text-lg sm:text-2xl md:text-3xl lg:text-4xl'
-                                            : 'text-sm font-extrabold'
-                                    }`}
-                                >
-                                    {tod.prompt}
-                                </p>
                             </div>
                         ) : (
                             <div
@@ -1221,62 +1318,137 @@ export default function GameHub({
                             </span>
                         </div>
 
-                        <div
-                            className={`chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-2 ${
-                                isExpanded
-                                    ? 'min-h-[112px] p-3.5 sm:min-h-[150px] sm:p-6 md:min-h-[240px] md:p-10'
-                                    : 'min-h-[100px] p-3.5'
-                            } ${
-                                henyo.amClueGiver
-                                    ? 'bg-[#FBE37A]'
-                                    : 'bg-[#A8DCFF]'
-                            }`}
-                        >
-                            {henyo.word ? (
-                                henyo.amClueGiver ? (
-                                    <>
-                                        <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
-                                            Category: {henyo.category}
-                                        </span>
-                                        <p
-                                            className={`font-black tracking-tight text-[#1A1D1A] ${
-                                                isExpanded
-                                                    ? 'text-2xl sm:text-3xl md:text-5xl'
-                                                    : 'text-xl'
-                                            }`}
-                                        >
-                                            {henyo.word}
+                        <div className="chikata-flip-scene w-full">
+                            <div
+                                className={`chikata-flip-card relative grid ${
+                                    flipped.henyo ? 'is-flipped' : ''
+                                }`}
+                            >
+                                <div
+                                    className={`chikata-flip-face chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-2 ${
+                                        isExpanded
+                                            ? 'min-h-[112px] p-3.5 sm:min-h-[150px] sm:p-6 md:min-h-[240px] md:p-10'
+                                            : 'min-h-[100px] p-3.5'
+                                    } ${
+                                        henyo.amClueGiver
+                                            ? 'bg-[#FBE37A]'
+                                            : 'bg-[#A8DCFF]'
+                                    }`}
+                                >
+                                    {henyo.word ? (
+                                        henyo.amClueGiver ? (
+                                            <>
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
+                                                        Category:{' '}
+                                                        {henyo.category}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        disabled={
+                                                            loadingKey ===
+                                                            'henyo'
+                                                        }
+                                                        onClick={() =>
+                                                            void toggleTranslate(
+                                                                'henyo',
+                                                                `${henyo.word} (${henyo.category})`,
+                                                                'en',
+                                                            )
+                                                        }
+                                                        className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black uppercase"
+                                                    >
+                                                        <Languages
+                                                            className="h-3 w-3"
+                                                            strokeWidth={2.5}
+                                                        />
+                                                        <span>
+                                                            {loadingKey ===
+                                                            'henyo'
+                                                                ? '...'
+                                                                : 'EN'}
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                                <p
+                                                    className={`font-black tracking-tight text-[#1A1D1A] ${
+                                                        isExpanded
+                                                            ? 'text-2xl sm:text-3xl md:text-5xl'
+                                                            : 'text-xl'
+                                                    }`}
+                                                >
+                                                    {henyo.word}
+                                                </p>
+                                                <p className="text-[11px] font-bold text-[#1A1D1A]/75 md:text-sm">
+                                                    Tubag ra og &quot;Oo&quot;,
+                                                    &quot;Dili&quot;, o
+                                                    &quot;Pwede&quot;!
+                                                </p>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
+                                                    Category: {henyo.category}
+                                                </span>
+                                                <p
+                                                    className={`font-black text-[#1A1D1A] ${
+                                                        isExpanded
+                                                            ? 'text-xl sm:text-2xl md:text-4xl'
+                                                            : 'text-base'
+                                                    }`}
+                                                >
+                                                    Secret Word Ready!
+                                                </p>
+                                                <p className="text-[11px] font-bold text-[#1A1D1A]/75 md:text-sm">
+                                                    Pangutana sa video call:
+                                                    &quot;Pagkaon ba ni?&quot;
+                                                </p>
+                                            </>
+                                        )
+                                    ) : (
+                                        <p className="text-xs font-extrabold text-[#1A1D1A]/80 md:text-lg">
+                                            {henyo.amClueGiver
+                                                ? 'Tap "New Word" para makita nimo ang secret Pinoy word!'
+                                                : `Waiting for ${partnerLabel} to draw a secret word...`}
                                         </p>
-                                        <p className="text-[11px] font-bold text-[#1A1D1A]/75 md:text-sm">
-                                            Tubag ra og &quot;Oo&quot;, &quot;Dili&quot;, o &quot;Pwede&quot;!
-                                        </p>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
-                                            Category: {henyo.category}
-                                        </span>
-                                        <p
-                                            className={`font-black text-[#1A1D1A] ${
-                                                isExpanded
-                                                    ? 'text-xl sm:text-2xl md:text-4xl'
-                                                    : 'text-base'
-                                            }`}
-                                        >
-                                            Secret Word Ready!
-                                        </p>
-                                        <p className="text-[11px] font-bold text-[#1A1D1A]/75 md:text-sm">
-                                            Pangutana sa video call: &quot;Pagkaon ba ni?&quot;
-                                        </p>
-                                    </>
-                                )
-                            ) : (
-                                <p className="text-xs font-extrabold text-[#1A1D1A]/80 md:text-lg">
-                                    {henyo.amClueGiver
-                                        ? 'Tap "New Word" para makita nimo ang secret Pinoy word!'
-                                        : `Waiting for ${partnerLabel} to draw a secret word...`}
-                                </p>
-                            )}
+                                    )}
+                                </div>
+
+                                <div
+                                    className={`chikata-flip-face chikata-flip-back chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] text-center shadow-[3px_3px_0_#1A1D1A] ${
+                                        isExpanded
+                                            ? 'min-h-[112px] p-3.5 sm:min-h-[150px] sm:p-6 md:min-h-[240px] md:p-10'
+                                            : 'min-h-[100px] p-3.5'
+                                    }`}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            void toggleTranslate(
+                                                'henyo',
+                                                henyo.word ?? '',
+                                                'en',
+                                            )
+                                        }
+                                        className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2.5 py-0.5 text-[10px] font-black uppercase"
+                                    >
+                                        <Languages
+                                            className="h-3 w-3"
+                                            strokeWidth={2.5}
+                                        />
+                                        <span>Original</span>
+                                    </button>
+                                    <p
+                                        className={`font-black text-[#1A1D1A] ${
+                                            isExpanded
+                                                ? 'text-xl sm:text-3xl md:text-4xl'
+                                                : 'text-lg'
+                                        }`}
+                                    >
+                                        {translations.henyo ?? henyo.word}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 md:gap-3">
@@ -1585,8 +1757,32 @@ export default function GameHub({
                                     : 'gap-2.5'
                             }`}
                         >
-                            <div className="text-center text-[11px] font-black tracking-wide text-[#0F7A4D] uppercase md:text-base">
-                                Asa Imong Pilion? (Would You Rather)
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-black tracking-wide text-[#0F7A4D] uppercase md:text-base">
+                                    Asa Imong Pilion? (Would You Rather)
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={
+                                        loadingKey === 'wyr-a' ||
+                                        loadingKey === 'wyr-b'
+                                    }
+                                    onClick={() => {
+                                        void toggleTranslate('wyr-a', q.a, 'en');
+                                        void toggleTranslate('wyr-b', q.b, 'en');
+                                    }}
+                                    className="chikata-btn inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                >
+                                    <Languages
+                                        className="h-3 w-3"
+                                        strokeWidth={2.5}
+                                    />
+                                    <span>
+                                        {flipped['wyr-a']
+                                            ? 'Original'
+                                            : 'Translate'}
+                                    </span>
+                                </button>
                             </div>
 
                             <div
@@ -1596,48 +1792,113 @@ export default function GameHub({
                             >
                                 {(
                                     [
-                                        { key: 'a', text: q.a, bg: 'bg-[#FBE37A]' },
-                                        { key: 'b', text: q.b, bg: 'bg-[#FFD6E8]' },
+                                        { key: 'a', tKey: 'wyr-a', text: q.a, bg: 'bg-[#FBE37A]' },
+                                        { key: 'b', tKey: 'wyr-b', text: q.b, bg: 'bg-[#FFD6E8]' },
                                     ] as const
                                 ).map((opt) => {
                                     const pickedByMe = wyr.myChoice === opt.key;
                                     const pickedByPartner =
                                         bothPicked &&
                                         wyr.partnerChoice === opt.key;
+                                    const isFlipped = Boolean(
+                                        flipped[opt.tKey],
+                                    );
                                     return (
-                                        <button
+                                        <div
                                             key={opt.key}
-                                            type="button"
-                                            disabled={wyr.myChoice !== null}
-                                            onClick={() => onPickWyr(opt.key)}
-                                            className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center font-black leading-snug text-[#1A1D1A] disabled:cursor-default sm:gap-2 ${
-                                                isExpanded
-                                                    ? 'min-h-[72px] p-3 text-xs sm:min-h-[96px] sm:p-4 sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
-                                                    : 'min-h-[60px] p-2.5 text-xs'
-                                            } ${
-                                                pickedByMe
-                                                    ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
-                                                    : wyr.myChoice !== null
-                                                      ? 'bg-[#FDF6E3] opacity-60'
-                                                      : opt.bg
-                                            }`}
+                                            className="chikata-flip-scene w-full"
                                         >
-                                            <span>{opt.text}</span>
-                                            {bothPicked && (
-                                                <span className="flex flex-wrap justify-center gap-1 text-[10px] uppercase md:text-xs">
-                                                    {pickedByMe && (
-                                                        <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5">
-                                                            You
+                                            <div
+                                                className={`chikata-flip-card relative grid ${
+                                                    isFlipped
+                                                        ? 'is-flipped'
+                                                        : ''
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        wyr.myChoice !== null
+                                                    }
+                                                    onClick={() =>
+                                                        onPickWyr(opt.key)
+                                                    }
+                                                    className={`chikata-flip-face chikata-btn chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center leading-snug font-black text-[#1A1D1A] disabled:cursor-default sm:gap-2 ${
+                                                        isExpanded
+                                                            ? 'min-h-[72px] p-3 text-xs sm:min-h-[96px] sm:p-4 sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
+                                                            : 'min-h-[60px] p-2.5 text-xs'
+                                                    } ${
+                                                        pickedByMe
+                                                            ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
+                                                            : wyr.myChoice !==
+                                                                null
+                                                              ? 'bg-[#FDF6E3] opacity-60'
+                                                              : opt.bg
+                                                    }`}
+                                                >
+                                                    <span>{opt.text}</span>
+                                                    {bothPicked && (
+                                                        <span className="flex flex-wrap justify-center gap-1 text-[10px] uppercase md:text-xs">
+                                                            {pickedByMe && (
+                                                                <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5">
+                                                                    You
+                                                                </span>
+                                                            )}
+                                                            {pickedByPartner && (
+                                                                <span className="rounded border border-[#1A1D1A] bg-[#9BE7B8] px-1.5 py-0.5">
+                                                                    {partnerLabel}
+                                                                </span>
+                                                            )}
                                                         </span>
                                                     )}
-                                                    {pickedByPartner && (
-                                                        <span className="rounded border border-[#1A1D1A] bg-[#9BE7B8] px-1.5 py-0.5">
-                                                            {partnerLabel}
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        wyr.myChoice !== null
+                                                    }
+                                                    onClick={() =>
+                                                        onPickWyr(opt.key)
+                                                    }
+                                                    className={`chikata-flip-face chikata-flip-back chikata-btn chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#9BE7B8] text-center leading-snug font-black text-[#1A1D1A] disabled:cursor-default sm:gap-2 ${
+                                                        isExpanded
+                                                            ? 'min-h-[72px] p-3 text-xs sm:min-h-[96px] sm:p-4 sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
+                                                            : 'min-h-[60px] p-2.5 text-xs'
+                                                    } ${
+                                                        pickedByMe
+                                                            ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                                            : wyr.myChoice !==
+                                                                null
+                                                              ? 'opacity-65'
+                                                              : ''
+                                                    }`}
+                                                >
+                                                    <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5 text-[9px] font-black uppercase">
+                                                        EN
+                                                    </span>
+                                                    <span>
+                                                        {translations[
+                                                            opt.tKey
+                                                        ] ?? opt.text}
+                                                    </span>
+                                                    {bothPicked && (
+                                                        <span className="flex flex-wrap justify-center gap-1 text-[10px] uppercase md:text-xs">
+                                                            {pickedByMe && (
+                                                                <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5">
+                                                                    You
+                                                                </span>
+                                                            )}
+                                                            {pickedByPartner && (
+                                                                <span className="rounded border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5">
+                                                                    {partnerLabel}
+                                                                </span>
+                                                            )}
                                                         </span>
                                                     )}
-                                                </span>
-                                            )}
-                                        </button>
+                                                </button>
+                                            </div>
+                                        </div>
                                     );
                                 })}
                             </div>

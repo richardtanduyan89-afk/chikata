@@ -354,4 +354,53 @@ XML;
 
         return response()->json(['recorded' => true]);
     }
+
+    public function translate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'text' => ['required', 'string', 'min:1', 'max:400'],
+            'target' => ['nullable', 'string', 'in:en,tl,ceb'],
+        ]);
+
+        $text = trim($validated['text']);
+        $target = $validated['target'] ?? 'en';
+        $cacheKey = 'chikata:translate:'.$target.':'.hash('sha256', $text);
+
+        $translated = Cache::remember($cacheKey, 86400 * 30, function () use ($text, $target): string {
+            try {
+                $response = Http::timeout(4)->get('https://translate.googleapis.com/translate_a/single', [
+                    'client' => 'gtx',
+                    'sl' => 'auto',
+                    'tl' => $target,
+                    'dt' => 't',
+                    'q' => $text,
+                ]);
+
+                if ($response->successful()) {
+                    $json = $response->json();
+                    if (is_array($json) && is_array($json[0] ?? null)) {
+                        $parts = [];
+                        foreach ($json[0] as $segment) {
+                            if (is_array($segment) && is_string($segment[0] ?? null)) {
+                                $parts[] = $segment[0];
+                            }
+                        }
+                        $joined = trim(implode('', $parts));
+                        if ($joined !== '') {
+                            return $joined;
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Fall back to original text if upstream translation is unreachable
+            }
+
+            return $text;
+        });
+
+        return response()->json([
+            'translated' => $translated,
+            'target' => $target,
+        ]);
+    }
 }
