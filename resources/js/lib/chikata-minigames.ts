@@ -35,6 +35,16 @@ export const HENYO_WORDS: HenyoItem[] = [
     { word: 'Sardinas', category: 'Pagkaon' },
     { word: 'Bulalo', category: 'Pagkaon' },
     { word: 'Batchoy', category: 'Pagkaon' },
+    { word: 'Kare-Kare', category: 'Pagkaon' },
+    { word: 'Bicol Express', category: 'Pagkaon' },
+    { word: 'Dinuguan', category: 'Pagkaon' },
+    { word: 'Puto Maya', category: 'Pagkaon' },
+    { word: 'Bibingka', category: 'Pagkaon' },
+    { word: 'Biko', category: 'Pagkaon' },
+    { word: 'Palabok', category: 'Pagkaon' },
+    { word: 'Tapsilog', category: 'Pagkaon' },
+    { word: 'Longsilog', category: 'Pagkaon' },
+    { word: 'Samgyupsal', category: 'Pagkaon' },
 
     // Butang
     { word: 'Tsinelas', category: 'Butang' },
@@ -57,16 +67,25 @@ export const HENYO_WORDS: HenyoItem[] = [
     { word: 'Helmet', category: 'Butang' },
     { word: 'Guitar', category: 'Butang' },
     { word: 'Gunting', category: 'Butang' },
+    { word: 'Wi-Fi Router', category: 'Butang' },
+    { word: 'Aircon Remote', category: 'Butang' },
+    { word: 'Kandila', category: 'Butang' },
+    { word: 'Flashlight', category: 'Butang' },
+    { word: 'Kaldero', category: 'Butang' },
 
     // Lugar & Sakyanan
     { word: 'Jeepney', category: 'Sakyanan' },
     { word: 'Tricycle', category: 'Sakyanan' },
     { word: 'Habal-Habal', category: 'Sakyanan' },
+    { word: 'Angkas', category: 'Sakyanan' },
+    { word: 'Roro Ferry', category: 'Sakyanan' },
     { word: 'Boracay', category: 'Lugar' },
     { word: 'Siargao', category: 'Lugar' },
     { word: 'Baguio', category: 'Lugar' },
     { word: 'Cebu', category: 'Lugar' },
     { word: 'Palawan', category: 'Lugar' },
+    { word: 'Bohol', category: 'Lugar' },
+    { word: 'Davao', category: 'Lugar' },
     { word: 'Sari-Sari Store', category: 'Lugar' },
     { word: 'Karinderya', category: 'Lugar' },
     { word: '7-Eleven', category: 'Lugar' },
@@ -77,6 +96,8 @@ export const HENYO_WORDS: HenyoItem[] = [
     { word: 'Mall', category: 'Lugar' },
     { word: 'School Canteen', category: 'Lugar' },
     { word: 'Rooftop', category: 'Lugar' },
+    { word: 'Internet Cafe', category: 'Lugar' },
+    { word: 'Barber Shop', category: 'Lugar' },
 
     // Hayop
     { word: 'Aspin (Iro)', category: 'Hayop' },
@@ -89,6 +110,8 @@ export const HENYO_WORDS: HenyoItem[] = [
     { word: 'Lamok', category: 'Hayop' },
     { word: 'Pawikan', category: 'Hayop' },
     { word: 'Butanding', category: 'Hayop' },
+    { word: 'Baki (Frog)', category: 'Hayop' },
+    { word: 'Alibangbang', category: 'Hayop' },
 
     // Pinoy Culture & Feelings
     { word: 'Crush', category: 'Feelings' },
@@ -115,6 +138,8 @@ export const HENYO_WORDS: HenyoItem[] = [
     { word: 'Basketball', category: 'Kultura' },
     { word: 'Mobile Legends', category: 'Kultura' },
     { word: 'TikTok', category: 'Kultura' },
+    { word: 'Budol', category: 'Kultura' },
+    { word: 'Sana All', category: 'Kultura' },
 ];
 
 export interface ThisOrThatPair {
@@ -122,7 +147,7 @@ export interface ThisOrThatPair {
     b: string;
 }
 
-export const TOT_PAIRS: ThisOrThatPair[] = [
+const CORE_TOT_PAIRS: readonly ThisOrThatPair[] = [
     { a: 'Iced Coffee', b: 'Milk Tea' },
     { a: 'Dagat (Beach)', b: 'Bukid (Mountain)' },
     { a: 'Text / Chat', b: 'Voice / Video Call' },
@@ -175,12 +200,179 @@ export const TOT_PAIRS: ThisOrThatPair[] = [
     { a: 'Reply Agad', b: 'Reply Later' },
 ];
 
+function buildCategoryPairs<T>(
+    groups: readonly (readonly string[])[],
+    make: (a: string, b: string) => T,
+): T[] {
+    const out: T[] = [];
+    for (const group of groups) {
+        for (let i = 0; i < group.length; i++) {
+            for (let j = i + 1; j < group.length; j++) {
+                out.push(make(group[i], group[j]));
+            }
+        }
+    }
+    return out;
+}
+
+const TOT_CATEGORY_GROUPS: readonly (readonly string[])[] = [
+    // Pinoy Food & Merienda (20 -> 190 pairs)
+    [
+        'Lechon Belly',
+        'Sizzling Sisig',
+        'Chicken Adobo',
+        'Pork Sinigang',
+        'Beef Bulalo',
+        'Kare-Kare',
+        'Bicol Express',
+        'Crispy Pata',
+        'Lumpiang Shanghai',
+        'Siomai sa Tisa',
+        'Tuslob Buwa',
+        'Tapsilog',
+        'Samgyupsal',
+        'Ramen',
+        'Unli Wings',
+        'Pares Overload',
+        'Chicken Inasal',
+        'Pancit Bihon',
+        'Palabok',
+        'La Paz Batchoy',
+    ],
+    // Drinks & Desserts (16 -> 120 pairs)
+    [
+        'Spanish Latte',
+        'Matcha Latte',
+        'Brown Sugar Milk Tea',
+        'Taro Milk Tea',
+        'Buko Shake',
+        'Mango Graham Shake',
+        'Halo-Halo',
+        'Leche Flan',
+        'Ube Ice Cream',
+        'Taho',
+        'Turon with Langka',
+        'Banana Cue',
+        'Bibingka',
+        'Puto Maya & Sikwate',
+        'Churros',
+        'Donuts',
+    ],
+    // Dates & Hangouts (18 -> 153 pairs)
+    [
+        'Late-Night Coffee Date',
+        'Sunset Beach Walk',
+        'Overlooking City Lights',
+        'Street Food Trip',
+        'Movie Marathon sa Balay',
+        'Arcade / Timezone Date',
+        'Museum / Art Gallery',
+        'Ukay-Ukay Hunting',
+        'Picnic sa Park',
+        'Bowling / Billiards',
+        'Live Band / Gig',
+        'Rooftop Chill',
+        'Night Market Foodtrip',
+        'Bookstore Date',
+        'Grocery Run Together',
+        'Sunset Drive / Joyride',
+        'Camping sa Bukid',
+        'Board Game Cafe',
+    ],
+    // Love & Personality Vibes (18 -> 153 pairs)
+    [
+        'Words of Affirmation',
+        'Quality Time',
+        'Physical Touch',
+        'Acts of Service',
+        'Receiving Gifts',
+        'Long Voice Notes',
+        'Midnight Video Calls',
+        'Handwritten Letters',
+        'Random Memes',
+        'Good Morning Texts',
+        'Surprise Food Delivery',
+        'Playlist Made For You',
+        'Forehead Kisses',
+        'Back Hugs',
+        'Holding Hands in Public',
+        'Soft Launch sa Story',
+        'Hard Launch sa Feed',
+        'Private But Not Secret',
+    ],
+    // Entertainment & Hobbies (16 -> 120 pairs)
+    [
+        'Mobile Legends',
+        'Valorant',
+        'Roblox',
+        'Chess',
+        'TikTok Scrolling',
+        'YouTube Vlogs',
+        'Netflix Binge',
+        'K-Drama Marathon',
+        'Anime Binge',
+        'Spotify Soundtrip',
+        'Podcasts',
+        'Reading Wattpad / Books',
+        'Photography',
+        'Cooking / Baking',
+        'Gym / Running',
+        'Basketball / Volleyball',
+    ],
+    // Travel & Destinations (16 -> 120 pairs)
+    [
+        'Siargao',
+        'Boracay',
+        'El Nido Palawan',
+        'Baguio',
+        'Bohol',
+        'Cebu South',
+        'Batanes',
+        'Camiguin',
+        'Siquijor',
+        'Japan',
+        'South Korea',
+        'Taiwan',
+        'Singapore',
+        'Thailand',
+        'Switzerland',
+        'Bali Indonesia',
+    ],
+    // Daily Habits & Pinoy Life (18 -> 153 pairs)
+    [
+        'Tulog og 10 Hours',
+        'Kape Dayon Pagmata',
+        'Work From Home',
+        'Office / Campus Life',
+        'Solo Travel',
+        'Barkada Outing',
+        'Cash Payment',
+        'GCash / Cashless',
+        'Hoodie Weather',
+        'Shorts & Tsinelas',
+        'Dark Mode Always',
+        'Light Mode Always',
+        'Silent Mode Phone',
+        'Ringtone Full Volume',
+        'Window Seat',
+        'Aisle Seat',
+        'Plan Everything',
+        'Spontaneous Lakaw',
+    ],
+];
+
+// 50 curated + 1,009 category-matched = 1,059 unique This or That pairs
+export const TOT_PAIRS: ThisOrThatPair[] = [
+    ...CORE_TOT_PAIRS,
+    ...buildCategoryPairs(TOT_CATEGORY_GROUPS, (a, b) => ({ a, b })),
+];
+
 export interface WyrQuestion {
     a: string;
     b: string;
 }
 
-export const WYR_QUESTIONS: WyrQuestion[] = [
+const CORE_WYR_QUESTIONS: readonly WyrQuestion[] = [
     {
         a: 'Walay Wi-Fi for 1 week',
         b: 'Walay kape/milk tea for 1 month',
@@ -303,6 +495,160 @@ export const WYR_QUESTIONS: WyrQuestion[] = [
     },
 ];
 
+const WYR_CATEGORY_GROUPS: readonly (readonly string[])[] = [
+    // Superpowers (18 -> 153 pairs)
+    [
+        'Maka-teleport bisan asa once a day',
+        'Maka-invisible for 10 minutes a day',
+        'Maka-basa og hunahuna sa tao nga imong tan-awon',
+        'Maka-pause og oras for 1 hour kada adlaw',
+        'Maka-rewind og 5 minutes kung naay sayop',
+        'Maka-storya ug makasabot sa tanang hayop',
+        'Maka-sulti og tanang language sa kalibutan',
+        'Dili na gyud kailangan matulog ug dili kapoyon',
+        'Maka-predict og 10 seconds sa future',
+        'Maka-heal dayon og bisan unsang sakit o samad',
+        'Maka-lupad pero hangtod 3rd floor ra kataas',
+        'Maka-memorize og libro sa usa ra ka tan-aw',
+        'Maka-control og weather bisan kanus-a',
+        'Maka-duwa og bisan unsang instrument nga pro level',
+        'Maka-luto og 5-star dish gamit bisan unsang ingredients',
+        'Maka-kita kung namakak ang imong ka-storya',
+        'Dili na gyud motambok bisan unsa kadaghan kaonon',
+        'Maka-charge og gadgets gamit ra imong kamot',
+    ],
+    // Love & Dating Dilemmas (18 -> 153 pairs)
+    [
+        'Long-distance relationship nga loyal kaayo',
+        'Duol ra mo pero busy siya 90% sa adlaw',
+        'Partner nga sweet kaayo sa personal pero dry sa chat',
+        'Partner nga sweet kaayo sa chat pero maulawon sa personal',
+        'Uyab nga sige og surprise pero makalimot sa monthsary',
+        'Uyab nga dili romantic pero super stable ug dependable',
+        'Ma-fall sa childhood friend nga dugay na nimo kaila',
+        'Ma-fall sa stranger nga na-meet nimo sa random video chat',
+        'Partner nga super funny pero medyo pasaway',
+        'Partner nga super seryoso pero grabe ka-protective',
+        'Mag-date og mas magulang nimo og 5 years',
+        'Mag-date og ka-edad ra gyud nimo',
+        'I-post ka permi sa social media pero magsige mog away',
+        'Private kaayo inyong relationship pero peaceful kaayo mo',
+        'Ikaw ang mas inlove sa relasyon',
+        'Siya ang mas inlove sa relasyon',
+        'Mag-settle down sayo (25 below)',
+        'Mag-enjoy una sa single life hangtod 30+',
+    ],
+    // Money & Career (18 -> 153 pairs)
+    [
+        '₱100k/month nga chill work-from-home job',
+        '₱250k/month pero 12 hours a day sa office',
+        'Libre imong balay ug kuryente forever',
+        'Libre imong pagkaon ug kape forever',
+        'Makadaog og ₱5 Million karon dayon',
+        'Makadawat og ₱50k every month for life',
+        'Naay kaugalingong coffee shop sa daplin sa dagat',
+        'Naay successful online business samtang ga-travel',
+        'Sikat kaayo ka sa TikTok pero walay privacy',
+        'Lowkey millionaire nga walay nakaila nimo',
+        'Libre tanang flights worldwide for 5 years',
+        'Brand new dream car nga libre gasolina forever',
+        'Mag-retire at age 35 nga simple lang ang kinabuhi',
+        'Mag-work sa dream job nimo hangtod 60 nga dato kaayo',
+        'Dili na gyud mobayad og tax forever',
+        '50% discount sa tanan nimong paliton forever',
+        'Libre tuition hangtod PhD bisan asang university',
+        '₱1 Million pero kailangan nimo gastuhon sulod sa 24 hours',
+    ],
+    // Pinoy Food & Cravings (18 -> 153 pairs)
+    [
+        'Unli Lechon Cebu kada weekend',
+        'Unli Samgyupsal kada weekend',
+        'Libre Iced Coffee everyday for life',
+        'Libre Milk Tea everyday for life',
+        'Dili na gyud mokaon og kan-on (rice) for 1 year',
+        'Dili na gyud mokaon og fried chicken for 1 year',
+        'Tanan nimong kaonon kay halang kaayo',
+        'Tanan nimong kaonon kay tam-is kaayo',
+        'Street food ra imong kaonon for 1 month',
+        'Instant noodles ra imong kaonon for 1 month',
+        'Libre Jollibee Chickenjoy forever',
+        'Libre Pizza ug Pasta forever',
+        'Bawal na mag-softdrinks forever',
+        'Bawal na mag-tsokolate ug cake forever',
+        'Mokaon og balut kada buntag for 1 week',
+        'Mokaon og ampalaya shake kada buntag for 1 week',
+        'Unlimited Halo-Halo sa ting-init',
+        'Unlimited Bulalo sa ting-ulan',
+    ],
+    // Tech & Social Media (18 -> 153 pairs)
+    [
+        'Walay internet sulod sa 2 weeks',
+        'Walay cellphone sulod sa 1 week',
+        'Ma-post sa story imong pinaka-uwaw nga selfie',
+        'Ma-send sa family group chat imong last 5 memes',
+        'Mawala tanan nimong photos sa gallery',
+        'Mawala tanan nimong playlists ug saved songs',
+        'Bawal na mag-TikTok ug Reels for 1 year',
+        'Bawal na mag-YouTube ug Netflix for 1 year',
+        'Naay auto-correct nga mo-change og random words kada chat',
+        'Delayed og 5 minutes ang tanan nimong chat replies',
+        '10% ra permi battery sa phone pero fast-charging',
+        'Full battery permi pero bawal mag-use og earphones',
+        'Makita sa tanan kung pila ka oras imong screen time',
+        'Makita sa tanan kinsay imong gi-stalk lately',
+        'Gamit ra og keypad phone for 1 month',
+        'Gamit ra og slow laptop nga walay mouse for 1 month',
+        'Ma-leak imong Spotify Wrapped nga guilty pleasure',
+        'Ma-leak imong pinaka-daan nga Facebook posts (2014)',
+    ],
+    // Travel & Barkada (18 -> 153 pairs)
+    [
+        '1 week nga bakasyon sa Japan uban imong barkada',
+        '1 week nga luxury beach resort sa Siargao uban imong uyab/crush',
+        'Roadtrip nga walay GPS ug bahala nag masaag',
+        'Staycation nga 5-star hotel pero bawal mogawas sa kwarto',
+        'Mag-hike sa pinaka-taas nga bukid sa Pilipinas',
+        'Mag-freediving sa lawom nga dagat sa Palawan',
+        'Puy-an sa bugnaw nga nasud nga naay snow',
+        'Puy-an sa tropical island nga duol ra sa dagat',
+        'Mag-solo backpacking sa Europe for 1 month',
+        'Mag-foodtrip tour sa tibuok Pilipinas for 1 month',
+        'Barkada nga game permi sa kalit-kalit nga laag',
+        'Barkada nga chill ra sa balay mag-videoke ug kaon',
+        'Maka-attend og concert sa imong favorite artist VIP front row',
+        'Maka-meet & greet ug dinner uban imong idol',
+        'Byahe nga 12 hours sa bus pero lingaw kaayo ang kuyog',
+        '1 hour flight pero solo ka ug boring',
+        'Maka-puyo sa syudad nga duol tanan pero traffic',
+        'Maka-puyo sa probinsya nga presko ug mingaw pero layo sa mall',
+    ],
+    // Funny & Awkward (16 -> 120 pairs)
+    [
+        'Maka-tawag og "Ma" sa imong boss o teacher',
+        'Ma-slide sa atubangan sa imong crush sa mall',
+        'Maka-wave sa tao nga dili diay ikaw ang gi-wavean',
+        'Ma-wrong send og kilig message sa imong mama',
+        'Makalimot sa pangalan sa imong ka-date tunga-tunga sa storya',
+        'Ma-sneeze og kusog kaayo sa hilom nga library o simbahan',
+        'Maka-sul-ob og baliktad nga t-shirt tibuok adlaw',
+        'Naay tinga sa ngipon samtang nag-smile sa group picture',
+        'Ma-on ang mic accidentally sa Zoom meeting samtang nag-kanta',
+        'Ma-on ang camera accidentally samtang bag-o pa nimata',
+        'Maka-bayad sa jeep og kulang unya gisinggitan sa driver',
+        'Malapas sa babaan sa jeep kay nakatulog',
+        'Maka-say "You too!" sa waiter nga ni-ingon "Enjoy your food!"',
+        'Maka-like og 4-year-old photo sa ex sa imong crush',
+        'Ma-disconnect ang Wi-Fi samtang 1 hit na lang unta sa rank game',
+        'Mahulog imong phone sa imong nawong samtang naghigda',
+    ],
+];
+
+// 30 curated + 1,038 category-matched = 1,068 unique Would You Rather questions
+export const WYR_QUESTIONS: WyrQuestion[] = [
+    ...CORE_WYR_QUESTIONS,
+    ...buildCategoryPairs(WYR_CATEGORY_GROUPS, (a, b) => ({ a, b })),
+];
+
 // Connect 4 (7 columns x 6 rows = 42 cells)
 export const CONNECT4_COLS = 7;
 export const CONNECT4_ROWS = 6;
@@ -320,6 +666,7 @@ export function dropConnect4Disc(
     if (col < 0 || col >= CONNECT4_COLS) {
         return null;
     }
+
     for (let row = CONNECT4_ROWS - 1; row >= 0; row--) {
         const idx = row * CONNECT4_COLS + col;
         if (board[idx] === null) {
@@ -328,13 +675,14 @@ export function dropConnect4Disc(
             return { board: next, index: idx };
         }
     }
+
     return null;
 }
 
 export function checkConnect4Winner(
     board: (Connect4Disc | null)[],
 ): Connect4Disc | 'draw' | null {
-    const dirs: [number, number][] = [
+    const dirs = [
         [0, 1],
         [1, 0],
         [1, 1],
@@ -425,8 +773,52 @@ export function seededIndex(seed: string, length: number): number {
     return Math.abs(h) % length;
 }
 
-// Chikata Signature Game: Red Flag or Green Flag? (Marites Verdict)
-export const FLAG_SCENARIOS: string[] = [
+/**
+ * Pick a random index in [0, total) that hasn't been seen yet in this session.
+ * Automatically resets the seen set only after every item has been shown.
+ */
+export function pickUnseenIndex(
+    seen: Set<number>,
+    total: number,
+    currentIdx?: number,
+): number {
+    if (total <= 1) {
+        return 0;
+    }
+    if (typeof currentIdx === 'number') {
+        seen.add(currentIdx);
+    }
+    if (seen.size >= total) {
+        seen.clear();
+        if (typeof currentIdx === 'number') {
+            seen.add(currentIdx);
+        }
+    }
+    // Fast random probe first (almost always hits on 1st try for 1,000+ decks)
+    for (let attempt = 0; attempt < 24; attempt++) {
+        const candidate = Math.floor(Math.random() * total);
+        if (!seen.has(candidate)) {
+            seen.add(candidate);
+            return candidate;
+        }
+    }
+    // Exact fallback when deck is nearly full
+    const remaining: number[] = [];
+    for (let i = 0; i < total; i++) {
+        if (!seen.has(i)) {
+            remaining.push(i);
+        }
+    }
+    const chosen =
+        remaining.length > 0
+            ? remaining[Math.floor(Math.random() * remaining.length)]
+            : 0;
+    seen.add(chosen);
+    return chosen;
+}
+
+// Chikata Signature Game: Red Flag or Green Flag? (1,060+ unique Pinoy/Bisaya scenarios!)
+const CORE_FLAG_SCENARIOS: readonly string[] = [
     'Sweet kaayo mo-chat pero 3 days bag-o mo-reply.',
     'Libre ka niya permi pero dili gyud ka i-post sa story o MyDay.',
     'Naa gihapon siyay pics sa iyang ex sa phone pero "memories ra daw".',
@@ -468,3 +860,128 @@ export const FLAG_SCENARIOS: string[] = [
     'Andam siya mo-commute og layo para lang makita ka bisan 30 minutes.',
     'Dili siya kahibalo mo-communicate — silent treatment permi.',
 ];
+
+const FLAG_GOOD_TRAITS: readonly string[] = [
+    '10/10 hitsura ug porma kaayo',
+    'Super sweet ug maalaga sa personal',
+    'Lami kaayo mo-luto ug permi ka pakan-on',
+    'Kataw-anan kaayo ug good vibes permi',
+    'Respectful sa imong pamilya ug barkada',
+    'Consistent mo-hatag og good morning ug good night',
+    'Andam mo-hatod ug mo-sundo nimo bisan layo',
+    'Suportado kaayo sa imong career ug goals',
+    'Smart kaayo ug lami ka-deep talks at 2 AM',
+    'Generous kaayo ug mahilig mang-libre og kape',
+    'Loyal kaayo ug walay laing ka-chat',
+    'Calm kaayo ug dili gyud mo-singgit',
+    'Effort kaayo sa mga surprise ug gifts',
+    'Buotan sa mga iro, iring, ug bata',
+    'Financially stable ug responsible sa kwarta',
+    'Nindot kaayo og tingog ug kahibalo mo-gitara',
+    'Confident ug independent kaayo sa kinabuhi',
+    'Remember niya tanan nimong favorite food ug colors',
+    'Mo-depensa gyud nimo sa atubangan sa uban',
+    'Game permi sa bisan unsang foodtrip ug roadtrip',
+    'Maayo mo-plano sa inyong mga dates',
+    'Very patient ug mosabot sa imong mood swings',
+    'Honest kaayo ug transparent sa iyang adlaw',
+    'Humble kaayo bisan daghan na siyag na-achieve',
+    'Nindot kaayo og humor ug ka-vibe sa memes',
+    'Mo-check up gyud kung nakakaon na ba ka',
+    'Clean, humot, ug organized permi',
+    'Mo-celebrate gyud sa imong gagmay nga wins',
+    'Nindot mo-hatag og advice kung naa kay problema',
+    'Proud kaayo ipakita ka sa iyang close friends',
+];
+
+const FLAG_TWISTS: readonly string[] = [
+    'dili gyud siya mo-post og bisan usa ka pic ninyo online',
+    '6 to 12 hours permi ang gap bag-o mo-reply sa chat',
+    'close gihapon kaayo sila sa iyang ex nga murag walay nahitabo',
+    'silent treatment iyang style kada naa moy gamay nga away',
+    'dili siya kahibalo mo-ingon og "sorry" kung siya ang sayop',
+    'always 1 hour late sa tanang sabot ninyo',
+    'dili siya ganahan og kape, milk tea, o street food',
+    'sige ra og tan-aw sa phone samtang nag-date mo',
+    'mangayo siya og password sa imong Messenger ug IG',
+    'dili siya mo-like sa imong posts pero active sa TikTok',
+    'sige siya og pangutana bahin sa imong mga ex',
+    'dili siya ganahan nga makig-laag ka sa imong barkada nga wala siya',
+    'mahilig siya mag-parinig sa MyDay/Notes kung mag-away mo',
+    'ganahan siya og 50/50 split sa tanan bisan ₱20 nga pamasahe',
+    'kalit ra siya mawala og 2 days kung ma-stress siya',
+    'mas pilion niya mag-rank game kaysa mo-reply sa imong call',
+    'dili siya ganahan i-label inyong relationship ("go with the flow" lang daw)',
+    'sige og storya about sa iyang kaugalingon ug bihira mangutana nimo',
+    'dili siya close sa imong best friend kay "di daw sila vibe"',
+    'naa siyay "girl/boy best friend" nga mas una pa makabalo sa iyang chika',
+    'kusog kaayo mo-spend og kwarta sa luho bisan walay savings',
+    'dili siya ganahan mag-celebrate og birthday, Valentine’s, o anniversary',
+];
+
+const FLAG_DAILY_HABITS: readonly string[] = [
+    'Mo-update siya og asa siya ug kinsay kauban niya',
+    'Mag-send siya og random selfie o picture sa iyang gi-kaon',
+    'Mo-angkon siya dayon kung nakasayop siya ug mo-bawi',
+    'Mag-save siya og kwarta para sa inyong future trips',
+    'Mag-check siya sa imong location 24/7 gamit tracking app',
+    'Mo-cancel siya og lakaw last minute nga walay tarong nga rason',
+    'Mag-react siya og heart sa mga stories sa iyang crush sauna',
+    'Mo-hatag siya og space kung gusto nimo mag-me time',
+    'Mag-screenshot siya sa inyong away ug i-send sa iyang barkada GC',
+    'Mo-remember siya sa birthday sa imong mama ug igsoon',
+    'Mag-joke siya og "break na ta" kada mag-sungog o mag-away mo',
+    'Mo-sabay siya og simba o family dinner uban sa imong pamilya',
+    'Mag-hide siya sa iyang phone screen kung moduol ka',
+    'Mo-prepare siya og tambal ug pagkaon kung masakit ka',
+    'Mag-cold treatment siya kung dili nimo masunod iyang gusto',
+    'Mo-ask siya og "Okay ra ka?" kung makabantay siya nga nausab imong mood',
+    'Mag-flirt siya sa uban "for fun lang daw" sa comments',
+    'Mo-paminaw siya og tarong nga walay cellphonay samtang ga-storya ka',
+    'Mag-keep siya og gifts ug letters gikan sa iyang ex',
+    'Mo-support siya sa imong hobbies bisan dili siya kahibalo ana',
+];
+
+const FLAG_STAGES: readonly string[] = [
+    'sa 1st week pa lang sa inyong talking stage',
+    'bisan 2 months pa lang mo nagkaila',
+    'bisan walay pa moy official label',
+    'sulod sa 1-year relationship',
+    'sa atubangan sa inyong mga barkada',
+    'bisan busy kaayo siya sa work o klase',
+    'kada naa moy gamay nga misunderstanding',
+    'sa inyong first meetup gikan sa online chat',
+    'sa long-distance setup',
+    'kada weekend nga wala mo nagkita',
+    'bisan gikapoy na siya gikan sa lakaw',
+    'kada mag-date mo sa gawas',
+    'bisan simple ra nga adlaw nga walay okasyon',
+    'samtang kauban ninyo iyang pamilya',
+    'sa late-night video call ninyo',
+    'bisan daghan siyag problema sa trabaho',
+    'kada mag-plano mo og lakaw o travel',
+    'bisan dili ka niya gi-ask nga buhaton to',
+];
+
+function buildFlagScenarios(): string[] {
+    const list: string[] = [...CORE_FLAG_SCENARIOS];
+
+    // 30 good traits x 22 twists = 660 scenarios
+    for (const trait of FLAG_GOOD_TRAITS) {
+        for (const twist of FLAG_TWISTS) {
+            list.push(`${trait}, pero ${twist}.`);
+        }
+    }
+
+    // 20 habits x 18 stages = 360 scenarios
+    for (const habit of FLAG_DAILY_HABITS) {
+        for (const stage of FLAG_STAGES) {
+            list.push(`${habit} ${stage}.`);
+        }
+    }
+
+    return list;
+}
+
+// 40 curated + 660 trait/twist + 360 habit/stage = 1,060 unique scenarios!
+export const FLAG_SCENARIOS: string[] = buildFlagScenarios();

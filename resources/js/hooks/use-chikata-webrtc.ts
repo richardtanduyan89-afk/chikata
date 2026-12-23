@@ -28,6 +28,7 @@ import {
     dropConnect4Disc,
     FLAG_SCENARIOS,
     HENYO_WORDS,
+    pickUnseenIndex,
     seededIndex,
     TOT_PAIRS,
     WYR_QUESTIONS,
@@ -414,6 +415,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const memRef = useRef<MemoryState>(mem);
     const memFlipTimerRef = useRef<number | null>(null);
     const trackedRoomGamesRef = useRef<Set<string>>(new Set());
+    const seenFlagRef = useRef<Set<number>>(new Set());
+    const seenWyrRef = useRef<Set<number>>(new Set());
+    const seenTotRef = useRef<Set<number>>(new Set());
+    const seenHenyoRef = useRef<Set<number>>(new Set());
     const todClicksRef = useRef<number[]>([]);
 
     const updateHenyo = useCallback(
@@ -775,6 +780,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             };
             flagRef.current = freshFlag;
             setFlag(freshFlag);
+
+            seenFlagRef.current = new Set([freshFlag.scenarioIndex]);
+            seenWyrRef.current = new Set([wyrRef.current.questionIndex]);
+            seenTotRef.current = new Set([totRef.current.pairIndex]);
+            seenHenyoRef.current = new Set();
 
             setPartner(matchedPartner);
             setSharedInterests(commonInterests);
@@ -1403,6 +1413,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                              ) {
                                  const nextIdx =
                                      event.payload.cell % WYR_QUESTIONS.length;
+                                 seenWyrRef.current.add(nextIdx);
                                  setActiveGame('wyr');
                                  updateWyr(() => ({
                                      questionIndex: nextIdx,
@@ -1451,6 +1462,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                              ) {
                                  const nextIdx =
                                      event.payload.cell % FLAG_SCENARIOS.length;
+                                 seenFlagRef.current.add(nextIdx);
                                  setActiveGame('flag');
                                  updateFlag((prev) => ({
                                      ...prev,
@@ -2782,8 +2794,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         if (!activeRoomId) {
             return;
         }
-        const picked =
-            HENYO_WORDS[Math.floor(Math.random() * HENYO_WORDS.length)];
+        const pickedIdx = pickUnseenIndex(
+            seenHenyoRef.current,
+            HENYO_WORDS.length,
+        );
+        const picked = HENYO_WORDS[pickedIdx];
         updateHenyo((prev) => ({
             ...prev,
             word: picked.word,
@@ -2869,10 +2884,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
         const activeRoomId = roomIdRef.current;
-        const prevIdx = totRef.current.pairIndex;
-        const nextIdx =
-            (prevIdx + 1 + Math.floor(Math.random() * (TOT_PAIRS.length - 1))) %
-            TOT_PAIRS.length;
+        const nextIdx = pickUnseenIndex(
+            seenTotRef.current,
+            TOT_PAIRS.length,
+            totRef.current.pairIndex,
+        );
         const nextRound = Math.min(5, totRef.current.round + 1);
         updateTot((prev) => ({
             ...prev,
@@ -2894,10 +2910,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
     const resetTot = useCallback(async () => {
         const activeRoomId = roomIdRef.current;
-        const prevIdx = totRef.current.pairIndex;
-        const nextIdx =
-            (prevIdx + 1 + Math.floor(Math.random() * (TOT_PAIRS.length - 1))) %
-            TOT_PAIRS.length;
+        const nextIdx = pickUnseenIndex(
+            seenTotRef.current,
+            TOT_PAIRS.length,
+            totRef.current.pairIndex,
+        );
         updateTot(() => ({
             pairIndex: nextIdx,
             round: 1,
@@ -3017,12 +3034,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
         const activeRoomId = roomIdRef.current;
-        const prevIdx = wyrRef.current.questionIndex;
-        const nextIdx =
-            (prevIdx +
-                1 +
-                Math.floor(Math.random() * (WYR_QUESTIONS.length - 1))) %
-            WYR_QUESTIONS.length;
+        const nextIdx = pickUnseenIndex(
+            seenWyrRef.current,
+            WYR_QUESTIONS.length,
+            wyrRef.current.questionIndex,
+        );
         updateWyr(() => ({
             questionIndex: nextIdx,
             myChoice: null,
@@ -3073,12 +3089,11 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
         const activeRoomId = roomIdRef.current;
-        const prevIdx = flagRef.current.scenarioIndex;
-        const nextIdx =
-            (prevIdx +
-                1 +
-                Math.floor(Math.random() * (FLAG_SCENARIOS.length - 1))) %
-            FLAG_SCENARIOS.length;
+        const nextIdx = pickUnseenIndex(
+            seenFlagRef.current,
+            FLAG_SCENARIOS.length,
+            flagRef.current.scenarioIndex,
+        );
         updateFlag((prev) => ({
             ...prev,
             scenarioIndex: nextIdx,
