@@ -296,8 +296,14 @@ export default function GameHub({
         null,
     );
     const [selectedChessSq, setSelectedChessSq] = useState<number | null>(null);
-    const { loadingKey, translations, flipped, toggleTranslate, resetFlip } =
-        useChikataTranslate();
+    const {
+        loadingKey,
+        translations,
+        activeLang,
+        flipped,
+        translateTo,
+        resetFlip,
+    } = useChikataTranslate();
     const partnerLabel = partnerNickname ?? 'Stranger';
 
     useEffect(() => {
@@ -990,28 +996,52 @@ export default function GameHub({
                                                         : `${partnerLabel} picked`}
                                                 </span>
                                             </div>
-                                            <button
-                                                type="button"
-                                                disabled={loadingKey === 'tod'}
-                                                onClick={() =>
-                                                    void toggleTranslate(
-                                                        'tod',
-                                                        tod.prompt!,
-                                                        'en',
-                                                    )
-                                                }
-                                                className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
-                                            >
-                                                <Languages
-                                                    className="h-3 w-3"
-                                                    strokeWidth={2.5}
-                                                />
-                                                <span>
-                                                    {loadingKey === 'tod'
-                                                        ? '...'
-                                                        : 'Translate'}
-                                                </span>
-                                            </button>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        loadingKey === 'tod'
+                                                    }
+                                                    onClick={() =>
+                                                        void translateTo(
+                                                            'tod',
+                                                            tod.prompt!,
+                                                            'en',
+                                                        )
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    <Languages
+                                                        className="h-3 w-3"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                    <span>
+                                                        {loadingKey === 'tod'
+                                                            ? '...'
+                                                            : 'EN'}
+                                                    </span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        loadingKey === 'tod'
+                                                    }
+                                                    onClick={() =>
+                                                        void translateTo(
+                                                            'tod',
+                                                            tod.prompt!,
+                                                            'tl',
+                                                        )
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    <span>
+                                                        {loadingKey === 'tod'
+                                                            ? '...'
+                                                            : 'TL'}
+                                                    </span>
+                                                </button>
+                                            </div>
                                         </div>
                                         <p
                                             className={`leading-snug font-black text-[#1A1D1A] ${
@@ -1024,7 +1054,7 @@ export default function GameHub({
                                         </p>
                                     </div>
 
-                                    {/* Back Face (Translated English) */}
+                                    {/* Back Face (Translated English / Tagalog) */}
                                     <div
                                         className={`chikata-flip-face chikata-flip-back chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[3px_3px_0_#1A1D1A] ${
                                             isExpanded
@@ -1033,32 +1063,56 @@ export default function GameHub({
                                         }`}
                                     >
                                         <div
-                                            className={`mb-2.5 flex items-center justify-between gap-1.5 font-black uppercase ${
+                                            className={`mb-2.5 flex flex-wrap items-center justify-between gap-1.5 font-black uppercase ${
                                                 isExpanded
                                                     ? 'text-xs md:text-sm'
                                                     : 'text-[10px]'
                                             }`}
                                         >
                                             <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5">
-                                                English Translation
+                                                {activeLang.tod === 'tl'
+                                                    ? 'Tagalog'
+                                                    : 'English'}
                                             </span>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    void toggleTranslate(
-                                                        'tod',
-                                                        tod.prompt!,
-                                                        'en',
-                                                    )
-                                                }
-                                                className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
-                                            >
-                                                <Languages
-                                                    className="h-3 w-3"
-                                                    strokeWidth={2.5}
-                                                />
-                                                <span>Original</span>
-                                            </button>
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        loadingKey === 'tod'
+                                                    }
+                                                    onClick={() =>
+                                                        void translateTo(
+                                                            'tod',
+                                                            tod.prompt!,
+                                                            activeLang.tod ===
+                                                                'tl'
+                                                                ? 'en'
+                                                                : 'tl',
+                                                        )
+                                                    }
+                                                    className="chikata-btn rounded-lg bg-[#A8DCFF] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    {loadingKey === 'tod'
+                                                        ? '...'
+                                                        : activeLang.tod ===
+                                                            'tl'
+                                                          ? 'EN'
+                                                          : 'TL'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        resetFlip('tod')
+                                                    }
+                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                >
+                                                    <Languages
+                                                        className="h-3 w-3"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                    <span>Original</span>
+                                                </button>
+                                            </div>
                                         </div>
                                         <p
                                             className={`leading-snug font-black text-[#1A1D1A] ${
@@ -1350,7 +1404,7 @@ export default function GameHub({
                                     {henyo.word ? (
                                         henyo.amClueGiver ? (
                                             <>
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex flex-wrap items-center justify-center gap-1.5">
                                                     <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
                                                         Category:{' '}
                                                         {henyo.category}
@@ -1362,7 +1416,7 @@ export default function GameHub({
                                                             'henyo'
                                                         }
                                                         onClick={() =>
-                                                            void toggleTranslate(
+                                                            void translateTo(
                                                                 'henyo',
                                                                 `${henyo.word} (${henyo.category})`,
                                                                 'en',
@@ -1379,6 +1433,28 @@ export default function GameHub({
                                                             'henyo'
                                                                 ? '...'
                                                                 : 'EN'}
+                                                        </span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={
+                                                            loadingKey ===
+                                                            'henyo'
+                                                        }
+                                                        onClick={() =>
+                                                            void translateTo(
+                                                                'henyo',
+                                                                `${henyo.word} (${henyo.category})`,
+                                                                'tl',
+                                                            )
+                                                        }
+                                                        className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#A8DCFF] px-2 py-0.5 text-[10px] font-black uppercase"
+                                                    >
+                                                        <span>
+                                                            {loadingKey ===
+                                                            'henyo'
+                                                                ? '...'
+                                                                : 'TL'}
                                                         </span>
                                                     </button>
                                                 </div>
@@ -1433,23 +1509,44 @@ export default function GameHub({
                                             : 'min-h-[100px] p-3.5'
                                     }`}
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            void toggleTranslate(
-                                                'henyo',
-                                                henyo.word ?? '',
-                                                'en',
-                                            )
-                                        }
-                                        className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2.5 py-0.5 text-[10px] font-black uppercase"
-                                    >
-                                        <Languages
-                                            className="h-3 w-3"
-                                            strokeWidth={2.5}
-                                        />
-                                        <span>Original</span>
-                                    </button>
+                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                                        <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black uppercase">
+                                            {activeLang.henyo === 'tl'
+                                                ? 'Tagalog'
+                                                : 'English'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            disabled={loadingKey === 'henyo'}
+                                            onClick={() =>
+                                                void translateTo(
+                                                    'henyo',
+                                                    `${henyo.word ?? ''} (${henyo.category ?? ''})`,
+                                                    activeLang.henyo === 'tl'
+                                                        ? 'en'
+                                                        : 'tl',
+                                                )
+                                            }
+                                            className="chikata-btn rounded-lg bg-[#A8DCFF] px-2 py-0.5 text-[10px] font-black uppercase"
+                                        >
+                                            {loadingKey === 'henyo'
+                                                ? '...'
+                                                : activeLang.henyo === 'tl'
+                                                  ? 'EN'
+                                                  : 'TL'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => resetFlip('henyo')}
+                                            className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2.5 py-0.5 text-[10px] font-black uppercase"
+                                        >
+                                            <Languages
+                                                className="h-3 w-3"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Original</span>
+                                        </button>
+                                    </div>
                                     <p
                                         className={`font-black text-[#1A1D1A] ${
                                             isExpanded
@@ -1769,32 +1866,66 @@ export default function GameHub({
                                     : 'gap-2.5'
                             }`}
                         >
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-[11px] font-black tracking-wide text-[#0F7A4D] uppercase md:text-base">
                                     Asa Imong Pilion? (Would You Rather)
                                 </span>
-                                <button
-                                    type="button"
-                                    disabled={
-                                        loadingKey === 'wyr-a' ||
-                                        loadingKey === 'wyr-b'
-                                    }
-                                    onClick={() => {
-                                        void toggleTranslate('wyr-a', q.a, 'en');
-                                        void toggleTranslate('wyr-b', q.b, 'en');
-                                    }}
-                                    className="chikata-btn inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black text-[#1A1D1A] uppercase"
-                                >
-                                    <Languages
-                                        className="h-3 w-3"
-                                        strokeWidth={2.5}
-                                    />
-                                    <span>
-                                        {flipped['wyr-a']
-                                            ? 'Original'
-                                            : 'Translate'}
-                                    </span>
-                                </button>
+                                <div className="flex shrink-0 items-center gap-1">
+                                    <button
+                                        type="button"
+                                        disabled={
+                                            loadingKey === 'wyr-a' ||
+                                            loadingKey === 'wyr-b'
+                                        }
+                                        onClick={() => {
+                                            void translateTo('wyr-a', q.a, 'en');
+                                            void translateTo('wyr-b', q.b, 'en');
+                                        }}
+                                        className={`chikata-btn inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase ${
+                                            flipped['wyr-a'] &&
+                                            activeLang['wyr-a'] === 'en'
+                                                ? 'bg-[#9BE7B8]'
+                                                : 'bg-[#FBE37A]'
+                                        }`}
+                                    >
+                                        <Languages
+                                            className="h-3 w-3"
+                                            strokeWidth={2.5}
+                                        />
+                                        <span>EN</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={
+                                            loadingKey === 'wyr-a' ||
+                                            loadingKey === 'wyr-b'
+                                        }
+                                        onClick={() => {
+                                            void translateTo('wyr-a', q.a, 'tl');
+                                            void translateTo('wyr-b', q.b, 'tl');
+                                        }}
+                                        className={`chikata-btn inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase ${
+                                            flipped['wyr-a'] &&
+                                            activeLang['wyr-a'] === 'tl'
+                                                ? 'bg-[#9BE7B8]'
+                                                : 'bg-[#A8DCFF]'
+                                        }`}
+                                    >
+                                        <span>TL</span>
+                                    </button>
+                                    {flipped['wyr-a'] && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                resetFlip('wyr-a');
+                                                resetFlip('wyr-b');
+                                            }}
+                                            className="chikata-btn rounded-lg bg-[#FFFDF5] px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                        >
+                                            Original
+                                        </button>
+                                    )}
+                                </div>
                             </div>
 
                             <div
@@ -1887,7 +2018,11 @@ export default function GameHub({
                                                     }`}
                                                 >
                                                     <span className="rounded border border-[#1A1D1A] bg-[#FFFDF5] px-1.5 py-0.5 text-[9px] font-black uppercase">
-                                                        EN
+                                                        {activeLang[
+                                                            opt.tKey
+                                                        ] === 'tl'
+                                                            ? 'Tagalog'
+                                                            : 'English'}
                                                     </span>
                                                     <span>
                                                         {translations[

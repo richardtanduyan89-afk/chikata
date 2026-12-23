@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { translate as translateRoute } from '@/actions/App/Http/Controllers/ChikataController';
 import { chikataPost } from '@/lib/chikata-echo';
 
+export type TranslateTarget = 'en' | 'tl';
+
 const clientCache = new Map<string, string>();
 
 export function useChikataTranslate() {
@@ -9,18 +11,15 @@ export function useChikataTranslate() {
     const [translations, setTranslations] = useState<Record<string, string>>(
         {},
     );
+    const [activeLang, setActiveLang] = useState<
+        Record<string, TranslateTarget>
+    >({});
     const [flipped, setFlipped] = useState<Record<string, boolean>>({});
 
-    const toggleTranslate = useCallback(
-        async (key: string, text: string, target: 'en' | 'tl' | 'ceb' = 'en') => {
+    const translateTo = useCallback(
+        async (key: string, text: string, target: TranslateTarget) => {
             const clean = text.trim();
             if (!clean) {
-                return;
-            }
-
-            // If already flipped to translated view, flip smoothly back to original
-            if (flipped[key]) {
-                setFlipped((prev) => ({ ...prev, [key]: false }));
                 return;
             }
 
@@ -28,28 +27,33 @@ export function useChikataTranslate() {
             const cached = clientCache.get(cacheKey);
             if (cached) {
                 setTranslations((prev) => ({ ...prev, [key]: cached }));
+                setActiveLang((prev) => ({ ...prev, [key]: target }));
                 setFlipped((prev) => ({ ...prev, [key]: true }));
                 return;
             }
 
             setLoadingKey(key);
             try {
-                const res = await chikataPost<{ translated: string }>(
-                    translateRoute.url(),
-                    { text: clean, target },
-                );
+                const res = await chikataPost<{
+                    translated: string;
+                    fallback?: boolean;
+                }>(translateRoute.url(), { text: clean, target });
                 const result = res.translated || clean;
-                clientCache.set(cacheKey, result);
+                if (!res.fallback) {
+                    clientCache.set(cacheKey, result);
+                }
                 setTranslations((prev) => ({ ...prev, [key]: result }));
+                setActiveLang((prev) => ({ ...prev, [key]: target }));
                 setFlipped((prev) => ({ ...prev, [key]: true }));
             } catch {
                 setTranslations((prev) => ({ ...prev, [key]: clean }));
+                setActiveLang((prev) => ({ ...prev, [key]: target }));
                 setFlipped((prev) => ({ ...prev, [key]: true }));
             } finally {
                 setLoadingKey((curr) => (curr === key ? null : curr));
             }
         },
-        [flipped],
+        [],
     );
 
     const resetFlip = useCallback((key: string) => {
@@ -64,8 +68,9 @@ export function useChikataTranslate() {
     return {
         loadingKey,
         translations,
+        activeLang,
         flipped,
-        toggleTranslate,
+        translateTo,
         resetFlip,
     };
 }

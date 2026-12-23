@@ -359,16 +359,48 @@ XML;
     {
         $validated = $request->validate([
             'text' => ['required', 'string', 'min:1', 'max:400'],
-            'target' => ['nullable', 'string', 'in:en,tl,ceb'],
+            'target' => ['nullable', 'string', 'in:en,tl'],
         ]);
 
         $text = trim($validated['text']);
         $target = $validated['target'] ?? 'en';
-        $cacheKey = 'chikata:translate:'.$target.':'.hash('sha256', $text);
+        $cacheKey = 'chikata:translate:v2:'.$target.':'.hash('sha256', $text);
 
-        $translated = Cache::remember($cacheKey, 86400 * 30, function () use ($text, $target): string {
-            try {
-                $response = Http::timeout(4)->get('https://translate.googleapis.com/translate_a/single', [
+        $cached = Cache::get($cacheKey);
+        if (is_string($cached) && $cached !== '') {
+            return response()->json([
+                'translated' => $cached,
+                'target' => $target,
+            ]);
+        }
+
+        $translated = $this->fetchGoogleTranslation($text, $target)
+            ?? $this->fetchMyMemoryTranslation($text, $target);
+
+        if ($translated !== null && $translated !== '') {
+            Cache::put($cacheKey, $translated, 86400 * 30);
+
+            return response()->json([
+                'translated' => $translated,
+                'target' => $target,
+            ]);
+        }
+
+        return response()->json([
+            'translated' => $text,
+            'target' => $target,
+            'fallback' => true,
+        ]);
+    }
+
+    private function fetchGoogleTranslation(string $text, string $target): ?string
+    {
+        try {
+            $response = Http::timeout(5)
+                ->withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+                ])
+                ->get('https://translate.googleapis.com/translate_a/single', [
                     'client' => 'gtx',
                     'sl' => 'auto',
                     'tl' => $target,
@@ -376,31 +408,50 @@ XML;
                     'q' => $text,
                 ]);
 
-                if ($response->successful()) {
-                    $json = $response->json();
-                    if (is_array($json) && is_array($json[0] ?? null)) {
-                        $parts = [];
-                        foreach ($json[0] as $segment) {
-                            if (is_array($segment) && is_string($segment[0] ?? null)) {
-                                $parts[] = $segment[0];
-                            }
-                        }
-                        $joined = trim(implode('', $parts));
-                        if ($joined !== '') {
-                            return $joined;
+            if ($response->successful()) {
+                $json = $response->json();
+                if (is_array($json) && is_array($json[0] ?? null)) {
+                    $parts = [];
+                    foreach ($json[0] as $segment) {
+                        if (is_array($segment) && is_string($segment[0] ?? null)) {
+                            $parts[] = $segment[0];
                         }
                     }
+                    $joined = trim(implode('', $parts));
+                    if ($joined !== '') {
+                        return $joined;
+                    }
                 }
-            } catch (\Throwable) {
-                // Fall back to original text if upstream translation is unreachable
             }
+        } catch (\Throwable) {
+            // Fall through to MyMemory fallback
+        }
 
-            return $text;
-        });
+        return null;
+    }
 
-        return response()->json([
-            'translated' => $translated,
-            'target' => $target,
-        ]);
+    private function fetchMyMemoryTranslation(string $text, string $target): ?string
+    {
+        try {
+            $source = $target === 'en' ? 'ceb' : 'en';
+            $response = Http::timeout(5)->get('https://api.mymemory.translated.net/get', [
+                'q' => $text,
+                'langpair' => "{$source}|{$target}",
+            ]);
+
+            if ($response->successful()) {
+                $translated = $response->json('responseData.translatedText');
+                if (is_string($translated)) {
+                    $cleaned = trim(html_entity_decode($translated, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                    if ($cleaned !== '' && ! str_contains(strtoupper($cleaned), 'MYMEMORY WARNING')) {
+                        return $cleaned;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Ignore network error
+        }
+
+        return null;
     }
 }
