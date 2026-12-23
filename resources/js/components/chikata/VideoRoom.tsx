@@ -221,6 +221,9 @@ export default function VideoRoom({
     const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
     const [isRemoteBlurred, setIsRemoteBlurred] = useState(false);
     const [isWideFit, setIsWideFit] = useState(true);
+    const [partnerVolume, setPartnerVolume] = useState(100);
+    const [volumeMenuOpen, setVolumeMenuOpen] = useState(false);
+    const volumeMenuRef = useRef<HTMLDivElement | null>(null);
     const isLocalSpeaking = useMicActivity(localStream, !isMuted);
     const isRemoteSpeaking = useMicActivity(
         remoteStream,
@@ -357,6 +360,33 @@ export default function VideoRoom({
         };
     }, [remoteStream]);
 
+    // Sync adjustable partner call volume to the remote <video> element
+    useEffect(() => {
+        const video = remoteVideoRef.current;
+        if (!video) {
+            return;
+        }
+        const normalized = Math.max(0, Math.min(1, partnerVolume / 100));
+        video.volume = normalized;
+        video.muted = normalized === 0;
+    }, [partnerVolume, remoteStream]);
+
+    useEffect(() => {
+        if (!volumeMenuOpen) {
+            return;
+        }
+        const handleOutside = (event: MouseEvent) => {
+            if (
+                volumeMenuRef.current &&
+                !volumeMenuRef.current.contains(event.target as Node)
+            ) {
+                setVolumeMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, [volumeMenuOpen]);
+
     // Keyboard shortcuts: Esc = Next, M = Mute, C = Camera (ignored while typing)
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -475,35 +505,99 @@ export default function VideoRoom({
                             compact
                         />
 
-                        <button
-                            type="button"
-                            onClick={onToggleSound}
-                            aria-label={
-                                isSoundMuted
-                                    ? 'Unmute sound effects'
-                                    : 'Mute sound effects'
-                            }
-                            title={
-                                isSoundMuted
-                                    ? 'Unmute SFX'
-                                    : 'Mute SFX'
-                            }
-                            className={`chikata-btn flex h-8 w-8 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-9 sm:w-9 ${
-                                isSoundMuted ? 'bg-[#FFD6E8]' : 'bg-[#FFFDF5]'
-                            }`}
-                        >
-                            {isSoundMuted ? (
-                                <VolumeX
-                                    className="h-4 w-4"
-                                    strokeWidth={2.5}
-                                />
-                            ) : (
-                                <Volume2
-                                    className="h-4 w-4"
-                                    strokeWidth={2.5}
-                                />
+                        <div ref={volumeMenuRef} className="relative">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setVolumeMenuOpen((prev) => !prev)
+                                }
+                                aria-label="Adjust call volume and sound effects"
+                                title={`Call Volume (${partnerVolume}%)`}
+                                className={`chikata-btn flex h-8 w-8 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-9 sm:w-9 ${
+                                    partnerVolume === 0
+                                        ? 'bg-[#FFD6E8]'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                {partnerVolume === 0 ? (
+                                    <VolumeX
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                ) : (
+                                    <Volume2
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                )}
+                            </button>
+
+                            {volumeMenuOpen && (
+                                <div className="absolute top-10 right-0 z-40 flex w-56 flex-col gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:top-11">
+                                    <div className="flex flex-col gap-1.5">
+                                        <div className="flex items-center justify-between text-[11px] font-black uppercase">
+                                            <span>Call Volume</span>
+                                            <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px]">
+                                                {partnerVolume}%
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            min={0}
+                                            max={100}
+                                            step={5}
+                                            value={partnerVolume}
+                                            onChange={(e) =>
+                                                setPartnerVolume(
+                                                    Number(e.target.value),
+                                                )
+                                            }
+                                            aria-label="Partner call volume"
+                                            className="h-2.5 w-full cursor-pointer appearance-none rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] accent-[#0F7A4D]"
+                                        />
+                                        <div className="flex justify-between gap-1 pt-0.5">
+                                            {[0, 50, 100].map((preset) => (
+                                                <button
+                                                    key={preset}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setPartnerVolume(preset)
+                                                    }
+                                                    className={`flex-1 rounded-lg border-2 border-[#1A1D1A] py-0.5 text-[10px] font-black uppercase ${
+                                                        partnerVolume === preset
+                                                            ? 'bg-[#FBE37A]'
+                                                            : 'bg-[#FDF6E3] hover:bg-[#FFFDF5]'
+                                                    }`}
+                                                >
+                                                    {preset === 0
+                                                        ? 'Mute'
+                                                        : `${preset}%`}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="h-0.5 w-full bg-[#1A1D1A]/15" />
+
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[11px] font-black uppercase">
+                                            Sound Effects
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={onToggleSound}
+                                            className={`chikata-btn rounded-lg px-2.5 py-1 text-[10px] font-black uppercase ${
+                                                isSoundMuted
+                                                    ? 'bg-[#FFD6E8]'
+                                                    : 'bg-[#9BE7B8]'
+                                            }`}
+                                        >
+                                            {isSoundMuted ? 'Off' : 'On'}
+                                        </button>
+                                    </div>
+                                </div>
                             )}
-                        </button>
+                        </div>
 
                         {status === 'connected' && (
                             <div className="relative">
