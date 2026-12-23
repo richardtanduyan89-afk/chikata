@@ -333,8 +333,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [isSoundMuted, setIsSoundMuted] = useState(false);
     const [partnerTyping, setPartnerTyping] = useState(false);
     const isCameraOffRef = useRef(false);
-    const [activeGame, setActiveGame] = useState<GameType>('rps');
+    const [activeGame, setActiveGameState] = useState<GameType>('rps');
     const activeGameRef = useRef<GameType>('rps');
+    const setActiveGame = useCallback((game: GameType) => {
+        activeGameRef.current = game;
+        setActiveGameState(game);
+    }, []);
     const [isGamesExpanded, setIsGamesExpanded] = useState(false);
     const isGamesExpandedRef = useRef(false);
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
@@ -956,7 +960,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             }));
                         } else if (action === 'expand') {
                             if (typeof event.payload.game === 'string') {
-                                activeGameRef.current = gameKind;
                                 setActiveGame(gameKind);
                             }
                             isGamesExpandedRef.current = true;
@@ -1021,6 +1024,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 updateTtt((prev) => ({
                                     ...prev,
                                     board: Array<TttMark | null>(9).fill(null),
+                                    myMark: prev.myMark === 'X' ? 'O' : 'X',
                                     turn: 'X',
                                     winner: null,
                                 }));
@@ -1234,11 +1238,17 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                              ) {
                                  const nextIdx =
                                      event.payload.cell % TOT_PAIRS.length;
+                                 const targetRound =
+                                     typeof event.payload.round === 'number'
+                                         ? Math.min(5, Math.max(1, event.payload.round))
+                                         : null;
                                  setActiveGame('tot');
                                  updateTot((prev) => ({
                                      ...prev,
                                      pairIndex: nextIdx,
-                                     round: Math.min(5, prev.round + 1),
+                                     round:
+                                         targetRound ??
+                                         Math.min(5, prev.round + 1),
                                      myChoice: null,
                                      partnerChoice: null,
                                      finished: false,
@@ -2459,7 +2469,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
     const selectGame = useCallback(
         async (game: GameType) => {
-            activeGameRef.current = game;
             setActiveGame(game);
             const activeRoomId = roomIdRef.current;
             if (activeRoomId) {
@@ -2536,6 +2545,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         updateTtt((prev) => ({
             ...prev,
             board: Array<TttMark | null>(9).fill(null),
+            myMark: prev.myMark === 'X' ? 'O' : 'X',
             turn: 'X',
             winner: null,
         }));
@@ -2764,12 +2774,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     );
 
     const nextTotRound = useCallback(async () => {
+        if (!totRef.current.myChoice || !totRef.current.partnerChoice) {
+            return;
+        }
         const activeRoomId = roomIdRef.current;
-        const nextIdx = Math.floor(Math.random() * TOT_PAIRS.length);
+        const prevIdx = totRef.current.pairIndex;
+        const nextIdx =
+            (prevIdx + 1 + Math.floor(Math.random() * (TOT_PAIRS.length - 1))) %
+            TOT_PAIRS.length;
+        const nextRound = Math.min(5, totRef.current.round + 1);
         updateTot((prev) => ({
             ...prev,
             pairIndex: nextIdx,
-            round: Math.min(5, prev.round + 1),
+            round: nextRound,
             myChoice: null,
             partnerChoice: null,
             finished: false,
@@ -2778,6 +2795,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             await sendSignal(activeRoomId, 'game', {
                 game: 'tot',
                 action: 'next_round',
+                round: nextRound,
                 cell: nextIdx,
             }).catch(() => {});
         }
@@ -2785,7 +2803,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
     const resetTot = useCallback(async () => {
         const activeRoomId = roomIdRef.current;
-        const nextIdx = Math.floor(Math.random() * TOT_PAIRS.length);
+        const prevIdx = totRef.current.pairIndex;
+        const nextIdx =
+            (prevIdx + 1 + Math.floor(Math.random() * (TOT_PAIRS.length - 1))) %
+            TOT_PAIRS.length;
         updateTot(() => ({
             pairIndex: nextIdx,
             round: 1,
@@ -2905,7 +2926,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             return;
         }
         const activeRoomId = roomIdRef.current;
-        const nextIdx = Math.floor(Math.random() * WYR_QUESTIONS.length);
+        const prevIdx = wyrRef.current.questionIndex;
+        const nextIdx =
+            (prevIdx +
+                1 +
+                Math.floor(Math.random() * (WYR_QUESTIONS.length - 1))) %
+            WYR_QUESTIONS.length;
         updateWyr(() => ({
             questionIndex: nextIdx,
             myChoice: null,

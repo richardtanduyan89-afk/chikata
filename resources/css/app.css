@@ -263,6 +263,14 @@
     transform: rotateY(180deg);
 }
 
+.chikata-flip-card.is-flipped .chikata-flip-front {
+    pointer-events: none;
+}
+
+.chikata-flip-card:not(.is-flipped) .chikata-flip-back {
+    pointer-events: none;
+}
+
 @keyframes chikata-wind-glide {
     0% {
         transform: translate3d(-260px, 0, 0);

@@ -313,6 +313,18 @@ export default function GameHub({
         resetFlip('wyr-b');
     }, [resetFlip, wyr.questionIndex]);
 
+    // Clear stale selected chess square on any move, game end, or reset
+    useEffect(() => {
+        setSelectedChessSq(null);
+    }, [chess.lastMove, chess.winner, chess.myColor]);
+
+    // If partner expands Full View while we are on the menu, jump straight into the active game
+    useEffect(() => {
+        if (isExpanded) {
+            setShowMenu(false);
+        }
+    }, [isExpanded]);
+
     // If partner switches to a game, jump directly into that game
     useEffect(() => {
         if (prevActiveGameRef.current !== activeGame) {
@@ -951,7 +963,7 @@ export default function GameHub({
                                 >
                                     {/* Front Face (Original) */}
                                     <div
-                                        className={`chikata-flip-face chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
+                                        className={`chikata-flip-face chikata-flip-front chikata-paper col-start-1 row-start-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A] ${
                                             isExpanded
                                                 ? 'p-5 sm:p-8 md:p-10 lg:p-12'
                                                 : 'p-3.5'
@@ -1325,7 +1337,7 @@ export default function GameHub({
                                 }`}
                             >
                                 <div
-                                    className={`chikata-flip-face chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-2 ${
+                                    className={`chikata-flip-face chikata-flip-front chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-2 ${
                                         isExpanded
                                             ? 'min-h-[112px] p-3.5 sm:min-h-[150px] sm:p-6 md:min-h-[240px] md:p-10'
                                             : 'min-h-[100px] p-3.5'
@@ -1823,7 +1835,7 @@ export default function GameHub({
                                                     onClick={() =>
                                                         onPickWyr(opt.key)
                                                     }
-                                                    className={`chikata-flip-face chikata-btn chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center leading-snug font-black text-[#1A1D1A] disabled:cursor-default sm:gap-2 ${
+                                                    className={`chikata-flip-face chikata-flip-front chikata-btn chikata-paper col-start-1 row-start-1 flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center leading-snug font-black text-[#1A1D1A] disabled:cursor-default sm:gap-2 ${
                                                         isExpanded
                                                             ? 'min-h-[72px] p-3 text-xs sm:min-h-[96px] sm:p-4 sm:text-base md:min-h-[180px] md:p-7 md:text-2xl'
                                                             : 'min-h-[60px] p-2.5 text-xs'
