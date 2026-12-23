@@ -13,6 +13,7 @@ import {
     Unlock,
     Users,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
     ban as banAction,
     clearQueue as clearQueueAction,
@@ -112,6 +113,47 @@ export default function ChikataAdmin({
         reason: 'inappropriate',
         duration_hours: 24,
     });
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [lastUpdated, setLastUpdated] = useState<string>(() =>
+        new Date().toLocaleTimeString('en-PH', {
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+        }),
+    );
+
+    useEffect(() => {
+        if (!snapshot) {
+            return;
+        }
+        setLastUpdated(
+            new Date().toLocaleTimeString('en-PH', {
+                hour: 'numeric',
+                minute: '2-digit',
+                second: '2-digit',
+            }),
+        );
+    }, [snapshot]);
+
+    const handleRefresh = () => {
+        if (isRefreshing) {
+            return;
+        }
+        setIsRefreshing(true);
+        router.reload({
+            only: ['snapshot'],
+            onFinish: () => {
+                setIsRefreshing(false);
+                setLastUpdated(
+                    new Date().toLocaleTimeString('en-PH', {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        second: '2-digit',
+                    }),
+                );
+            },
+        });
+    };
 
     const handleLogin = (event: React.FormEvent) => {
         event.preventDefault();
@@ -234,7 +276,8 @@ export default function ChikataAdmin({
                                     Chikata Admin Control
                                 </h1>
                                 <p className="text-[11px] font-bold text-[#1A1D1A]/65">
-                                    Live Moderation, Bans &amp; Reports
+                                    Live Moderation, Bans &amp; Reports · Updated{' '}
+                                    {lastUpdated}
                                 </p>
                             </div>
                         </div>
@@ -243,11 +286,17 @@ export default function ChikataAdmin({
                             <LiveAdminPoller />
                             <button
                                 type="button"
-                                onClick={() => router.reload({ only: ['snapshot'] })}
-                                className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#A8DCFF] px-3 py-1.5 text-xs font-black uppercase"
+                                disabled={isRefreshing}
+                                onClick={handleRefresh}
+                                className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#A8DCFF] px-3 py-1.5 text-xs font-black uppercase disabled:opacity-65"
                             >
-                                <RefreshCw className="h-3.5 w-3.5" strokeWidth={2.5} />
-                                <span>Refresh</span>
+                                <RefreshCw
+                                    className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
+                                    strokeWidth={2.5}
+                                />
+                                <span>
+                                    {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                                </span>
                             </button>
                             <button
                                 type="button"
