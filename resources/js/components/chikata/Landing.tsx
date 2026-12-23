@@ -356,13 +356,13 @@ export default function Landing({
                 </svg>
 
                 {/* Panel Status & Quick Cam Bar */}
-                <div className="mb-4 flex items-center justify-between gap-2 pt-1">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-3 py-1 text-xs font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]">
-                        <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                <div className="mb-4 flex items-center justify-between gap-1.5 pt-1 sm:gap-2">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-1 text-[11px] font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:px-3 sm:text-xs">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F7A4D]" />
                         {Math.max(1, onlineCount)} online
                     </span>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                         <button
                             type="button"
                             onClick={() => void toggleCamCheck()}
@@ -371,7 +371,7 @@ export default function Landing({
                                     ? 'Close cam check'
                                     : 'Quick cam check'
                             }
-                            className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold uppercase sm:px-3 ${
+                            className={`chikata-btn inline-flex h-8 items-center gap-1 rounded-xl px-2 text-[10px] font-extrabold uppercase sm:gap-1.5 sm:px-3 sm:text-[11px] ${
                                 previewStream ? 'bg-[#FFD6E8]' : 'bg-[#A8DCFF]'
                             }`}
                         >

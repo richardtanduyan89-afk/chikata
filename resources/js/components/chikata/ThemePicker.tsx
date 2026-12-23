@@ -47,7 +47,7 @@ export default function ThemePicker({
             </button>
 
             {open && (
-                <div className="absolute top-10 right-0 z-40 flex w-60 flex-col gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-2.5 shadow-[4px_4px_0_#1A1D1A]">
+                <div className="absolute top-10 right-0 z-40 flex w-56 max-w-[calc(100vw-1.25rem)] flex-col gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-2.5 shadow-[4px_4px_0_#1A1D1A] sm:w-60">
                     <span className="px-1 text-[10px] font-black tracking-wide text-[#1A1D1A]/60 uppercase">
                         Choose Your Theme
                     </span>

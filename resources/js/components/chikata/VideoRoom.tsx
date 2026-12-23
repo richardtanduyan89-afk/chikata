@@ -227,6 +227,7 @@ export default function VideoRoom({
     const [volumeMenuOpen, setVolumeMenuOpen] = useState(false);
     const [camCountdown, setCamCountdown] = useState<number | null>(null);
     const volumeMenuRef = useRef<HTMLDivElement | null>(null);
+    const reportMenuRef = useRef<HTMLDivElement | null>(null);
     const isLocalSpeaking = useMicActivity(localStream, !isMuted);
     const isRemoteSpeaking = useMicActivity(
         remoteStream,
@@ -377,20 +378,28 @@ export default function VideoRoom({
     }, [partnerVolume, remoteStream]);
 
     useEffect(() => {
-        if (!volumeMenuOpen) {
+        if (!volumeMenuOpen && !reportMenuOpen) {
             return;
         }
         const handleOutside = (event: MouseEvent) => {
             if (
+                volumeMenuOpen &&
                 volumeMenuRef.current &&
                 !volumeMenuRef.current.contains(event.target as Node)
             ) {
                 setVolumeMenuOpen(false);
             }
+            if (
+                reportMenuOpen &&
+                reportMenuRef.current &&
+                !reportMenuRef.current.contains(event.target as Node)
+            ) {
+                setReportMenuOpen(false);
+            }
         };
         document.addEventListener('mousedown', handleOutside);
         return () => document.removeEventListener('mousedown', handleOutside);
-    }, [volumeMenuOpen]);
+    }, [volumeMenuOpen, reportMenuOpen]);
 
     const handleSafeToggleCamera = () => {
         if (camCountdown !== null) {
@@ -475,9 +484,9 @@ export default function VideoRoom({
 
             {/* Main Column: Top Bar + 50/50 Split Cams + Bottom Dock */}
             <div className="relative z-10 flex min-h-0 min-w-0 grow flex-col gap-2.5 sm:gap-3.5">
-                {/* Top Header Strip — single clean row on mobile & desktop */}
-                <header className="flex shrink-0 items-center justify-between gap-1.5 sm:gap-2">
-                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                {/* Top Header Strip — zero overlap across 320px phones, iPads & desktops */}
+                <header className="flex shrink-0 items-center justify-between gap-1 sm:gap-2">
+                    <div className="flex min-w-0 items-center gap-1 sm:gap-2">
                         <button
                             type="button"
                             onClick={onExit}
@@ -488,7 +497,7 @@ export default function VideoRoom({
                             <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
                         </button>
 
-                        <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A] sm:flex sm:gap-2 sm:px-3 sm:py-1.5 sm:shadow-[3px_3px_0_#1A1D1A]">
+                        <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A] md:flex md:gap-2 md:px-3 md:py-1.5 md:shadow-[3px_3px_0_#1A1D1A]">
                             <Video className="h-3.5 w-3.5 text-[#0F7A4D] sm:h-4 sm:w-4" />
                             <span className="text-[11px] font-black tracking-tight uppercase sm:text-xs">
                                 CHIKATA
@@ -496,7 +505,7 @@ export default function VideoRoom({
                         </div>
 
                         <div
-                            className={`inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A] ${currentStatus.bg}`}
+                            className={`inline-flex min-w-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A] ${currentStatus.bg}`}
                         >
                             <span
                                 className={`h-2 w-2 shrink-0 rounded-full ${currentStatus.dot}`}
@@ -504,18 +513,24 @@ export default function VideoRoom({
                             <span className="truncate">{currentStatus.text}</span>
                         </div>
 
-                        <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A]">
+                        <div
+                            title={`${Math.max(1, onlineCount)} online`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A]"
+                        >
                             <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F7A4D]" />
-                            <span>{Math.max(1, onlineCount)} online</span>
+                            <span>{Math.max(1, onlineCount)}</span>
+                            <span className="hidden sm:inline">online</span>
                         </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                         {sharedInterests.length > 0 &&
                             status !== 'searching' && (
-                                <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-1.5 text-xs font-extrabold shadow-[3px_3px_0_#1A1D1A] sm:inline-flex">
+                                <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFD6E8] px-3 py-1.5 text-xs font-extrabold shadow-[3px_3px_0_#1A1D1A] lg:inline-flex">
                                     <Sparkles className="h-3.5 w-3.5" />
-                                    <span>{sharedInterests.join(', ')}</span>
+                                    <span className="max-w-36 truncate">
+                                        {sharedInterests.join(', ')}
+                                    </span>
                                 </div>
                             )}
 
@@ -525,10 +540,10 @@ export default function VideoRoom({
                                 onClick={handleSnapSelfie}
                                 aria-label="Take Duo Selfie"
                                 title="Take Duo Selfie"
-                                className="chikata-btn inline-flex h-8 items-center gap-1.5 rounded-xl bg-[#FBE37A] px-2.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:h-9 sm:px-3 sm:text-xs"
+                                className="chikata-btn inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FBE37A] text-[11px] font-black text-[#1A1D1A] uppercase sm:h-9 sm:w-auto sm:px-3 sm:text-xs"
                             >
                                 <Camera
-                                    className="h-3.5 w-3.5 sm:h-4 sm:w-4"
+                                    className="h-4 w-4"
                                     strokeWidth={2.5}
                                 />
                                 <span className="hidden sm:inline">Selfie</span>
@@ -549,7 +564,7 @@ export default function VideoRoom({
                                 }
                                 aria-label="Adjust call volume and sound effects"
                                 title={`Call Volume (${partnerVolume}%)`}
-                                className={`chikata-btn flex h-8 w-8 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-9 sm:w-9 ${
+                                className={`chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-9 sm:w-9 ${
                                     partnerVolume === 0
                                         ? 'bg-[#FFD6E8]'
                                         : 'bg-[#FFFDF5]'
@@ -569,7 +584,7 @@ export default function VideoRoom({
                             </button>
 
                             {volumeMenuOpen && (
-                                <div className="absolute top-10 right-0 z-40 flex w-56 flex-col gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:top-11">
+                                <div className="absolute top-10 right-0 z-40 flex w-56 max-w-[calc(100vw-1.25rem)] flex-col gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:top-11">
                                     <div className="flex flex-col gap-1.5">
                                         <div className="flex items-center justify-between text-[11px] font-black uppercase">
                                             <span>Call Volume</span>
@@ -636,7 +651,7 @@ export default function VideoRoom({
                         </div>
 
                         {status === 'connected' && (
-                            <div className="relative">
+                            <div ref={reportMenuRef} className="relative">
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -644,10 +659,10 @@ export default function VideoRoom({
                                     }
                                     aria-label="Report user"
                                     title="Report user"
-                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF5] px-2.5 py-1 text-[11px] font-extrabold text-[#1A1D1A] uppercase sm:px-3 sm:py-1.5 sm:text-xs"
+                                    className="chikata-btn inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF5] text-[11px] font-extrabold text-[#1A1D1A] uppercase sm:h-9 sm:w-auto sm:px-3 sm:text-xs"
                                 >
                                     <Flag
-                                        className="h-3.5 w-3.5 text-[#E84C3D]"
+                                        className="h-4 w-4 text-[#E84C3D]"
                                         strokeWidth={2.5}
                                     />
                                     <span className="hidden sm:inline">
@@ -692,13 +707,13 @@ export default function VideoRoom({
                             : ''
                     }`}
                 >
-                    {/* 50/50 Split Video Cameras — minimized strip on mobile whenever Games is open; desktop follows isGamesExpanded */}
+                    {/* 50/50 Split Video Cameras — top strip on phones, left column on iPads/tablets when Games open, 50/50 or side column on desktop */}
                     <div
                         className={`grid min-h-0 gap-2.5 sm:gap-4 ${
                             status === 'connected' && rps.isOpen
                                 ? isGamesExpanded
-                                    ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
-                                    : 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:grow md:grid-cols-2 md:grid-rows-1'
+                                    ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-52 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
+                                    : 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-52 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-auto lg:grow lg:grid-cols-2 lg:grid-rows-1'
                                 : 'grow grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1'
                         }`}
                     >
@@ -1095,13 +1110,13 @@ export default function VideoRoom({
                         </section>
                     </div>
 
-                    {/* Games Hub Panel — auto full-stage on mobile; desktop supports sidebar or Full View */}
+                    {/* Games Hub Panel — full-stage on phones & iPads; desktop supports sidebar or Full View */}
                     {status === 'connected' && rps.isOpen && (
                         <div
                             className={
                                 isGamesExpanded
                                     ? 'flex min-h-0 grow items-stretch justify-center overflow-hidden'
-                                    : 'flex min-h-0 grow items-stretch justify-center overflow-hidden md:w-[400px] md:grow-0 md:shrink-0 md:items-center md:overflow-visible lg:w-[430px]'
+                                    : 'flex min-h-0 grow items-stretch justify-center overflow-hidden lg:w-[420px] lg:grow-0 lg:shrink-0 lg:items-center lg:overflow-visible'
                             }
                         >
                             <GameHub
@@ -1145,9 +1160,9 @@ export default function VideoRoom({
                     )}
                 </div>
 
-                {/* Bottom Playable Control Dock — zero horizontal clipping on 320px+ phones */}
+                {/* Bottom Playable Control Dock — zero horizontal clipping on 320px+ phones & tablets */}
                 <div className="flex shrink-0 justify-center pt-0.5">
-                    <div className="flex max-w-full items-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 pt-1.5 pb-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:pt-2.5 sm:pr-3.5 sm:pb-3.5 sm:pl-2.5 sm:shadow-[5px_5px_0_#1A1D1A]">
+                    <div className="flex max-w-full items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-1.5 pt-1.5 pb-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:px-3 sm:pt-2.5 sm:pb-3 sm:shadow-[5px_5px_0_#1A1D1A] md:gap-3">
                         {status === 'ready' ? (
                             <button
                                 type="button"
@@ -1322,14 +1337,14 @@ export default function VideoRoom({
                 </div>
             )}
 
-            {/* Mobile Chat Bottom Sheet (keeps top video visible while chatting) */}
+            {/* Mobile & Tablet Chat Bottom Sheet (keeps top video visible while chatting) */}
             {chatOpen && (
                 <div
-                    className="fixed inset-0 z-30 flex items-end bg-black/45 lg:hidden"
+                    className="fixed inset-0 z-30 flex items-end justify-center bg-black/45 lg:hidden"
                     onClick={() => setChatOpen(false)}
                 >
                     <div
-                        className="h-[62dvh] w-full"
+                        className="h-[62dvh] w-full md:max-w-xl"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <ChatBox
