@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePoll } from '@inertiajs/react';
 import {
     AlertTriangle,
     Ban,
@@ -83,6 +83,20 @@ function formatRemaining(expiresAt: number): string {
         return `${hrs}h left`;
     }
     return `${Math.round(hrs / 24)}d left`;
+}
+
+function LiveAdminPoller() {
+    usePoll(5000, { only: ['snapshot'] });
+
+    return (
+        <span
+            title="Auto-updates every 5 seconds (pauses when tab is hidden)"
+            className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-1 text-[10px] font-black tracking-wide uppercase shadow-[2px_2px_0_#1A1D1A]"
+        >
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#0F7A4D]" />
+            <span>Live</span>
+        </span>
+    );
 }
 
 export default function ChikataAdmin({
@@ -226,6 +240,7 @@ export default function ChikataAdmin({
                         </div>
 
                         <div className="flex items-center gap-2">
+                            <LiveAdminPoller />
                             <button
                                 type="button"
                                 onClick={() => router.reload({ only: ['snapshot'] })}
