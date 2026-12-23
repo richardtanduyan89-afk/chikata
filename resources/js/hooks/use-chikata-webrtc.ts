@@ -1611,40 +1611,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 });
             }
 
-            // Prefer H.264 & VP8 first for rock-solid Android Chrome <-> iPhone Safari hardware video decoding
-            try {
-                const videoCaps =
-                    typeof RTCRtpReceiver !== 'undefined' &&
-                    typeof RTCRtpReceiver.getCapabilities === 'function'
-                        ? RTCRtpReceiver.getCapabilities('video')
-                        : null;
-                if (videoCaps && videoCaps.codecs.length > 0) {
-                    const preferred = [
-                        ...videoCaps.codecs.filter((c) =>
-                            c.mimeType.toLowerCase().includes('h264'),
-                        ),
-                        ...videoCaps.codecs.filter((c) =>
-                            c.mimeType.toLowerCase().includes('vp8'),
-                        ),
-                        ...videoCaps.codecs.filter(
-                            (c) =>
-                                !c.mimeType.toLowerCase().includes('h264') &&
-                                !c.mimeType.toLowerCase().includes('vp8'),
-                        ),
-                    ];
-                    pc.getTransceivers().forEach((transceiver) => {
-                        if (
-                            transceiver.receiver.track?.kind === 'video' &&
-                            typeof transceiver.setCodecPreferences === 'function'
-                        ) {
-                            transceiver.setCodecPreferences(preferred);
-                        }
-                    });
-                }
-            } catch {
-                // Ignore if browser does not allow codec preference override
-            }
-
             const incomingStream = new MediaStream();
             const handlePeerConnected = () => {
                 if (roomIdRef.current !== roomId) {
@@ -3089,6 +3055,29 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         },
         [leaveRoomChannel, teardownPeerConnection],
     );
+
+    // 15-second safety timeout while connecting so dead/ghost peers never hang forever
+    useEffect(() => {
+        if (status !== 'connecting') {
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            if (
+                peerConnectionRef.current?.connectionState === 'connected' ||
+                peerConnectionRef.current?.iceConnectionState === 'connected' ||
+                peerConnectionRef.current?.iceConnectionState === 'completed'
+            ) {
+                return;
+            }
+            teardownPeerConnection();
+            leaveRoomChannel();
+            setConnectionDetail('Connection timed out. Tap Find Next!');
+            setStatus('disconnected');
+        }, 15000);
+
+        return () => window.clearTimeout(timer);
+    }, [leaveRoomChannel, status, teardownPeerConnection]);
 
     // 3000ms queue heartbeat while searching: keeps peer fresh (no ghost matches),
     // catches any missed WebSocket MatchFound events, and auto-pauses searching if

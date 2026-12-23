@@ -875,7 +875,7 @@ export default function VideoRoom({
                             )}
 
                             {/* Ready / Searching / Connecting / Disconnected Full-Panel Paper State */}
-                            {!remoteStream && status !== 'connected' && (
+                            {status !== 'connected' && (
                                 <div className="chikata-paper absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#FDF6E3] p-6 text-center">
                                     {status === 'ready' ? (
                                         <>

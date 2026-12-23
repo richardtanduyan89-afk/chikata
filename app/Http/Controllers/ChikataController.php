@@ -108,7 +108,11 @@ XML;
                     if ($response->successful()) {
                         $fetched = $response->json();
                         if (is_array($fetched) && $fetched !== []) {
-                            return array_values(array_merge($iceServers, $fetched));
+                            return array_values(array_slice(
+                                array_merge([['urls' => 'stun:stun.l.google.com:19302']], $fetched),
+                                0,
+                                5,
+                            ));
                         }
                     }
                 } catch (\Throwable) {
