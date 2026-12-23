@@ -1,5 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { type PointerEvent, type WheelEvent, useRef, useState } from 'react';
+import { type PointerEvent, useRef } from 'react';
 
 export interface WheelOption<T extends string> {
     value: T;
@@ -23,185 +22,101 @@ export default function LoopWheelPicker<T extends string>({
     onChange,
     renderIcon,
 }: LoopWheelPickerProps<T>) {
-    const [dragX, setDragX] = useState(0);
-    const [nudge, setNudge] = useState<'left' | 'right' | null>(null);
-    const pointerStartXRef = useRef<number | null>(null);
-    const wheelCooldownRef = useRef(0);
-    const nudgeTimerRef = useRef<number | null>(null);
+    const trackRef = useRef<HTMLDivElement | null>(null);
+    const draggingRef = useRef(false);
 
-    const len = options.length;
     const activeIndex = Math.max(
         0,
         options.findIndex((o) => o.value === value),
     );
-    const prevOpt = options[(activeIndex - 1 + len) % len];
-    const currOpt = options[activeIndex];
-    const nextOpt = options[(activeIndex + 1) % len];
+    const activeOption = options[activeIndex];
 
-    const step = (delta: -1 | 1) => {
-        const nextIndex = (activeIndex + delta + len) % len;
-        onChange(options[nextIndex].value);
-
-        setNudge(delta > 0 ? 'left' : 'right');
-        if (nudgeTimerRef.current !== null) {
-            window.clearTimeout(nudgeTimerRef.current);
+    const selectFromClientX = (clientX: number) => {
+        const track = trackRef.current;
+        if (!track) {
+            return;
         }
-        nudgeTimerRef.current = window.setTimeout(() => {
-            setNudge(null);
-            nudgeTimerRef.current = null;
-        }, 160);
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(
+            0,
+            Math.min(0.9999, (clientX - rect.left) / rect.width),
+        );
+        const idx = Math.floor(ratio * options.length);
+        if (options[idx] && options[idx].value !== value) {
+            onChange(options[idx].value);
+        }
     };
 
     const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-        pointerStartXRef.current = event.clientX;
+        draggingRef.current = true;
         event.currentTarget.setPointerCapture(event.pointerId);
+        selectFromClientX(event.clientX);
     };
 
     const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-        if (pointerStartXRef.current === null) {
+        if (!draggingRef.current) {
             return;
         }
-        const diff = event.clientX - pointerStartXRef.current;
-        setDragX(Math.max(-44, Math.min(44, diff)));
+        selectFromClientX(event.clientX);
     };
 
     const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
-        if (pointerStartXRef.current === null) {
+        if (!draggingRef.current) {
             return;
         }
-        const diff = event.clientX - pointerStartXRef.current;
-        pointerStartXRef.current = null;
-        setDragX(0);
+        draggingRef.current = false;
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId);
         }
-
-        if (diff <= -24) {
-            step(1);
-        } else if (diff >= 24) {
-            step(-1);
-        }
     };
-
-    const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
-        const now = Date.now();
-        if (now - wheelCooldownRef.current < 180) {
-            return;
-        }
-        const delta =
-            Math.abs(event.deltaX) > Math.abs(event.deltaY)
-                ? event.deltaX
-                : event.deltaY;
-        if (Math.abs(delta) < 8) {
-            return;
-        }
-        wheelCooldownRef.current = now;
-        step(delta > 0 ? 1 : -1);
-    };
-
-    const translatePx =
-        dragX !== 0
-            ? dragX
-            : nudge === 'left'
-              ? -12
-              : nudge === 'right'
-                ? 12
-                : 0;
 
     return (
-        <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-                <span className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase">
-                    {label}
-                </span>
-                <span className="text-[10px] font-bold text-[#1A1D1A]/45">
-                    Swipe or tap
-                </span>
-            </div>
+        <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase">
+                {label}
+            </span>
 
-            <div className="relative pt-2">
-                {/* Center Cartoon Pointer Arrow pointing at active gender */}
-                <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 12"
-                    fill="none"
-                    className="pointer-events-none absolute top-0 left-1/2 z-20 h-3 w-5 -translate-x-1/2"
-                >
-                    <path
-                        d="M2 2H18L10 10.5L2 2Z"
-                        fill="#E84C3D"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.2"
-                        strokeLinejoin="round"
-                    />
-                </svg>
-
-                {/* Horizontal Infinite-Loop Track */}
+            {/* iOS-Style Smooth Sliding Segmented Control */}
+            <div
+                ref={trackRef}
+                role="radiogroup"
+                aria-label={label}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerEnd}
+                onPointerCancel={handlePointerEnd}
+                className="relative grid touch-pan-y grid-cols-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-1 shadow-[3px_3px_0_#1A1D1A] select-none cursor-pointer"
+            >
+                {/* Sliding Active Pill Thumb */}
                 <div
-                    onWheel={handleWheel}
-                    className="relative flex items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-1 py-1.5 shadow-[3px_3px_0_#1A1D1A]"
-                >
-                    <button
-                        type="button"
-                        onClick={() => step(-1)}
-                        aria-label={`Previous ${label}`}
-                        className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-[#1A1D1A]/75 transition hover:bg-[#1A1D1A]/10 hover:text-[#1A1D1A]"
-                    >
-                        <ChevronLeft className="h-4 w-4" strokeWidth={2.75} />
-                    </button>
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-1 bottom-1 left-1 rounded-xl border-2 border-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${activeOption.activeBg}`}
+                    style={{
+                        width: `calc((100% - 0.5rem) / ${options.length})`,
+                        transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
+                    }}
+                />
 
-                    <div
-                        onPointerDown={handlePointerDown}
-                        onPointerMove={handlePointerMove}
-                        onPointerUp={handlePointerEnd}
-                        onPointerCancel={handlePointerEnd}
-                        className="relative grid grow touch-pan-y grid-cols-3 items-center gap-1 overflow-hidden select-none cursor-grab active:cursor-grabbing"
-                    >
-                        <div
-                            className="col-span-3 grid grid-cols-3 items-center gap-1.5 transition-transform duration-150 ease-out"
-                            style={{
-                                transform: `translate3d(${translatePx}px, 0, 0)`,
-                            }}
+                {options.map((option) => {
+                    const selected = option.value === value;
+                    return (
+                        <button
+                            key={option.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => onChange(option.value)}
+                            className={`relative z-10 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold uppercase transition-colors duration-200 ${
+                                selected
+                                    ? 'text-[#1A1D1A]'
+                                    : 'text-[#1A1D1A]/55 hover:text-[#1A1D1A]/85'
+                            }`}
                         >
-                            {/* Left (Previous) Loop Item */}
-                            <button
-                                type="button"
-                                onClick={() => step(-1)}
-                                className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#1A1D1A]/25 bg-[#FFFDF5]/80 px-1.5 text-[10px] font-extrabold text-[#1A1D1A]/55 uppercase transition hover:opacity-90"
-                            >
-                                {prevOpt.icon && renderIcon(prevOpt.icon)}
-                                <span className="truncate">{prevOpt.label}</span>
-                            </button>
-
-                            {/* Center (Active Pointed) Item */}
-                            <div
-                                className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] px-2 text-xs font-black text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A] transition-colors duration-150 ${currOpt.activeBg}`}
-                            >
-                                {currOpt.icon && renderIcon(currOpt.icon)}
-                                <span className="truncate">{currOpt.label}</span>
-                            </div>
-
-                            {/* Right (Next) Loop Item */}
-                            <button
-                                type="button"
-                                onClick={() => step(1)}
-                                className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-[#1A1D1A]/25 bg-[#FFFDF5]/80 px-1.5 text-[10px] font-extrabold text-[#1A1D1A]/55 uppercase transition hover:opacity-90"
-                            >
-                                {nextOpt.icon && renderIcon(nextOpt.icon)}
-                                <span className="truncate">{nextOpt.label}</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={() => step(1)}
-                        aria-label={`Next ${label}`}
-                        className="flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-[#1A1D1A]/75 transition hover:bg-[#1A1D1A]/10 hover:text-[#1A1D1A]"
-                    >
-                        <ChevronRight className="h-4 w-4" strokeWidth={2.75} />
-                    </button>
-                </div>
+                            {option.icon && renderIcon(option.icon)}
+                            <span>{option.label}</span>
+                        </button>
+                    );
+                })}
             </div>
         </div>
     );
