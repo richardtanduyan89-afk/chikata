@@ -1,6 +1,7 @@
 import {
     ArrowLeft,
     Camera,
+    Check,
     Download,
     Eye,
     EyeOff,
@@ -216,6 +217,7 @@ export default function VideoRoom({
     const [seenMessageCount, setSeenMessageCount] = useState(0);
     const [selfieFlash, setSelfieFlash] = useState(false);
     const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
+    const [selfieSaved, setSelfieSaved] = useState(false);
     const [isRemoteVideoReady, setIsRemoteVideoReady] = useState(false);
     const [remotePlayBlocked, setRemotePlayBlocked] = useState(false);
     const [isLocalVideoReady, setIsLocalVideoReady] = useState(false);
@@ -247,6 +249,7 @@ export default function VideoRoom({
             partner?.nickname ?? 'Stranger',
         );
         if (dataUrl) {
+            setSelfieSaved(false);
             setSelfieDataUrl(dataUrl);
         }
     };
@@ -260,6 +263,7 @@ export default function VideoRoom({
         link.href = selfieDataUrl;
         link.download = `chikata-selfie-${Date.now()}.png`;
         link.click();
+        setSelfieSaved(true);
     };
 
     const unreadCount = chatOpen
@@ -1311,6 +1315,16 @@ export default function VideoRoom({
                             className="w-full rounded-2xl border-2 border-[#1A1D1A]"
                         />
 
+                        {selfieSaved && (
+                            <div
+                                role="status"
+                                className="flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-3 py-2 text-xs font-black text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A]"
+                            >
+                                <Check className="h-4 w-4 shrink-0" strokeWidth={3} />
+                                <span>Selfie successfully saved!</span>
+                            </div>
+                        )}
+
                         <div className="flex justify-end gap-2">
                             <button
                                 type="button"
@@ -1322,13 +1336,24 @@ export default function VideoRoom({
                             <button
                                 type="button"
                                 onClick={handleDownloadSelfie}
-                                className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-4 py-2 text-xs font-black uppercase"
+                                className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase ${
+                                    selfieSaved ? 'bg-[#FBE37A]' : 'bg-[#9BE7B8]'
+                                }`}
                             >
-                                <Download
-                                    className="h-4 w-4"
-                                    strokeWidth={2.5}
-                                />
-                                Save Photo
+                                {selfieSaved ? (
+                                    <Check
+                                        className="h-4 w-4"
+                                        strokeWidth={2.75}
+                                    />
+                                ) : (
+                                    <Download
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                )}
+                                <span>
+                                    {selfieSaved ? 'Saved!' : 'Save Photo'}
+                                </span>
                             </button>
                         </div>
                     </div>
