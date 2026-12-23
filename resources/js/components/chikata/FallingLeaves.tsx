@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import type { ChikataThemeId } from '@/hooks/use-chikata-theme';
 
 type FallingItemKind =
     | 'snowflake'
@@ -8,7 +9,10 @@ type FallingItemKind =
     | 'leaf'
     | 'slipper'
     | 'can'
-    | 'paper';
+    | 'paper'
+    | 'star'
+    | 'moon'
+    | 'petal';
 
 interface FallingItemSpec {
     id: number;
@@ -39,6 +43,39 @@ const FALLING_ITEMS: FallingItemSpec[] = [
     { id: 14, left: '28%', size: 30, fallDuration: 17.8, swayDuration: 4.5, delay: -14, color: '#FDF6E3', kind: 'paper' },
 ];
 
+const CLASSIC_ITEMS: FallingItemSpec[] = [
+    { id: 101, left: '5%', size: 28, fallDuration: 13.0, swayDuration: 3.5, delay: -2, color: '#9BE7B8', kind: 'leaf' },
+    { id: 102, left: '15%', size: 34, fallDuration: 16.0, swayDuration: 4.2, delay: -8, color: '#A8DCFF', accent: '#E84C3D', kind: 'slipper' },
+    { id: 103, left: '26%', size: 26, fallDuration: 12.2, swayDuration: 3.3, delay: -4, color: '#FBE37A', kind: 'leaf' },
+    { id: 104, left: '38%', size: 32, fallDuration: 15.8, swayDuration: 4.1, delay: -10, color: '#E84C3D', accent: '#FFFDF5', kind: 'can' },
+    { id: 105, left: '52%', size: 28, fallDuration: 13.5, swayDuration: 3.6, delay: -6, color: '#9BE7B8', kind: 'leaf' },
+    { id: 106, left: '64%', size: 30, fallDuration: 16.8, swayDuration: 4.4, delay: -12, color: '#FDF6E3', kind: 'paper' },
+    { id: 107, left: '76%', size: 26, fallDuration: 12.8, swayDuration: 3.4, delay: -3, color: '#FBE37A', kind: 'leaf' },
+    { id: 108, left: '88%', size: 34, fallDuration: 15.5, swayDuration: 4.0, delay: -9, color: '#FFD6E8', accent: '#E84C3D', kind: 'slipper' },
+];
+
+const MIDNIGHT_ITEMS: FallingItemSpec[] = [
+    { id: 201, left: '6%', size: 26, fallDuration: 13.5, swayDuration: 3.6, delay: -2, color: '#FBE37A', kind: 'star' },
+    { id: 202, left: '18%', size: 30, fallDuration: 16.0, swayDuration: 4.2, delay: -7, color: '#A8DCFF', kind: 'moon' },
+    { id: 203, left: '30%', size: 22, fallDuration: 12.0, swayDuration: 3.2, delay: -4, color: '#FFFDF5', kind: 'star' },
+    { id: 204, left: '44%', size: 28, fallDuration: 15.0, swayDuration: 4.0, delay: -10, color: '#FBE37A', kind: 'moon' },
+    { id: 205, left: '58%', size: 24, fallDuration: 13.0, swayDuration: 3.5, delay: -6, color: '#9BE7B8', kind: 'star' },
+    { id: 206, left: '72%', size: 30, fallDuration: 16.2, swayDuration: 4.3, delay: -11, color: '#A8DCFF', kind: 'moon' },
+    { id: 207, left: '84%', size: 24, fallDuration: 12.6, swayDuration: 3.4, delay: -3, color: '#FBE37A', kind: 'star' },
+    { id: 208, left: '93%', size: 20, fallDuration: 14.0, swayDuration: 3.8, delay: -8, color: '#FFD6E8', kind: 'star' },
+];
+
+const SAKURA_ITEMS: FallingItemSpec[] = [
+    { id: 301, left: '5%', size: 28, fallDuration: 12.5, swayDuration: 3.4, delay: -2, color: '#FFD6E8', kind: 'petal' },
+    { id: 302, left: '16%', size: 24, fallDuration: 14.0, swayDuration: 3.9, delay: -7, color: '#FFFDF5', kind: 'petal' },
+    { id: 303, left: '28%', size: 22, fallDuration: 11.8, swayDuration: 3.2, delay: -4, color: '#FBE37A', kind: 'star' },
+    { id: 304, left: '40%', size: 30, fallDuration: 15.0, swayDuration: 4.1, delay: -9, color: '#FFD6E8', kind: 'petal' },
+    { id: 305, left: '54%', size: 26, fallDuration: 13.2, swayDuration: 3.6, delay: -5, color: '#FFFDF5', kind: 'petal' },
+    { id: 306, left: '66%', size: 28, fallDuration: 14.8, swayDuration: 4.0, delay: -11, color: '#FFD6E8', kind: 'petal' },
+    { id: 307, left: '78%', size: 22, fallDuration: 12.4, swayDuration: 3.5, delay: -3, color: '#FBE37A', kind: 'star' },
+    { id: 308, left: '90%', size: 28, fallDuration: 13.8, swayDuration: 3.7, delay: -8, color: '#FFD6E8', kind: 'petal' },
+];
+
 function FallingItemSvg({
     kind,
     color,
@@ -50,6 +87,53 @@ function FallingItemSvg({
     accent?: string;
     size: number;
 }) {
+    if (kind === 'star') {
+        return (
+            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+                <path
+                    d="M18 3L21.9 12.2L32 13.1L24.3 19.7L26.6 29.6L18 24.3L9.4 29.6L11.7 19.7L4 13.1L14.1 12.2L18 3Z"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="2.4"
+                    strokeLinejoin="round"
+                />
+            </svg>
+        );
+    }
+
+    if (kind === 'moon') {
+        return (
+            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+                <path
+                    d="M25.5 23.5A11 11 0 0 1 13.5 7.2a11.5 11.5 0 1 0 14.5 15.8c-.8.3-1.6.5-2.5.5Z"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="2.4"
+                    strokeLinejoin="round"
+                />
+            </svg>
+        );
+    }
+
+    if (kind === 'petal') {
+        return (
+            <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+                <path
+                    d="M18 5C25 8 29 15 26 23C23.5 29 18 32 18 32C18 32 12.5 29 10 23C7 15 11 8 18 5Z"
+                    fill={color}
+                    stroke="#1A1D1A"
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                />
+                <path
+                    d="M18 5L18 11"
+                    stroke="#E84C3D"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                />
+            </svg>
+        );
+    }
     if (kind === 'snowflake') {
         // Crisp 6-point cartoon snowflake
         return (
@@ -384,7 +468,20 @@ function WindGustSvg({
     );
 }
 
-const FallingLeaves = memo(function FallingLeaves() {
+const FallingLeaves = memo(function FallingLeaves({
+    theme = 'pasko',
+}: {
+    theme?: ChikataThemeId;
+}) {
+    const items =
+        theme === 'classic'
+            ? CLASSIC_ITEMS
+            : theme === 'midnight'
+              ? MIDNIGHT_ITEMS
+              : theme === 'sakura'
+                ? SAKURA_ITEMS
+                : FALLING_ITEMS;
+
     return (
         <div
             aria-hidden="true"
@@ -407,7 +504,7 @@ const FallingLeaves = memo(function FallingLeaves() {
                 </div>
             ))}
 
-            {FALLING_ITEMS.map((item, index) => (
+            {items.map((item, index) => (
                 <div
                     key={item.id}
                     className={`chikata-leaf-fall absolute top-0 ${

@@ -29,6 +29,11 @@ import {
 } from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
 import GameHub from '@/components/chikata/GameHub';
+import ThemePicker from '@/components/chikata/ThemePicker';
+import {
+    type ChikataThemeId,
+    getThemeConfig,
+} from '@/hooks/use-chikata-theme';
 import type {
     CallStatus,
     ChatMessage,
@@ -51,6 +56,8 @@ import { captureDuoSelfie } from '@/lib/chikata-selfie';
 import { chikataSfx } from '@/lib/chikata-sfx';
 
 interface VideoRoomProps {
+    theme: ChikataThemeId;
+    onSelectTheme: (theme: ChikataThemeId) => void;
     status: CallStatus;
     onlineCount: number;
     connectionDetail: string;
@@ -141,6 +148,8 @@ const STATUS_BADGE: Record<
 };
 
 export default function VideoRoom({
+    theme,
+    onSelectTheme,
     status,
     onlineCount,
     connectionDetail,
@@ -384,11 +393,17 @@ export default function VideoRoom({
             ? STATUS_BADGE[status]
             : STATUS_BADGE.ready;
 
+    const themeConfig = getThemeConfig(theme);
+
     return (
-        <div className="chikata-paper chikata-dots relative flex h-dvh w-full gap-3 overflow-hidden bg-[#0F7A4D] px-2.5 pt-7 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-[#1A1D1A] sm:gap-4 sm:px-4 sm:pt-9 sm:pb-4">
-            <ChristmasLights />
-            <FallingLeaves />
-            <SnowmanBuddy compact />
+        <div
+            className={`chikata-paper chikata-dots relative flex h-dvh w-full gap-3 overflow-hidden px-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-[#1A1D1A] transition-colors duration-300 sm:gap-4 sm:px-4 sm:pb-4 ${themeConfig.bgClass} ${
+                themeConfig.isChristmas ? 'pt-7 sm:pt-9' : 'pt-3 sm:pt-4'
+            }`}
+        >
+            {themeConfig.isChristmas && <ChristmasLights />}
+            <FallingLeaves theme={theme} />
+            {themeConfig.isChristmas && <SnowmanBuddy compact />}
 
             {/* Main Column: Top Bar + 50/50 Split Cams + Bottom Dock */}
             <div className="relative z-10 flex min-h-0 min-w-0 grow flex-col gap-2.5 sm:gap-3.5">
@@ -451,6 +466,12 @@ export default function VideoRoom({
                                 <span className="hidden sm:inline">Selfie</span>
                             </button>
                         )}
+
+                        <ThemePicker
+                            theme={theme}
+                            onSelect={onSelectTheme}
+                            compact
+                        />
 
                         <button
                             type="button"

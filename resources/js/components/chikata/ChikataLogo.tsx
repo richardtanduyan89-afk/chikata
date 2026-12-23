@@ -30,11 +30,14 @@ interface ChikataLogoProps {
     showHello?: boolean;
     /** Enable interactive hover/tap morph on the landing page. */
     interactive?: boolean;
+    /** Show the festive Santa hat on the camera tile (Pasko theme). */
+    showSantaHat?: boolean;
 }
 
 export default function ChikataLogo({
     showHello,
     interactive = true,
+    showSantaHat = true,
 }: ChikataLogoProps) {
     const [hovered, setHovered] = useState(false);
 
@@ -64,39 +67,41 @@ export default function ChikataLogo({
                         isHello ? 'bg-[#9BE7B8]' : 'bg-[#E84C3D]'
                     }`}
                 >
-                    {/* Cute Cartoon Santa Hat */}
-                    <svg
-                        viewBox="0 0 42 30"
-                        fill="none"
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-4 -left-2 h-6 w-8 sm:-top-5.5 sm:-left-3 sm:h-8 sm:w-10"
-                    >
-                        <path
-                            d="M6 21C8 10 18 4 29 7C33 8 36 11 36 15C33 13 29 13 26 15C24 17 24 19 25 21H6Z"
-                            fill="#E84C3D"
-                            stroke="#1A1D1A"
-                            strokeWidth="2.4"
-                            strokeLinejoin="round"
-                        />
-                        <rect
-                            x="3"
-                            y="19"
-                            width="25"
-                            height="7.5"
-                            rx="3.75"
-                            fill="#FFFDF5"
-                            stroke="#1A1D1A"
-                            strokeWidth="2.2"
-                        />
-                        <circle
-                            cx="36"
-                            cy="15"
-                            r="4"
-                            fill="#FFFDF5"
-                            stroke="#1A1D1A"
-                            strokeWidth="2.2"
-                        />
-                    </svg>
+                    {/* Cute Cartoon Santa Hat (Pasko theme only) */}
+                    {showSantaHat && (
+                        <svg
+                            viewBox="0 0 42 30"
+                            fill="none"
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-4 -left-2 h-6 w-8 sm:-top-5.5 sm:-left-3 sm:h-8 sm:w-10"
+                        >
+                            <path
+                                d="M6 21C8 10 18 4 29 7C33 8 36 11 36 15C33 13 29 13 26 15C24 17 24 19 25 21H6Z"
+                                fill="#E84C3D"
+                                stroke="#1A1D1A"
+                                strokeWidth="2.4"
+                                strokeLinejoin="round"
+                            />
+                            <rect
+                                x="3"
+                                y="19"
+                                width="25"
+                                height="7.5"
+                                rx="3.75"
+                                fill="#FFFDF5"
+                                stroke="#1A1D1A"
+                                strokeWidth="2.2"
+                            />
+                            <circle
+                                cx="36"
+                                cy="15"
+                                r="4"
+                                fill="#FFFDF5"
+                                stroke="#1A1D1A"
+                                strokeWidth="2.2"
+                            />
+                        </svg>
+                    )}
 
                     <svg
                         viewBox="0 0 32 32"

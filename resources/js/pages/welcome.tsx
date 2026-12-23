@@ -9,6 +9,11 @@ import FallingLeaves from '@/components/chikata/FallingLeaves';
 import Landing from '@/components/chikata/Landing';
 import SplashLoader from '@/components/chikata/SplashLoader';
 import VideoRoom from '@/components/chikata/VideoRoom';
+import {
+    type ChikataThemeId,
+    getThemeConfig,
+    useChikataTheme,
+} from '@/hooks/use-chikata-theme';
 import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
 import { useSingleTabLock } from '@/hooks/use-single-tab-lock';
 import type { BroadcastClientConfig } from '@/lib/chikata-echo';
@@ -21,7 +26,12 @@ interface WelcomeProps {
 function ActiveChikataSession({
     onlineCount = 0,
     broadcastConfig,
-}: WelcomeProps) {
+    theme,
+    onSelectTheme,
+}: WelcomeProps & {
+    theme: ChikataThemeId;
+    onSelectTheme: (next: ChikataThemeId) => void;
+}) {
     const {
         status,
         connectionDetail,
@@ -89,6 +99,8 @@ function ActiveChikataSession({
 
     return inSession ? (
         <VideoRoom
+            theme={theme}
+            onSelectTheme={onSelectTheme}
             status={status}
             onlineCount={onlineCount}
             connectionDetail={connectionDetail}
@@ -148,6 +160,8 @@ function ActiveChikataSession({
         />
     ) : (
         <Landing
+            theme={theme}
+            onSelectTheme={onSelectTheme}
             onlineCount={onlineCount}
             isStarting={status === 'requesting_media'}
             error={mediaError}
@@ -161,6 +175,8 @@ export default function Welcome({
     broadcastConfig,
 }: WelcomeProps) {
     const { isDuplicateTab, takeOverTab } = useSingleTabLock();
+    const { theme, setTheme } = useChikataTheme();
+    const themeConfig = getThemeConfig(theme);
     const [showSplash, setShowSplash] = useState(true);
     const handleSplashFinish = useCallback(() => {
         setShowSplash(false);
@@ -177,14 +193,16 @@ export default function Welcome({
             </Head>
 
             {!isDuplicateTab && showSplash && (
-                <SplashLoader onFinish={handleSplashFinish} />
+                <SplashLoader theme={theme} onFinish={handleSplashFinish} />
             )}
 
             {isDuplicateTab ? (
-                <div className="chikata-dots relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#0F7A4D] p-4 text-[#1A1D1A]">
-                    <ChristmasLights />
-                    <FallingLeaves />
-                    <SnowmanBuddy />
+                <div
+                    className={`chikata-dots relative flex min-h-dvh items-center justify-center overflow-hidden p-4 text-[#1A1D1A] ${themeConfig.bgClass}`}
+                >
+                    {themeConfig.isChristmas && <ChristmasLights />}
+                    <FallingLeaves theme={theme} />
+                    {themeConfig.isChristmas && <SnowmanBuddy />}
 
                     <div className="chikata-paper chikata-panel chikata-panel-in relative z-10 flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl bg-[#FFFDF5] p-6 text-center">
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] shadow-[3px_3px_0_#1A1D1A]">
@@ -221,6 +239,8 @@ export default function Welcome({
                 <ActiveChikataSession
                     onlineCount={onlineCount}
                     broadcastConfig={broadcastConfig}
+                    theme={theme}
+                    onSelectTheme={setTheme}
                 />
             )}
         </>

@@ -6,6 +6,11 @@ import {
     SnowmanBuddy,
 } from '@/components/chikata/ChristmasDecor';
 import FallingLeaves from '@/components/chikata/FallingLeaves';
+import ThemePicker from '@/components/chikata/ThemePicker';
+import {
+    type ChikataThemeId,
+    getThemeConfig,
+} from '@/hooks/use-chikata-theme';
 import type {
     MeetPreference,
     PeerGender,
@@ -86,6 +91,8 @@ const PREFER_OPTIONS: {
 ];
 
 interface LandingProps {
+    theme: ChikataThemeId;
+    onSelectTheme: (theme: ChikataThemeId) => void;
     onlineCount: number;
     isStarting: boolean;
     error: string | null;
@@ -93,11 +100,14 @@ interface LandingProps {
 }
 
 export default function Landing({
+    theme,
+    onSelectTheme,
     onlineCount,
     isStarting,
     error,
     onStart,
 }: LandingProps) {
+    const themeConfig = getThemeConfig(theme);
     const [nickname, setNickname] = useState('');
     const [nicknameError, setNicknameError] = useState<string | null>(null);
     const [showAbout, setShowAbout] = useState(false);
@@ -221,10 +231,12 @@ export default function Landing({
     };
 
     return (
-        <div className="chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-3 overflow-x-hidden bg-[#0F7A4D] px-3 pt-10 pb-6 text-[#1A1D1A] sm:gap-5 sm:px-4 sm:pt-14 sm:pb-10">
-            <ChristmasLights />
-            <FallingLeaves />
-            <SnowmanBuddy />
+        <div
+            className={`chikata-paper chikata-dots relative flex min-h-dvh flex-col items-center justify-center gap-3 overflow-x-hidden px-3 pt-10 pb-6 text-[#1A1D1A] transition-colors duration-300 sm:gap-5 sm:px-4 sm:pt-14 sm:pb-10 ${themeConfig.bgClass}`}
+        >
+            {themeConfig.isChristmas && <ChristmasLights />}
+            <FallingLeaves theme={theme} />
+            {themeConfig.isChristmas && <SnowmanBuddy />}
 
             {/* Minimal scalloped paper top & bottom edges */}
             <svg
@@ -253,74 +265,78 @@ export default function Landing({
                     Chikata — Free Pinoy &amp; Bisaya Random Video Chat &amp;
                     Mini-Games
                 </h1>
-                <ChikataLogo />
+                <ChikataLogo showSantaHat={themeConfig.isChristmas} />
             </header>
 
-            {/* Center Playable Paper Panel (Festive Christmas Edition) */}
+            {/* Center Playable Paper Panel */}
             <main className="chikata-paper chikata-panel chikata-panel-in relative z-10 w-full max-w-md rounded-3xl bg-[#FFFDF5] p-5 sm:p-7">
-                {/* Fluffy Cartoon Snow Cap along top edge of card */}
-                <svg
-                    aria-hidden="true"
-                    viewBox="0 0 420 26"
-                    preserveAspectRatio="none"
-                    fill="none"
-                    className="pointer-events-none absolute -top-2.5 right-4 left-4 h-5 w-[calc(100%-2rem)]"
-                >
-                    <path
-                        d="M6 12C6 6 14 2 26 2H394C406 2 414 6 414 12C414 18 404 22 394 18C384 14 374 22 362 19C350 16 340 23 326 18C312 13 300 22 286 19C272 16 260 22 246 18C232 14 218 23 204 19C190 15 178 22 164 18C150 14 136 22 122 19C108 16 96 22 82 18C68 14 54 22 40 18C26 14 14 20 6 12Z"
-                        fill="#FFFFFF"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.4"
-                        strokeLinejoin="round"
-                    />
-                </svg>
+                {/* Fluffy Cartoon Snow Cap along top edge of card (Pasko theme only) */}
+                {themeConfig.isChristmas && (
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 420 26"
+                        preserveAspectRatio="none"
+                        fill="none"
+                        className="pointer-events-none absolute -top-2.5 right-4 left-4 h-5 w-[calc(100%-2rem)]"
+                    >
+                        <path
+                            d="M6 12C6 6 14 2 26 2H394C406 2 414 6 414 12C414 18 404 22 394 18C384 14 374 22 362 19C350 16 340 23 326 18C312 13 300 22 286 19C272 16 260 22 246 18C232 14 218 23 204 19C190 15 178 22 164 18C150 14 136 22 122 19C108 16 96 22 82 18C68 14 54 22 40 18C26 14 14 20 6 12Z"
+                            fill="#FFFFFF"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.4"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
+                )}
 
-                {/* Cute Cartoon Holly Leaves & Berries Sticker (Top-Right Corner) */}
-                <svg
-                    aria-hidden="true"
-                    viewBox="0 0 48 44"
-                    fill="none"
-                    className="pointer-events-none absolute -top-4 -right-3.5 h-11 w-12"
-                >
-                    <path
-                        d="M24 22C16 14 8 15 5 22C10 24 12 28 9 32C16 33 22 29 24 22Z"
-                        fill="#0F7A4D"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.4"
-                        strokeLinejoin="round"
-                    />
-                    <path
-                        d="M24 22C32 14 40 15 43 22C38 24 36 28 39 32C32 33 26 29 24 22Z"
-                        fill="#5CB486"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.4"
-                        strokeLinejoin="round"
-                    />
-                    <circle
-                        cx="24"
-                        cy="22"
-                        r="4.5"
-                        fill="#E84C3D"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.2"
-                    />
-                    <circle
-                        cx="18.5"
-                        cy="16.5"
-                        r="3.8"
-                        fill="#E84C3D"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.2"
-                    />
-                    <circle
-                        cx="29.5"
-                        cy="16.5"
-                        r="3.8"
-                        fill="#E84C3D"
-                        stroke="#1A1D1A"
-                        strokeWidth="2.2"
-                    />
-                </svg>
+                {/* Cute Cartoon Holly Leaves & Berries Sticker (Pasko theme only) */}
+                {themeConfig.isChristmas && (
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 48 44"
+                        fill="none"
+                        className="pointer-events-none absolute -top-4 -right-3.5 h-11 w-12"
+                    >
+                        <path
+                            d="M24 22C16 14 8 15 5 22C10 24 12 28 9 32C16 33 22 29 24 22Z"
+                            fill="#0F7A4D"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.4"
+                            strokeLinejoin="round"
+                        />
+                        <path
+                            d="M24 22C32 14 40 15 43 22C38 24 36 28 39 32C32 33 26 29 24 22Z"
+                            fill="#5CB486"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.4"
+                            strokeLinejoin="round"
+                        />
+                        <circle
+                            cx="24"
+                            cy="22"
+                            r="4.5"
+                            fill="#E84C3D"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.2"
+                        />
+                        <circle
+                            cx="18.5"
+                            cy="16.5"
+                            r="3.8"
+                            fill="#E84C3D"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.2"
+                        />
+                        <circle
+                            cx="29.5"
+                            cy="16.5"
+                            r="3.8"
+                            fill="#E84C3D"
+                            stroke="#1A1D1A"
+                            strokeWidth="2.2"
+                        />
+                    </svg>
+                )}
 
                 {/* Mini Cartoon Star Sticker (Bottom-Left Corner) */}
                 <svg
@@ -374,6 +390,8 @@ export default function Landing({
                             </span>
                         </button>
 
+                        <ThemePicker theme={theme} onSelect={onSelectTheme} />
+
                         <button
                             type="button"
                             onClick={() => setShowAbout(true)}
@@ -389,11 +407,18 @@ export default function Landing({
                     </div>
                 </div>
 
-                {/* Festive Cartoon Candy-Stripe Divider */}
-                <div
-                    aria-hidden="true"
-                    className="mb-4 h-2 w-full overflow-hidden rounded-full border-2 border-[#1A1D1A] bg-[repeating-linear-gradient(90deg,#E84C3D_0px,#E84C3D_14px,#FFFDF5_14px,#FFFDF5_22px,#9BE7B8_22px,#9BE7B8_36px,#FBE37A_36px,#FBE37A_44px)]"
-                />
+                {/* Theme Divider */}
+                {themeConfig.isChristmas ? (
+                    <div
+                        aria-hidden="true"
+                        className="mb-4 h-2 w-full overflow-hidden rounded-full border-2 border-[#1A1D1A] bg-[repeating-linear-gradient(90deg,#E84C3D_0px,#E84C3D_14px,#FFFDF5_14px,#FFFDF5_22px,#9BE7B8_22px,#9BE7B8_36px,#FBE37A_36px,#FBE37A_44px)]"
+                    />
+                ) : (
+                    <div
+                        aria-hidden="true"
+                        className="mb-4 h-0.5 w-full rounded-full bg-[#1A1D1A]/15"
+                    />
+                )}
 
                 {/* Quick Cam Check Preview */}
                 {previewStream && (
@@ -563,9 +588,19 @@ export default function Landing({
                     <button
                         type="submit"
                         disabled={isStarting || nickname.trim().length < 2}
-                        className="chikata-btn mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-[repeating-linear-gradient(-45deg,#E84C3D_0px,#E84C3D_12px,#FFFDF5_12px,#FFFDF5_22px)] px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
+                        className={`chikata-btn mt-2 flex min-h-12 w-full items-center justify-center rounded-xl px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60 ${
+                            themeConfig.isChristmas
+                                ? 'bg-[repeating-linear-gradient(-45deg,#E84C3D_0px,#E84C3D_12px,#FFFDF5_12px,#FFFDF5_22px)]'
+                                : 'bg-[#E84C3D]'
+                        }`}
                     >
-                        <span className="inline-flex items-center gap-2 rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-3.5 py-1 text-sm font-black tracking-wide text-[#FFFDF5] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                        <span
+                            className={`inline-flex items-center gap-2 text-sm font-black tracking-wide text-[#FFFDF5] uppercase ${
+                                themeConfig.isChristmas
+                                    ? 'rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-3.5 py-1 shadow-[2px_2px_0_#1A1D1A]'
+                                    : ''
+                            }`}
+                        >
                             <Video className="h-4 w-4" strokeWidth={2.5} />
                             <span>
                                 {isStarting
