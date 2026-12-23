@@ -334,6 +334,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const [partnerTyping, setPartnerTyping] = useState(false);
     const isCameraOffRef = useRef(false);
     const [activeGame, setActiveGame] = useState<GameType>('rps');
+    const activeGameRef = useRef<GameType>('rps');
     const [isGamesExpanded, setIsGamesExpanded] = useState(false);
     const isGamesExpandedRef = useRef(false);
     const [rps, setRps] = useState<RpsState>(INITIAL_RPS_STATE);
@@ -954,7 +955,10 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 hasChallenge: !prev.isOpen,
                             }));
                         } else if (action === 'expand') {
-                            setActiveGame(gameKind);
+                            if (typeof event.payload.game === 'string') {
+                                activeGameRef.current = gameKind;
+                                setActiveGame(gameKind);
+                            }
                             isGamesExpandedRef.current = true;
                             setIsGamesExpanded(true);
                             updateRps((prev) => ({
@@ -2375,6 +2379,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
         if (roomIdRef.current) {
             void sendSignal(roomIdRef.current, 'game', {
+                game: activeGameRef.current,
                 action: nextExpanded ? 'expand' : 'collapse',
             }).catch(() => {});
         }
@@ -2454,6 +2459,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
     const selectGame = useCallback(
         async (game: GameType) => {
+            activeGameRef.current = game;
             setActiveGame(game);
             const activeRoomId = roomIdRef.current;
             if (activeRoomId) {

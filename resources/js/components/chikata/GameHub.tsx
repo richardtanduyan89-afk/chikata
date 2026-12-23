@@ -1206,11 +1206,11 @@ export default function GameHub({
                             )}
                         </div>
 
-                        {/* 8x8 Cartoon-Paper Chessboard (responsive on phones & larger on desktop fullscreen) */}
+                        {/* 8x8 Cartoon-Paper Chessboard (responsive on phones, 768p laptops & 1080p desktops) */}
                         <div
                             className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 ${
                                 isExpanded
-                                    ? 'max-w-[min(252px,72vw,34dvh)] sm:max-w-[min(460px,54dvh)] md:max-w-[min(560px,62dvh)] lg:max-w-[min(640px,68dvh)]'
+                                    ? 'max-w-[min(252px,72vw,34dvh)] sm:max-w-[min(420px,50dvh)] md:max-w-[min(480px,54dvh)] lg:max-w-[min(540px,58dvh)] xl:max-w-[min(600px,62dvh)]'
                                     : 'max-w-[min(232px,76vw,35dvh)] sm:max-w-[284px]'
                             }`}
                         >
