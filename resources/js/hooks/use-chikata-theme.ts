@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type ChikataThemeId = 'pasko' | 'classic' | 'midnight' | 'sakura';
+export type ChikataThemeId =
+    | 'pasko'
+    | 'classic'
+    | 'midnight'
+    | 'sakura'
+    | 'ocean'
+    | 'sunset'
+    | 'lavender'
+    | 'espresso';
 
 export interface ChikataThemeConfig {
     id: ChikataThemeId;
@@ -44,14 +52,45 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         accentBg: 'bg-[#FFD6E8]',
         isChristmas: false,
     },
+    {
+        id: 'ocean',
+        label: 'Ocean',
+        bgClass: 'bg-[#0E6BA8]',
+        swatch: '#1A8CD8',
+        accentBg: 'bg-[#A8DCFF]',
+        isChristmas: false,
+    },
+    {
+        id: 'sunset',
+        label: 'Sunset',
+        bgClass: 'bg-[#C85A32]',
+        swatch: '#E37447',
+        accentBg: 'bg-[#FBE37A]',
+        isChristmas: false,
+    },
+    {
+        id: 'lavender',
+        label: 'Lavender',
+        bgClass: 'bg-[#6D4C9E]',
+        swatch: '#9B72CF',
+        accentBg: 'bg-[#FFD6E8]',
+        isChristmas: false,
+    },
+    {
+        id: 'espresso',
+        label: 'Kape',
+        bgClass: 'bg-[#3B2A22]',
+        swatch: '#5C4033',
+        accentBg: 'bg-[#FBE37A]',
+        isChristmas: false,
+    },
 ];
 
+const VALID_THEME_IDS = new Set<string>(CHIKATA_THEMES.map((t) => t.id));
 const STORAGE_KEY = 'chikata_theme';
 
 export function getThemeConfig(id: ChikataThemeId): ChikataThemeConfig {
-    return (
-        CHIKATA_THEMES.find((t) => t.id === id) ?? CHIKATA_THEMES[0]
-    );
+    return CHIKATA_THEMES.find((t) => t.id === id) ?? CHIKATA_THEMES[0];
 }
 
 export function useChikataTheme() {
@@ -61,13 +100,8 @@ export function useChikataTheme() {
         }
         try {
             const saved = window.localStorage.getItem(STORAGE_KEY);
-            if (
-                saved === 'pasko' ||
-                saved === 'classic' ||
-                saved === 'midnight' ||
-                saved === 'sakura'
-            ) {
-                return saved;
+            if (saved && VALID_THEME_IDS.has(saved)) {
+                return saved as ChikataThemeId;
             }
         } catch {
             // Ignore storage errors in private browsing

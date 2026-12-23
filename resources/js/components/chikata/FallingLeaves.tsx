@@ -476,11 +476,15 @@ const FallingLeaves = memo(function FallingLeaves({
     const items =
         theme === 'classic'
             ? CLASSIC_ITEMS
-            : theme === 'midnight'
+            : theme === 'midnight' ||
+                theme === 'lavender' ||
+                theme === 'espresso'
               ? MIDNIGHT_ITEMS
-              : theme === 'sakura'
+              : theme === 'sakura' || theme === 'sunset'
                 ? SAKURA_ITEMS
-                : FALLING_ITEMS;
+                : theme === 'ocean'
+                  ? CLASSIC_ITEMS
+                  : FALLING_ITEMS;
 
     return (
         <div
