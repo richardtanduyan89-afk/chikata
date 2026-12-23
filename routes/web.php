@@ -50,6 +50,10 @@ Route::prefix('chikata')
             ->middleware('throttle:chikata-report')
             ->name('report');
 
+        Route::post('/game-event', [ChikataController::class, 'trackGame'])
+            ->middleware('throttle:chikata-chat')
+            ->name('game-event');
+
         Route::post('/broadcasting/auth', ChikataBroadcastAuthController::class)
             ->middleware('throttle:chikata-auth')
             ->name('broadcasting.auth');
@@ -69,6 +73,7 @@ Route::prefix('admin')
             Route::post('/unban', [ChikataAdminController::class, 'unban'])->name('unban');
             Route::post('/reports/clear', [ChikataAdminController::class, 'clearReports'])->name('reports.clear');
             Route::post('/queue/clear', [ChikataAdminController::class, 'clearQueue'])->name('queue.clear');
+            Route::post('/game-stats/reset', [ChikataAdminController::class, 'resetGameStats'])->name('game-stats.reset');
         });
     });
 

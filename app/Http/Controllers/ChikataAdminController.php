@@ -102,4 +102,11 @@ class ChikataAdminController extends Controller
 
         return redirect()->route('chikata.admin.index')->with('admin_status', 'Waiting queue flushed.');
     }
+
+    public function resetGameStats(): RedirectResponse
+    {
+        $this->matchmaking->resetGameStats();
+
+        return redirect()->route('chikata.admin.index')->with('admin_status', 'Game analytics reset.');
+    }
 }

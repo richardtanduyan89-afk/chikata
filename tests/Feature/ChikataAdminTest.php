@@ -61,3 +61,25 @@ test('authenticated admin can ban and unban an ip address and log out', function
     $this->post(route('chikata.admin.queue.clear'))
         ->assertRedirect(route('chikata.admin.index'));
 });
+
+test('game analytics track most played games and admin can reset stats', function (): void {
+    $matchmaking = app(MatchmakingService::class);
+    $matchmaking->recordGamePlay('tod');
+    $matchmaking->recordGamePlay('tod');
+    $matchmaking->recordGamePlay('chess');
+
+    $snapshot = $matchmaking->getAdminSnapshot();
+    expect($snapshot['total_game_plays'])->toBe(3);
+    expect($snapshot['game_stats'][0]['id'])->toBe('tod');
+    expect($snapshot['game_stats'][0]['plays'])->toBe(2);
+    expect($snapshot['game_stats'][1]['id'])->toBe('chess');
+
+    $this->post(route('chikata.admin.login'), [
+        'password' => 'super-secret-chikata-99',
+    ])->assertRedirect(route('chikata.admin.index'));
+
+    $this->post(route('chikata.admin.game-stats.reset'))
+        ->assertRedirect(route('chikata.admin.index'));
+
+    expect($matchmaking->getAdminSnapshot()['total_game_plays'])->toBe(0);
+});

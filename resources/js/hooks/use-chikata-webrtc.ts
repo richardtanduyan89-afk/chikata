@@ -9,6 +9,7 @@ import {
     register as registerRoute,
     report as reportRoute,
     signal as signalRoute,
+    trackGame as trackGameRoute,
 } from '@/actions/App/Http/Controllers/ChikataController';
 import {
     applyChessMove,
@@ -389,6 +390,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const wyrRef = useRef<WyrState>(wyr);
     const memRef = useRef<MemoryState>(mem);
     const memFlipTimerRef = useRef<number | null>(null);
+    const trackedRoomGamesRef = useRef<Set<string>>(new Set());
     const todClicksRef = useRef<number[]>([]);
 
     const updateHenyo = useCallback(
@@ -652,6 +654,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             roomIdRef.current = roomId;
             isInitiatorRef.current = initiator;
             offerSentRef.current = false;
+            trackedRoomGamesRef.current.clear();
             gatheredIceRef.current = [];
             partnerReadyRef.current = false;
             iceRestartCountRef.current = 0;
@@ -2457,6 +2460,19 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             setActiveGame(game);
             const activeRoomId = roomIdRef.current;
             if (activeRoomId) {
+                if (
+                    !trackedRoomGamesRef.current.has(game) &&
+                    peerIdRef.current &&
+                    peerTokenRef.current
+                ) {
+                    trackedRoomGamesRef.current.add(game);
+                    void chikataPost(trackGameRoute.url(), {
+                        peer_id: peerIdRef.current,
+                        peer_token: peerTokenRef.current,
+                        room_id: activeRoomId,
+                        game,
+                    }).catch(() => {});
+                }
                 await sendSignal(activeRoomId, 'game', {
                     game,
                     action: 'switch',

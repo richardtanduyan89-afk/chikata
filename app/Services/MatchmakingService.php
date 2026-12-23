@@ -57,6 +57,21 @@ class MatchmakingService
 
     private const string ADMIN_REPORTS_KEY = 'chikata:admin:reports';
 
+    private const string ADMIN_GAME_STATS_KEY = 'chikata:admin:game_stats';
+
+    /** @var array<string, string> */
+    private const array GAME_LABELS = [
+        'rps' => 'Bato-Pik',
+        'tod' => 'Truth or Dare',
+        'henyo' => 'Pinoy Henyo',
+        'tot' => 'This or That',
+        'wyr' => 'Would You Rather',
+        'ttt' => 'Tic-Tac-Toe',
+        'c4' => 'Connect 4',
+        'chess' => 'Chess',
+        'mem' => 'Memory Flip',
+    ];
+
     private const int WAITING_COUNT_TTL_SECONDS = 3;
 
     private const int ONLINE_COUNT_TTL_SECONDS = 3;
@@ -1130,11 +1145,13 @@ class MatchmakingService
     }
 
     /**
-     * Return live stats, active bans, and recent reports for the owner admin panel.
+     * Return live stats, active bans, recent reports, and most-played game analytics for the owner admin panel.
      *
      * @return array{
      *     online_count: int,
      *     waiting_count: int,
+     *     total_game_plays: int,
+     *     game_stats: list<array{id: string, name: string, plays: int, percent: int}>,
      *     bans: list<array{ip_hash: string, nickname: string, reason: string, banned_at: int, expires_at: int}>,
      *     reports: list<array{id: string, offender_nickname: string, reporter_nickname: string, offender_ip_hash: string, reason: string, auto_banned: bool, reported_at: int}>
      * }
@@ -1192,12 +1209,60 @@ class MatchmakingService
 
         usort($activeBans, fn (array $a, array $b): int => $b['banned_at'] <=> $a['banned_at']);
 
+        $rawStats = Cache::get(self::ADMIN_GAME_STATS_KEY, []);
+        $counts = is_array($rawStats) ? $rawStats : [];
+        $totalPlays = 0;
+
+        foreach (self::GAME_LABELS as $gameId => $label) {
+            $totalPlays += is_int($counts[$gameId] ?? null) ? max(0, $counts[$gameId]) : 0;
+        }
+
+        $gameStats = [];
+        foreach (self::GAME_LABELS as $gameId => $label) {
+            $plays = is_int($counts[$gameId] ?? null) ? max(0, $counts[$gameId]) : 0;
+            $gameStats[] = [
+                'id' => $gameId,
+                'name' => $label,
+                'plays' => $plays,
+                'percent' => $totalPlays > 0 ? (int) round(($plays / $totalPlays) * 100) : 0,
+            ];
+        }
+
+        usort($gameStats, fn (array $a, array $b): int => $b['plays'] <=> $a['plays']);
+
         return [
             'online_count' => $this->getOnlineCount(),
             'waiting_count' => $this->getWaitingCount(),
+            'total_game_plays' => $totalPlays,
+            'game_stats' => $gameStats,
             'bans' => array_values($activeBans),
             'reports' => $reports,
         ];
+    }
+
+    /**
+     * Increment the play counter for a mini-game (used for Admin popularity analytics).
+     */
+    public function recordGamePlay(string $game): void
+    {
+        if (! array_key_exists($game, self::GAME_LABELS)) {
+            return;
+        }
+
+        $existing = Cache::get(self::ADMIN_GAME_STATS_KEY, []);
+        $counts = is_array($existing) ? $existing : [];
+        $current = is_int($counts[$game] ?? null) ? max(0, $counts[$game]) : 0;
+        $counts[$game] = $current + 1;
+
+        Cache::put(self::ADMIN_GAME_STATS_KEY, $counts, 86400 * 365);
+    }
+
+    /**
+     * Reset all game usage analytics counters.
+     */
+    public function resetGameStats(): void
+    {
+        Cache::forget(self::ADMIN_GAME_STATS_KEY);
     }
 
     /**

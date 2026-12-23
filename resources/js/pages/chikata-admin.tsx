@@ -2,12 +2,14 @@ import { Head, router, useForm } from '@inertiajs/react';
 import {
     AlertTriangle,
     Ban,
+    BarChart3,
     CheckCircle2,
     Lock,
     LogOut,
     RefreshCw,
     Shield,
     Trash2,
+    Trophy,
     Unlock,
     Users,
 } from 'lucide-react';
@@ -17,6 +19,7 @@ import {
     clearReports as clearReportsAction,
     login as loginAction,
     logout as logoutAction,
+    resetGameStats as resetGameStatsAction,
     unban as unbanAction,
 } from '@/actions/App/Http/Controllers/ChikataAdminController';
 
@@ -38,9 +41,18 @@ interface ReportRecord {
     reported_at: number;
 }
 
+interface GameStatItem {
+    id: string;
+    name: string;
+    plays: number;
+    percent: number;
+}
+
 interface AdminSnapshot {
     online_count: number;
     waiting_count: number;
+    total_game_plays: number;
+    game_stats: GameStatItem[];
     bans: ActiveBan[];
     reports: ReportRecord[];
 }
@@ -186,6 +198,10 @@ export default function ChikataAdmin({
 
     const bans = snapshot?.bans ?? [];
     const reports = snapshot?.reports ?? [];
+    const gameStats = snapshot?.game_stats ?? [];
+    const totalGamePlays = snapshot?.total_game_plays ?? 0;
+    const topGame =
+        totalGamePlays > 0 && gameStats.length > 0 ? gameStats[0] : null;
     const bannedHashSet = new Set(bans.map((b) => b.ip_hash));
 
     return (
@@ -270,6 +286,91 @@ export default function ChikataAdmin({
                             </div>
                             <p className="mt-1 text-2xl font-black">{reports.length}</p>
                         </div>
+                    </section>
+
+                    {/* Most Played Games Analytics */}
+                    <section className="chikata-paper chikata-panel rounded-3xl bg-[#FFFDF5] p-4 sm:p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <BarChart3
+                                    className="h-4 w-4 text-[#0F7A4D]"
+                                    strokeWidth={2.5}
+                                />
+                                <h2 className="text-xs font-black tracking-wide text-[#0F7A4D] uppercase sm:text-sm">
+                                    Most Played Games ({totalGamePlays} plays)
+                                </h2>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {topGame && (
+                                    <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                        <Trophy
+                                            className="h-3 w-3"
+                                            strokeWidth={2.5}
+                                        />
+                                        <span>
+                                            #1 {topGame.name} ({topGame.percent}%)
+                                        </span>
+                                    </span>
+                                )}
+                                {totalGamePlays > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.post(
+                                                resetGameStatsAction.url(),
+                                            )
+                                        }
+                                        className="chikata-btn rounded-xl bg-[#FDF6E3] px-2.5 py-1 text-[10px] font-black uppercase"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {totalGamePlays === 0 ? (
+                            <p className="rounded-2xl border-2 border-dashed border-[#1A1D1A]/30 bg-[#FDF6E3] p-4 text-center text-xs font-bold text-[#1A1D1A]/65">
+                                No game plays recorded yet — once users pick a
+                                game during a video call, rankings appear here!
+                            </p>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {gameStats.map((game, idx) => (
+                                    <div
+                                        key={game.id}
+                                        className="flex flex-col gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2"
+                                    >
+                                        <div className="flex items-center justify-between text-xs font-black">
+                                            <span>
+                                                #{idx + 1} {game.name}
+                                            </span>
+                                            <span>
+                                                {game.plays} ({game.percent}%)
+                                            </span>
+                                        </div>
+                                        <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#1A1D1A] bg-[#FFFDF5]">
+                                            <div
+                                                className={`h-full rounded-full transition-all duration-300 ${
+                                                    idx === 0
+                                                        ? 'bg-[#9BE7B8]'
+                                                        : idx === 1
+                                                          ? 'bg-[#FBE37A]'
+                                                          : idx === 2
+                                                            ? 'bg-[#A8DCFF]'
+                                                            : 'bg-[#FFD6E8]'
+                                                }`}
+                                                style={{
+                                                    width: `${Math.max(
+                                                        game.plays > 0 ? 6 : 0,
+                                                        game.percent,
+                                                    )}%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </section>
 
                     {/* Manual Ban + Quick Actions */}

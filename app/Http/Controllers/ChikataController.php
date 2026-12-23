@@ -327,4 +327,26 @@ XML;
 
         return response()->json($outcome);
     }
+
+    public function trackGame(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'peer_id' => ['required', 'uuid'],
+            'peer_token' => ['required', 'string', 'size:40'],
+            'room_id' => ['required', 'uuid'],
+            'game' => ['required', 'string', 'in:rps,ttt,tod,chess,henyo,tot,c4,wyr,mem'],
+        ]);
+
+        if ($this->matchmaking->authorizePeer($validated['peer_id'], $validated['peer_token']) === null) {
+            return response()->json(['message' => 'Invalid peer session.'], 403);
+        }
+
+        if (! $this->matchmaking->isPeerInRoom($validated['peer_id'], $validated['room_id'])) {
+            return response()->json(['message' => 'You are not a participant in this room.'], 403);
+        }
+
+        $this->matchmaking->recordGamePlay($validated['game']);
+
+        return response()->json(['recorded' => true]);
+    }
 }
