@@ -753,7 +753,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             const pc = new RTCPeerConnection({
                 ...rtcConfigRef.current,
-                iceCandidatePoolSize: 4,
+                bundlePolicy: 'max-bundle',
+                rtcpMuxPolicy: 'require',
+                iceCandidatePoolSize: 6,
             });
             peerConnectionRef.current = pc;
 
@@ -1592,7 +1594,20 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             const stream = localStreamRef.current;
             if (stream) {
                 stream.getTracks().forEach((track) => {
-                    pc.addTrack(track, stream);
+                    const sender = pc.addTrack(track, stream);
+                    // Cap video bitrate to 900 kbps so mobile data (Smart/Globe/DITO) stays smooth & never freezes
+                    if (track.kind === 'video') {
+                        try {
+                            const params = sender.getParameters();
+                            if (!params.encodings || params.encodings.length === 0) {
+                                params.encodings = [{}];
+                            }
+                            params.encodings[0].maxBitrate = 900_000;
+                            void sender.setParameters(params).catch(() => {});
+                        } catch {
+                            // Ignore browsers that restrict setParameters before negotiation
+                        }
+                    }
                 });
             }
 
@@ -1818,22 +1833,38 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 if (pc.connectionState === 'connected') {
                     handlePeerConnected();
                 } else if (pc.connectionState === 'disconnected') {
-                    // 3000ms grace period for temporary network blips before marking disconnected
+                    // 4500ms grace period for mobile Wi-Fi/4G/5G blips + auto ICE restart before disconnecting
                     if (disconnectGraceTimerRef.current === null) {
                         disconnectGraceTimerRef.current = window.setTimeout(() => {
                             disconnectGraceTimerRef.current = null;
+                            const activePc = peerConnectionRef.current;
                             if (
-                                roomIdRef.current === roomId &&
-                                peerConnectionRef.current?.connectionState !== 'connected'
+                                roomIdRef.current !== roomId ||
+                                !activePc ||
+                                activePc.connectionState === 'connected'
                             ) {
+                                return;
+                            }
+                            if (
+                                isInitiatorRef.current &&
+                                iceRestartCountRef.current < 2
+                            ) {
+                                triggerIceRestart();
+                            } else {
                                 setStatus('disconnected');
                             }
-                        }, 3000);
+                        }, 4500);
                     }
-                } else if (
-                    pc.connectionState === 'failed' ||
-                    pc.connectionState === 'closed'
-                ) {
+                } else if (pc.connectionState === 'failed') {
+                    if (
+                        isInitiatorRef.current &&
+                        iceRestartCountRef.current < 2
+                    ) {
+                        triggerIceRestart();
+                    } else {
+                        setStatus('disconnected');
+                    }
+                } else if (pc.connectionState === 'closed') {
                     setStatus('disconnected');
                 }
             };

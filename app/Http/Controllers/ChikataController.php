@@ -88,7 +88,7 @@ XML;
 
     public function iceServers(): JsonResponse
     {
-        $servers = Cache::remember('chikata:ice_servers', 600, function (): array {
+        $servers = Cache::remember('chikata:ice_servers', 300, function (): array {
             $iceServers = [
                 ['urls' => 'stun:stun.l.google.com:19302'],
                 ['urls' => 'stun:stun1.l.google.com:19302'],
@@ -108,7 +108,7 @@ XML;
                     if ($response->successful()) {
                         $fetched = $response->json();
                         if (is_array($fetched) && $fetched !== []) {
-                            return $fetched;
+                            return array_values(array_merge($iceServers, $fetched));
                         }
                     }
                 } catch (\Throwable) {
