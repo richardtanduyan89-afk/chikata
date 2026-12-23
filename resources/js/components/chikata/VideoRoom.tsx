@@ -58,6 +58,7 @@ import { chikataSfx } from '@/lib/chikata-sfx';
 interface VideoRoomProps {
     theme: ChikataThemeId;
     onSelectTheme: (theme: ChikataThemeId) => void;
+    topGame?: GameType | null;
     status: CallStatus;
     onlineCount: number;
     connectionDetail: string;
@@ -150,6 +151,7 @@ const STATUS_BADGE: Record<
 export default function VideoRoom({
     theme,
     onSelectTheme,
+    topGame = null,
     status,
     onlineCount,
     connectionDetail,
@@ -951,6 +953,7 @@ export default function VideoRoom({
                         >
                             <GameHub
                                 activeGame={activeGame}
+                                topGame={topGame}
                                 isExpanded={isGamesExpanded}
                                 rps={rps}
                                 ttt={ttt}

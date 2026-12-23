@@ -1258,6 +1258,30 @@ class MatchmakingService
     }
 
     /**
+     * Return the game ID with the highest number of recorded plays (or null if none yet).
+     */
+    public function getTopGame(): ?string
+    {
+        $rawStats = Cache::get(self::ADMIN_GAME_STATS_KEY, []);
+        if (! is_array($rawStats) || $rawStats === []) {
+            return null;
+        }
+
+        $topId = null;
+        $topPlays = 0;
+
+        foreach (self::GAME_LABELS as $gameId => $label) {
+            $plays = is_int($rawStats[$gameId] ?? null) ? max(0, $rawStats[$gameId]) : 0;
+            if ($plays > $topPlays) {
+                $topPlays = $plays;
+                $topId = $gameId;
+            }
+        }
+
+        return $topId;
+    }
+
+    /**
      * Reset all game usage analytics counters.
      */
     public function resetGameStats(): void

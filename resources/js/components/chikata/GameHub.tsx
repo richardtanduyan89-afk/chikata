@@ -44,6 +44,7 @@ import { createShuffledDeck } from '@/lib/chikata-topics';
 
 interface GameHubProps {
     activeGame: GameType;
+    topGame?: GameType | null;
     isExpanded: boolean;
     rps: RpsState;
     ttt: TttState;
@@ -248,6 +249,7 @@ function getRpsOutcome(mine: RpsChoice, theirs: RpsChoice) {
 
 export default function GameHub({
     activeGame,
+    topGame = null,
     isExpanded,
     rps,
     ttt,
@@ -501,46 +503,68 @@ export default function GameHub({
                                 : 'gap-2'
                         }`}
                     >
-                        {GAME_CATALOG.map((item) => {
-                            const Icon = item.icon;
-                            const isCurrent = activeGame === item.id;
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => {
-                                        onSelectGame(item.id);
-                                        setShowMenu(false);
-                                    }}
-                                    className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center text-[#1A1D1A] sm:p-3 md:gap-1.5 ${item.bg} ${
-                                        isExpanded ? 'md:p-5' : ''
-                                    } ${
-                                        isCurrent
-                                            ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
-                                            : ''
-                                    }`}
-                                >
-                                    <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">
-                                        <Icon
-                                            className="h-4 w-4 md:h-5 md:w-5"
-                                            strokeWidth={2.5}
-                                        />
-                                    </span>
-                                    <span
-                                        className={`leading-tight font-black ${
-                                            isExpanded
-                                                ? 'text-[11px] sm:text-xs md:text-sm'
-                                                : 'text-[11px]'
+                        {[...GAME_CATALOG]
+                            .sort((a, b) =>
+                                a.id === topGame
+                                    ? -1
+                                    : b.id === topGame
+                                      ? 1
+                                      : 0,
+                            )
+                            .map((item) => {
+                                const Icon = item.icon;
+                                const isCurrent = activeGame === item.id;
+                                const isTop = item.id === topGame;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => {
+                                            onSelectGame(item.id);
+                                            setShowMenu(false);
+                                        }}
+                                        className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center sm:p-3 md:gap-1.5 ${
+                                            isTop
+                                                ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                                : `${item.bg} text-[#1A1D1A]`
+                                        } ${isExpanded ? 'md:p-5' : ''} ${
+                                            isCurrent
+                                                ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                                : ''
                                         }`}
                                     >
-                                        {item.name}
-                                    </span>
-                                    <span className="hidden text-[10px] leading-tight font-bold text-[#1A1D1A]/70 sm:block">
-                                        {item.tagline}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                                        {isTop && (
+                                            <span className="absolute -top-2 right-1.5 rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
+                                                TOP #1
+                                            </span>
+                                        )}
+                                        <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">
+                                            <Icon
+                                                className="h-4 w-4 md:h-5 md:w-5"
+                                                strokeWidth={2.5}
+                                            />
+                                        </span>
+                                        <span
+                                            className={`leading-tight font-black ${
+                                                isExpanded
+                                                    ? 'text-[11px] sm:text-xs md:text-sm'
+                                                    : 'text-[11px]'
+                                            }`}
+                                        >
+                                            {item.name}
+                                        </span>
+                                        <span
+                                            className={`hidden text-[10px] leading-tight font-bold sm:block ${
+                                                isTop
+                                                    ? 'text-[#FFFDF5]/90'
+                                                    : 'text-[#1A1D1A]/70'
+                                            }`}
+                                        >
+                                            {item.tagline}
+                                        </span>
+                                    </button>
+                                );
+                            })}
                     </div>
                 )}
 

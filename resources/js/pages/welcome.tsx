@@ -14,17 +14,19 @@ import {
     getThemeConfig,
     useChikataTheme,
 } from '@/hooks/use-chikata-theme';
-import { useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
+import { type GameType, useChikataWebRtc } from '@/hooks/use-chikata-webrtc';
 import { useSingleTabLock } from '@/hooks/use-single-tab-lock';
 import type { BroadcastClientConfig } from '@/lib/chikata-echo';
 
 interface WelcomeProps {
     onlineCount?: number;
+    topGame?: GameType | null;
     broadcastConfig?: BroadcastClientConfig;
 }
 
 function ActiveChikataSession({
     onlineCount = 0,
+    topGame = null,
     broadcastConfig,
     theme,
     onSelectTheme,
@@ -101,6 +103,7 @@ function ActiveChikataSession({
         <VideoRoom
             theme={theme}
             onSelectTheme={onSelectTheme}
+            topGame={topGame}
             status={status}
             onlineCount={onlineCount}
             connectionDetail={connectionDetail}
@@ -172,6 +175,7 @@ function ActiveChikataSession({
 
 export default function Welcome({
     onlineCount = 0,
+    topGame = null,
     broadcastConfig,
 }: WelcomeProps) {
     const { isDuplicateTab, takeOverTab } = useSingleTabLock();
@@ -238,6 +242,7 @@ export default function Welcome({
             ) : (
                 <ActiveChikataSession
                     onlineCount={onlineCount}
+                    topGame={topGame}
                     broadcastConfig={broadcastConfig}
                     theme={theme}
                     onSelectTheme={setTheme}

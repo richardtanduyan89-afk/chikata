@@ -50,6 +50,7 @@ class ChikataController extends Controller
         return Inertia::render('welcome', [
             'waitingCount' => $this->matchmaking->getWaitingCount(),
             'onlineCount' => $this->matchmaking->getOnlineCount(),
+            'topGame' => $this->matchmaking->getTopGame(),
             'broadcastConfig' => $broadcastConfig,
         ]);
     }
