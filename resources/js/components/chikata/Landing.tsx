@@ -1,6 +1,7 @@
 import { Camera, CameraOff, HelpCircle, Video, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import ChikataLogo from '@/components/chikata/ChikataLogo';
+import { ChikataPill } from '@/components/chikata/ChikataPill';
 import {
     ChristmasLights,
     SnowmanBuddy,
@@ -644,13 +645,18 @@ export default function Landing({
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="chikata-dots flex shrink-0 items-center justify-between border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-4 py-3">
-                            <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FBE37A] px-3 py-1 text-xs font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
-                                <HelpCircle
-                                    className="h-3.5 w-3.5"
-                                    strokeWidth={2.5}
-                                />
-                                <span>About Chikata &amp; FAQ</span>
-                            </span>
+                            <ChikataPill
+                                tone="yellow"
+                                size="md"
+                                icon={
+                                    <HelpCircle
+                                        className="h-3.5 w-3.5"
+                                        strokeWidth={2.75}
+                                    />
+                                }
+                            >
+                                About Chikata &amp; FAQ
+                            </ChikataPill>
                             <button
                                 type="button"
                                 onClick={() => setShowAbout(false)}

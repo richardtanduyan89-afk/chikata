@@ -1,5 +1,9 @@
 import { Send, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import {
+    ChikataActionPill,
+    ChikataPill,
+} from '@/components/chikata/ChikataPill';
 import type { CallStatus, ChatMessage } from '@/hooks/use-chikata-webrtc';
 import {
     createShuffledDeck,
@@ -124,17 +128,21 @@ export default function ChatBox({
     return (
         <aside className="chikata-paper relative flex h-full w-full flex-col overflow-hidden rounded-t-3xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A] lg:rounded-3xl">
             <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3.5 py-2.5 sm:px-4">
-                <div className="flex min-w-0 items-center gap-2 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A]">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F7A4D]" />
-                    <span className="truncate text-[11px] font-black tracking-wide uppercase">
-                        {partnerNickname ?? 'Chat'}
-                    </span>
-                </div>
+                <ChikataPill
+                    tone="cream"
+                    size="sm"
+                    icon={
+                        <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                    }
+                >
+                    {partnerNickname ?? 'Chat'}
+                </ChikataPill>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-2">
                     {canSend && (
-                        <button
-                            type="button"
+                        <ChikataActionPill
+                            tone="yellow"
+                            size="sm"
                             disabled={sending || outOfTopics}
                             onClick={() => void sendIcebreaker()}
                             title={
@@ -142,13 +150,15 @@ export default function ChatBox({
                                     ? 'Out of topics for this call'
                                     : 'Send random Pinoy icebreaker topic'
                             }
-                            className="chikata-btn inline-flex h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2.5 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase disabled:cursor-not-allowed disabled:opacity-50"
+                            icon={
+                                <Sparkles
+                                    className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                    strokeWidth={2.75}
+                                />
+                            }
                         >
-                            <Sparkles className="h-3 w-3" strokeWidth={2.5} />
-                            <span>
-                                {outOfTopics ? 'Out of Topics' : 'Topic?'}
-                            </span>
-                        </button>
+                            {outOfTopics ? 'Out of Topics' : 'Topic?'}
+                        </ChikataActionPill>
                     )}
 
                     {onCloseMobile && (
@@ -157,9 +167,9 @@ export default function ChatBox({
                             onClick={onCloseMobile}
                             aria-label="Minimize chat"
                             title="Minimize chat"
-                            className="chikata-btn flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
+                            className="chikata-btn flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
                         >
-                            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            <X className="h-4 w-4" strokeWidth={2.5} />
                         </button>
                     )}
                 </div>
@@ -177,15 +187,20 @@ export default function ChatBox({
                         <span className="text-xs font-black text-[#1A1D1A]/75">
                             Say hi or break the ice!
                         </span>
-                        <button
-                            type="button"
+                        <ChikataActionPill
+                            tone="yellow"
+                            size="md"
                             disabled={sending || outOfTopics}
                             onClick={() => void sendIcebreaker()}
-                            className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase"
+                            icon={
+                                <Sparkles
+                                    className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                    strokeWidth={2.75}
+                                />
+                            }
                         >
-                            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
-                            <span>Send Random Topic</span>
-                        </button>
+                            Send Random Topic
+                        </ChikataActionPill>
                     </div>
                 )}
 

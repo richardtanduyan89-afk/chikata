@@ -734,7 +734,7 @@ export default function VideoRoom({
                     </div>
                 </header>
 
-                {/* Main Stage: 50/50 Cameras (auto full-stage on mobile when Games opens; desktop keeps Mini/Full toggle) */}
+                {/* Main Stage: 50/50 Cameras (Full Mode Games layout by default on mobile, tablet & desktop) */}
                 <div
                     className={`flex min-h-0 grow flex-col ${
                         status === 'connected' && rps.isOpen
@@ -742,13 +742,11 @@ export default function VideoRoom({
                             : ''
                     }`}
                 >
-                    {/* 50/50 Split Video Cameras — top strip on phones, left column on iPads/tablets when Games open, 50/50 or side column on desktop */}
+                    {/* Video Cameras — top strip on phones, vertical side column on tablet & desktop when Games open */}
                     <div
                         className={`grid min-h-0 gap-2.5 sm:gap-4 ${
                             status === 'connected' && rps.isOpen
-                                ? isGamesExpanded
-                                    ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-52 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-64'
-                                    : 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-52 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-auto lg:grow lg:grid-cols-2 lg:grid-rows-1'
+                                ? 'h-24 shrink-0 grid-cols-2 grid-rows-1 sm:h-28 md:h-auto md:w-56 md:grid-cols-1 md:grid-rows-2 md:gap-3 lg:w-72'
                                 : 'grow grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1'
                         }`}
                     >
@@ -1154,15 +1152,9 @@ export default function VideoRoom({
                         </section>
                     </div>
 
-                    {/* Games Hub Panel — full-stage on phones & iPads; desktop supports sidebar or Full View */}
+                    {/* Games Hub Panel — Full Mode by default across phones, tablets & desktop */}
                     {status === 'connected' && rps.isOpen && (
-                        <div
-                            className={
-                                isGamesExpanded
-                                    ? 'flex min-h-0 grow items-stretch justify-center overflow-hidden'
-                                    : 'flex min-h-0 grow items-stretch justify-center overflow-hidden lg:w-[420px] lg:grow-0 lg:shrink-0 lg:items-center lg:overflow-visible'
-                            }
-                        >
+                        <div className="flex min-h-0 grow items-stretch justify-center overflow-hidden">
                             <Suspense
                                 fallback={
                                     <div className="chikata-panel chikata-paper flex h-40 w-full items-center justify-center gap-2 rounded-3xl bg-[#FFFDF5] text-xs font-black text-[#1A1D1A] uppercase">
@@ -1175,7 +1167,7 @@ export default function VideoRoom({
                                     activeGame={activeGame}
                                     partnerInvitedGame={partnerInvitedGame}
                                     topGame={topGame}
-                                    isExpanded={isGamesExpanded}
+                                    isExpanded
                                     rps={rps}
                                     ttt={ttt}
                                     tod={tod}

@@ -13,14 +13,16 @@ import {
     HelpCircle,
     Languages,
     Loader2,
-    Maximize2,
-    Minimize2,
     RotateCcw,
     Scale,
     Sparkles,
     X,
 } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
+import {
+    ChikataActionPill,
+    ChikataPill,
+} from '@/components/chikata/ChikataPill';
 import type {
     ChessState,
     Connect4State,
@@ -309,9 +311,7 @@ const GameHub = memo(function GameHub({
     const dareDeckRef = useRef<string[]>([]);
     const todThinkTimerRef = useRef<number | null>(null);
     const prevActiveGameRef = useRef<GameType>(activeGame);
-    const [showMenu, setShowMenu] = useState(
-        () => partnerInvitedGame === null && !isExpanded,
-    );
+    const [showMenu, setShowMenu] = useState(() => partnerInvitedGame === null);
     const [todCooldown, setTodCooldown] = useState(0);
     const [todThinking, setTodThinking] = useState<'truth' | 'dare' | null>(
         null,
@@ -348,13 +348,6 @@ const GameHub = memo(function GameHub({
     useEffect(() => {
         setSelectedChessSq(null);
     }, [chess.lastMove, chess.winner, chess.myColor]);
-
-    // If partner expands Full View while we are on the menu, jump straight into the active game
-    useEffect(() => {
-        if (isExpanded) {
-            setShowMenu(false);
-        }
-    }, [isExpanded]);
 
     // If partner switches to a game, jump directly into that game
     useEffect(() => {
@@ -451,46 +444,51 @@ const GameHub = memo(function GameHub({
         : null;
 
     return (
-        <div
-            className={`chikata-panel chikata-panel-in relative mx-auto flex w-full flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200 ${
-                isExpanded ? 'h-full' : 'h-full lg:h-auto lg:max-w-md'
-            }`}
-        >
+        <div className="chikata-panel chikata-panel-in relative mx-auto flex h-full w-full flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200">
             {/* Orchard-Green Cartoon Paper Header Strip */}
-            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3 py-2.5 sm:px-4">
-                <div className="flex min-w-0 items-center gap-1.5">
+            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3 py-2.5 sm:px-4 sm:py-3">
+                <div className="flex min-w-0 items-center gap-2">
                     {showMenu ? (
-                        <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 text-[11px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
-                            <Gamepad2
-                                className="h-3.5 w-3.5 text-[#0F7A4D]"
-                                strokeWidth={2.5}
-                            />
-                            <span>Choose a Game</span>
-                        </div>
+                        <ChikataPill
+                            tone="cream"
+                            size="md"
+                            icon={
+                                <Gamepad2
+                                    className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                    strokeWidth={2.75}
+                                />
+                            }
+                        >
+                            Choose a Game
+                        </ChikataPill>
                     ) : (
                         <>
-                            <button
-                                type="button"
+                            <ChikataActionPill
+                                tone="cream"
+                                size="sm"
                                 onClick={() => setShowMenu(true)}
-                                className="chikata-btn inline-flex h-7 shrink-0 items-center gap-1 rounded-xl bg-[#FFFDF5] px-2 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                icon={
+                                    <ArrowLeft
+                                        className="h-3.5 w-3.5"
+                                        strokeWidth={2.75}
+                                    />
+                                }
                             >
-                                <ArrowLeft
-                                    className="h-3.5 w-3.5"
-                                    strokeWidth={2.5}
-                                />
-                                <span>Games</span>
-                            </button>
-                            <div
-                                className={`inline-flex min-w-0 items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] px-2.5 py-1 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A] sm:text-[11px] ${currentGameMeta.bg}`}
+                                Games
+                            </ChikataActionPill>
+                            <ChikataPill
+                                tone="yellow"
+                                customBgClass={`${currentGameMeta.bg} text-[#1A1D1A]`}
+                                size="sm"
+                                icon={
+                                    <CurrentGameIcon
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        strokeWidth={2.75}
+                                    />
+                                }
                             >
-                                <CurrentGameIcon
-                                    className="h-3.5 w-3.5 shrink-0"
-                                    strokeWidth={2.5}
-                                />
-                                <span className="truncate">
-                                    {currentGameMeta.name}
-                                </span>
-                            </div>
+                                {currentGameMeta.name}
+                            </ChikataPill>
                         </>
                     )}
                 </div>
@@ -498,38 +496,11 @@ const GameHub = memo(function GameHub({
                 <div className="flex shrink-0 items-center gap-1.5">
                     <button
                         type="button"
-                        onClick={onToggleExpand}
-                        aria-label={
-                            isExpanded ? 'Minimize games' : 'Full view games'
-                        }
-                        title={
-                            isExpanded
-                                ? 'Minimize Games'
-                                : 'Full View Games (syncs both users)'
-                        }
-                        className="chikata-btn hidden h-7 items-center gap-1 rounded-xl bg-[#FBE37A] px-2 text-[10px] font-black text-[#1A1D1A] uppercase lg:inline-flex"
-                    >
-                        {isExpanded ? (
-                            <Minimize2
-                                className="h-3.5 w-3.5"
-                                strokeWidth={2.5}
-                            />
-                        ) : (
-                            <Maximize2
-                                className="h-3.5 w-3.5"
-                                strokeWidth={2.5}
-                            />
-                        )}
-                        <span>{isExpanded ? 'Mini' : 'Full'}</span>
-                    </button>
-
-                    <button
-                        type="button"
                         onClick={onClose}
                         aria-label="Close games"
-                        className="chikata-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
+                        className="chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFD6E8] text-[#1A1D1A]"
                     >
-                        <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                        <X className="h-4 w-4" strokeWidth={2.5} />
                     </button>
                 </div>
             </div>
@@ -753,11 +724,11 @@ const GameHub = memo(function GameHub({
                                                 : 'p-3.5'
                                         }`}
                                     >
-                                        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 font-black uppercase">
-                                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] md:text-xs">
+                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-black uppercase">
+                                            <span className="rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-1 text-[11px] sm:text-xs">
                                                 Scenario
                                             </span>
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <button
                                                     type="button"
                                                     disabled={
@@ -770,16 +741,16 @@ const GameHub = memo(function GameHub({
                                                             'en',
                                                         )
                                                     }
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FFFDF5] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
                                                     <Languages
-                                                        className="h-3 w-3"
+                                                        className="h-3.5 w-3.5 shrink-0"
                                                         strokeWidth={2.5}
                                                     />
                                                     <span>
                                                         {loadingKey === 'flag'
-                                                            ? '...'
-                                                            : 'EN'}
+                                                            ? 'Translating...'
+                                                            : 'English'}
                                                     </span>
                                                 </button>
                                                 <button
@@ -794,12 +765,16 @@ const GameHub = memo(function GameHub({
                                                             'tl',
                                                         )
                                                     }
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
+                                                    <Languages
+                                                        className="h-3.5 w-3.5 shrink-0"
+                                                        strokeWidth={2.5}
+                                                    />
                                                     <span>
                                                         {loadingKey === 'flag'
-                                                            ? '...'
-                                                            : 'TL'}
+                                                            ? 'Translating...'
+                                                            : 'Tagalog'}
                                                     </span>
                                                 </button>
                                             </div>
@@ -823,13 +798,13 @@ const GameHub = memo(function GameHub({
                                                 : 'p-3.5'
                                         }`}
                                     >
-                                        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 font-black uppercase">
-                                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] md:text-xs">
+                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-black uppercase">
+                                            <span className="rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-1 text-[11px] sm:text-xs">
                                                 {activeLang.flag === 'tl'
                                                     ? 'Tagalog'
                                                     : 'English'}
                                             </span>
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <button
                                                     type="button"
                                                     disabled={
@@ -845,24 +820,30 @@ const GameHub = memo(function GameHub({
                                                                 : 'tl',
                                                         )
                                                     }
-                                                    className="chikata-btn rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
-                                                    {loadingKey === 'flag'
-                                                        ? '...'
-                                                        : activeLang.flag ===
-                                                            'tl'
-                                                          ? 'EN'
-                                                          : 'TL'}
+                                                    <Languages
+                                                        className="h-3.5 w-3.5 shrink-0"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                    <span>
+                                                        {loadingKey === 'flag'
+                                                            ? 'Translating...'
+                                                            : activeLang.flag ===
+                                                                'tl'
+                                                              ? 'English'
+                                                              : 'Tagalog'}
+                                                    </span>
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         resetFlip('flag')
                                                     }
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
                                                     <Languages
-                                                        className="h-3 w-3"
+                                                        className="h-3.5 w-3.5 shrink-0"
                                                         strokeWidth={2.5}
                                                     />
                                                     <span>Original</span>
@@ -1395,7 +1376,7 @@ const GameHub = memo(function GameHub({
                                                         : `${partnerLabel} picked`}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <button
                                                     type="button"
                                                     disabled={
@@ -1408,16 +1389,16 @@ const GameHub = memo(function GameHub({
                                                             'en',
                                                         )
                                                     }
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
                                                     <Languages
-                                                        className="h-3 w-3"
+                                                        className="h-3.5 w-3.5 shrink-0"
                                                         strokeWidth={2.5}
                                                     />
                                                     <span>
                                                         {loadingKey === 'tod'
-                                                            ? '...'
-                                                            : 'EN'}
+                                                            ? 'Translating...'
+                                                            : 'English'}
                                                     </span>
                                                 </button>
                                                 <button
@@ -1432,12 +1413,16 @@ const GameHub = memo(function GameHub({
                                                             'tl',
                                                         )
                                                     }
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
+                                                    <Languages
+                                                        className="h-3.5 w-3.5 shrink-0"
+                                                        strokeWidth={2.5}
+                                                    />
                                                     <span>
                                                         {loadingKey === 'tod'
-                                                            ? '...'
-                                                            : 'TL'}
+                                                            ? 'Translating...'
+                                                            : 'Tagalog'}
                                                     </span>
                                                 </button>
                                             </div>
@@ -1473,7 +1458,7 @@ const GameHub = memo(function GameHub({
                                                     ? 'Tagalog'
                                                     : 'English'}
                                             </span>
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <button
                                                     type="button"
                                                     disabled={
@@ -1489,24 +1474,30 @@ const GameHub = memo(function GameHub({
                                                                 : 'tl',
                                                         )
                                                     }
-                                                    className="chikata-btn rounded-lg bg-[#A8DCFF] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#A8DCFF] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
-                                                    {loadingKey === 'tod'
-                                                        ? '...'
-                                                        : activeLang.tod ===
-                                                            'tl'
-                                                          ? 'EN'
-                                                          : 'TL'}
+                                                    <Languages
+                                                        className="h-3.5 w-3.5 shrink-0"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                    <span>
+                                                        {loadingKey === 'tod'
+                                                            ? 'Translating...'
+                                                            : activeLang.tod ===
+                                                                'tl'
+                                                              ? 'English'
+                                                              : 'Tagalog'}
+                                                    </span>
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         resetFlip('tod')
                                                     }
-                                                    className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                                    className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                                 >
                                                     <Languages
-                                                        className="h-3 w-3"
+                                                        className="h-3.5 w-3.5 shrink-0"
                                                         strokeWidth={2.5}
                                                     />
                                                     <span>Original</span>
@@ -1803,8 +1794,8 @@ const GameHub = memo(function GameHub({
                                     {henyo.word ? (
                                         henyo.amClueGiver ? (
                                             <>
-                                                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-0.5 text-[10px] font-black uppercase md:text-xs">
+                                                <div className="flex flex-wrap items-center justify-center gap-2">
+                                                    <span className="rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-1 text-[11px] font-black uppercase sm:text-xs">
                                                         Category:{' '}
                                                         {henyo.category}
                                                     </span>
@@ -1821,17 +1812,17 @@ const GameHub = memo(function GameHub({
                                                                 'en',
                                                             )
                                                         }
-                                                        className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#9BE7B8] px-2 py-0.5 text-[10px] font-black uppercase"
+                                                        className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-3 py-1.5 text-[11px] font-black uppercase sm:text-xs"
                                                     >
                                                         <Languages
-                                                            className="h-3 w-3"
+                                                            className="h-3.5 w-3.5 shrink-0"
                                                             strokeWidth={2.5}
                                                         />
                                                         <span>
                                                             {loadingKey ===
                                                             'henyo'
-                                                                ? '...'
-                                                                : 'EN'}
+                                                                ? 'Translating...'
+                                                                : 'English'}
                                                         </span>
                                                     </button>
                                                     <button
@@ -1847,13 +1838,17 @@ const GameHub = memo(function GameHub({
                                                                 'tl',
                                                             )
                                                         }
-                                                        className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#A8DCFF] px-2 py-0.5 text-[10px] font-black uppercase"
+                                                        className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#A8DCFF] px-3 py-1.5 text-[11px] font-black uppercase sm:text-xs"
                                                     >
+                                                        <Languages
+                                                            className="h-3.5 w-3.5 shrink-0"
+                                                            strokeWidth={2.5}
+                                                        />
                                                         <span>
                                                             {loadingKey ===
                                                             'henyo'
-                                                                ? '...'
-                                                                : 'TL'}
+                                                                ? 'Translating...'
+                                                                : 'Tagalog'}
                                                         </span>
                                                     </button>
                                                 </div>
@@ -1908,8 +1903,8 @@ const GameHub = memo(function GameHub({
                                             : 'min-h-[100px] p-3.5'
                                     }`}
                                 >
-                                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                                        <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black uppercase">
+                                    <div className="flex flex-wrap items-center justify-center gap-2">
+                                        <span className="rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-1 text-[11px] font-black uppercase sm:text-xs">
                                             {activeLang.henyo === 'tl'
                                                 ? 'Tagalog'
                                                 : 'English'}
@@ -1926,21 +1921,27 @@ const GameHub = memo(function GameHub({
                                                         : 'tl',
                                                 )
                                             }
-                                            className="chikata-btn rounded-lg bg-[#A8DCFF] px-2 py-0.5 text-[10px] font-black uppercase"
+                                            className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#A8DCFF] px-3 py-1.5 text-[11px] font-black uppercase sm:text-xs"
                                         >
-                                            {loadingKey === 'henyo'
-                                                ? '...'
-                                                : activeLang.henyo === 'tl'
-                                                  ? 'EN'
-                                                  : 'TL'}
+                                            <Languages
+                                                className="h-3.5 w-3.5 shrink-0"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>
+                                                {loadingKey === 'henyo'
+                                                    ? 'Translating...'
+                                                    : activeLang.henyo === 'tl'
+                                                      ? 'English'
+                                                      : 'Tagalog'}
+                                            </span>
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => resetFlip('henyo')}
-                                            className="chikata-btn inline-flex items-center gap-1 rounded-lg bg-[#FBE37A] px-2.5 py-0.5 text-[10px] font-black uppercase"
+                                            className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] px-3 py-1.5 text-[11px] font-black uppercase sm:text-xs"
                                         >
                                             <Languages
-                                                className="h-3 w-3"
+                                                className="h-3.5 w-3.5 shrink-0"
                                                 strokeWidth={2.5}
                                             />
                                             <span>Original</span>
@@ -2269,7 +2270,7 @@ const GameHub = memo(function GameHub({
                                 <span className="text-[11px] font-black tracking-wide text-[#0F7A4D] uppercase md:text-base">
                                     Asa Imong Pilion? (Would You Rather)
                                 </span>
-                                <div className="flex shrink-0 items-center gap-1">
+                                <div className="flex flex-wrap shrink-0 items-center gap-2">
                                     <button
                                         type="button"
                                         disabled={
@@ -2280,7 +2281,7 @@ const GameHub = memo(function GameHub({
                                             void translateTo('wyr-a', q.a, 'en');
                                             void translateTo('wyr-b', q.b, 'en');
                                         }}
-                                        className={`chikata-btn inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase ${
+                                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs ${
                                             flipped['wyr-a'] &&
                                             activeLang['wyr-a'] === 'en'
                                                 ? 'bg-[#9BE7B8]'
@@ -2288,10 +2289,10 @@ const GameHub = memo(function GameHub({
                                         }`}
                                     >
                                         <Languages
-                                            className="h-3 w-3"
+                                            className="h-3.5 w-3.5 shrink-0"
                                             strokeWidth={2.5}
                                         />
-                                        <span>EN</span>
+                                        <span>English</span>
                                     </button>
                                     <button
                                         type="button"
@@ -2303,14 +2304,18 @@ const GameHub = memo(function GameHub({
                                             void translateTo('wyr-a', q.a, 'tl');
                                             void translateTo('wyr-b', q.b, 'tl');
                                         }}
-                                        className={`chikata-btn inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase ${
+                                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs ${
                                             flipped['wyr-a'] &&
                                             activeLang['wyr-a'] === 'tl'
                                                 ? 'bg-[#9BE7B8]'
                                                 : 'bg-[#A8DCFF]'
                                         }`}
                                     >
-                                        <span>TL</span>
+                                        <Languages
+                                            className="h-3.5 w-3.5 shrink-0"
+                                            strokeWidth={2.5}
+                                        />
+                                        <span>Tagalog</span>
                                     </button>
                                     {flipped['wyr-a'] && (
                                         <button
@@ -2319,7 +2324,7 @@ const GameHub = memo(function GameHub({
                                                 resetFlip('wyr-a');
                                                 resetFlip('wyr-b');
                                             }}
-                                            className="chikata-btn rounded-lg bg-[#FFFDF5] px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase"
+                                            className="chikata-btn rounded-xl bg-[#FFFDF5] px-3 py-1.5 text-[11px] font-black text-[#1A1D1A] uppercase sm:text-xs"
                                         >
                                             Original
                                         </button>
