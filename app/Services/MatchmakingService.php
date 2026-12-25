@@ -65,7 +65,6 @@ class MatchmakingService
         'rps' => 'Bato-Pik',
         'tod' => 'Truth or Dare',
         'henyo' => 'Pinoy Henyo',
-        'tot' => 'This or That',
         'wyr' => 'Would You Rather',
         'ttt' => 'Tic-Tac-Toe',
         'c4' => 'Connect 4',

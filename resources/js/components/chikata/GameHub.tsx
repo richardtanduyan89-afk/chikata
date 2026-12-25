@@ -9,7 +9,6 @@ import {
     Flame,
     Grid3X3,
     Hand,
-    Heart,
     HelpCircle,
     Languages,
     Loader2,
@@ -33,7 +32,6 @@ import type {
     RpsChoice,
     RpsState,
     TodState,
-    TotState,
     TttState,
     WyrState,
 } from '@/hooks/use-chikata-webrtc';
@@ -43,7 +41,6 @@ import {
     CONNECT4_COLS,
     FLAG_SCENARIOS,
     MEMORY_SYMBOLS,
-    TOT_PAIRS,
     WYR_QUESTIONS,
 } from '@/lib/chikata-minigames';
 import { getChikataDares, getChikataTruths } from '@/lib/chikata-tod';
@@ -59,7 +56,6 @@ interface GameHubProps {
     tod: TodState;
     chess: ChessState;
     henyo: HenyoState;
-    tot: TotState;
     c4: Connect4State;
     wyr: WyrState;
     flag: FlagState;
@@ -77,9 +73,6 @@ interface GameHubProps {
     onDrawHenyo: () => void;
     onMarkHenyoCorrect: () => void;
     onSwapHenyo: () => void;
-    onPickTot: (choice: 'a' | 'b') => void;
-    onNextTotRound: () => void;
-    onResetTot: () => void;
     onPlayC4: (col: number) => void;
     onResetC4: () => void;
     onPickWyr: (choice: 'a' | 'b') => void;
@@ -196,13 +189,6 @@ const GAME_CATALOG: {
         icon: HelpCircle,
     },
     {
-        id: 'tot',
-        name: 'This or That',
-        tagline: 'Match % Quiz',
-        bg: 'bg-[#FFD6E8]',
-        icon: Heart,
-    },
-    {
         id: 'wyr',
         name: 'Would You Rather',
         tagline: 'Pick A or B',
@@ -246,7 +232,6 @@ const GAME_INSTRUCTIONS: Record<GameType, string> = {
     tod: 'Tap Truth or Dare — prompt appears on both screens!',
     chess: 'Tap a piece to see legal moves — checkmate the King to win!',
     henyo: 'Clue giver answers Oo / Dili / Pwede only — tap Correct (+1) if guessed!',
-    tot: 'Pick A or B for 5 rounds — see your Match % compatibility!',
     c4: 'Tap any column to drop your chip — connect 4 in a row to win!',
     wyr: 'Both players must pick first to reveal & unlock Next!',
     mem: 'Flip 2 cards on your turn — match pairs to score & go again!',
@@ -276,7 +261,6 @@ const GameHub = memo(function GameHub({
     tod,
     chess,
     henyo,
-    tot,
     c4,
     wyr,
     flag,
@@ -294,9 +278,6 @@ const GameHub = memo(function GameHub({
     onDrawHenyo,
     onMarkHenyoCorrect,
     onSwapHenyo,
-    onPickTot,
-    onNextTotRound,
-    onResetTot,
     onPlayC4,
     onResetC4,
     onPickWyr,
@@ -515,9 +496,7 @@ const GameHub = memo(function GameHub({
             {/* Cartoon Paper Game Body */}
             <div
                 className={`chikata-scroll relative bg-[#FFFDF5] ${
-                    showMenu || (activeGame !== 'mem' && activeGame !== 'tot')
-                        ? 'chikata-paper'
-                        : ''
+                    showMenu || activeGame !== 'mem' ? 'chikata-paper' : ''
                 } ${
                     isExpanded
                         ? 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
@@ -593,7 +572,7 @@ const GameHub = memo(function GameHub({
                         </button>
 
                         <div
-                            className={`grid w-full grid-cols-3 ${
+                            className={`grid w-full grid-cols-2 sm:grid-cols-4 ${
                                 isExpanded ? 'gap-2.5 sm:gap-3 md:gap-4' : 'gap-2'
                             }`}
                         >
@@ -2008,151 +1987,7 @@ const GameHub = memo(function GameHub({
                     </div>
                 )}
 
-                {/* 6. This or That (5-Round Compatibility Test) */}
-                {!showMenu && activeGame === 'tot' && (() => {
-                    const pair = TOT_PAIRS[tot.pairIndex % TOT_PAIRS.length];
-                    const bothPicked =
-                        tot.myChoice !== null && tot.partnerChoice !== null;
-                    const matched =
-                        bothPicked && tot.myChoice === tot.partnerChoice;
-                    const pct = Math.round((tot.matches / 5) * 100);
-                    return (
-                        <div
-                            className={`mx-auto flex w-full flex-col ${
-                                isExpanded
-                                    ? 'max-w-xl gap-4 md:max-w-3xl md:gap-6 lg:max-w-4xl'
-                                    : 'gap-2.5'
-                            }`}
-                        >
-                            <div
-                                className={`flex items-center justify-between rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
-                                    isExpanded
-                                        ? 'px-4 py-2 text-xs sm:text-sm md:px-6 md:py-3 md:text-base'
-                                        : 'px-3 py-1.5 text-[11px]'
-                                }`}
-                            >
-                                <span>Round {tot.round} / 5</span>
-                                <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] uppercase md:text-xs">
-                                    Matches: {tot.matches}
-                                </span>
-                            </div>
-
-                            {tot.finished ? (
-                                <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-5 text-center shadow-[3px_3px_0_#1A1D1A] md:gap-5 md:p-10">
-                                    <span className="text-xs font-black uppercase md:text-base">
-                                        Compatibility Score
-                                    </span>
-                                    <span className="text-4xl font-black text-[#1A1D1A] md:text-6xl">
-                                        {pct}%
-                                    </span>
-                                    <p className="text-xs font-extrabold md:text-lg">
-                                        {pct >= 80
-                                            ? 'Soulmates vibes! Bagay kaayo mo!'
-                                            : pct >= 60
-                                              ? 'Solid chemistry! Pwede kaayo!'
-                                              : 'Opposites attract! Chika pa more!'}
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={onResetTot}
-                                        className="chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#9BE7B8] px-4 py-2 text-xs font-black uppercase md:px-6 md:py-3 md:text-base"
-                                    >
-                                        <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
-                                        Play Again
-                                    </button>
-                                </div>
-                            ) : (
-                                <>
-                                    <div
-                                        className={`grid grid-cols-2 ${
-                                            isExpanded
-                                                ? 'gap-3 md:gap-6'
-                                                : 'gap-2.5'
-                                        }`}
-                                    >
-                                        {(
-                                            [
-                                                { key: 'a', label: pair.a, bg: 'bg-[#FBE37A]' },
-                                                { key: 'b', label: pair.b, bg: 'bg-[#A8DCFF]' },
-                                            ] as const
-                                        ).map((opt) => {
-                                            const pickedByMe = tot.myChoice === opt.key;
-                                            const pickedByPartner =
-                                                bothPicked &&
-                                                tot.partnerChoice === opt.key;
-                                            return (
-                                                <button
-                                                    key={opt.key}
-                                                    type="button"
-                                                    disabled={tot.myChoice !== null}
-                                                    onClick={() => onPickTot(opt.key)}
-                                                    className={`chikata-btn flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center font-black text-[#1A1D1A] disabled:cursor-default ${
-                                                        isExpanded
-                                                            ? 'min-h-[100px] p-4 text-sm sm:text-base md:min-h-[170px] md:p-6 md:text-2xl'
-                                                            : 'min-h-[76px] p-3 text-xs'
-                                                    } ${
-                                                        pickedByMe
-                                                            ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
-                                                            : tot.myChoice !== null
-                                                              ? 'bg-[#FDF6E3] opacity-60'
-                                                              : opt.bg
-                                                    }`}
-                                                >
-                                                    <span>{opt.label}</span>
-                                                    {bothPicked && (
-                                                        <span className="flex flex-wrap justify-center gap-1 text-[10px] uppercase md:text-xs">
-                                                            {pickedByMe && (
-                                                                <span className="rounded bg-[#FFFDF5] px-1.5 py-0.5 border border-[#1A1D1A]">
-                                                                    You
-                                                                </span>
-                                                            )}
-                                                            {pickedByPartner && (
-                                                                <span className="rounded bg-[#FFD6E8] px-1.5 py-0.5 border border-[#1A1D1A]">
-                                                                    {partnerLabel}
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                    )}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {bothPicked ? (
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span
-                                                className={`rounded-xl border-2 border-[#1A1D1A] px-3 py-1 text-xs font-black uppercase shadow-[2px_2px_0_#1A1D1A] md:px-4 md:py-2 md:text-sm ${
-                                                    matched
-                                                        ? 'bg-[#9BE7B8]'
-                                                        : 'bg-[#FFD6E8]'
-                                                }`}
-                                            >
-                                                {matched ? 'Same Pick! +1' : 'Different!'}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={onNextTotRound}
-                                                className="chikata-btn rounded-xl bg-[#9BE7B8] px-4 py-1.5 text-xs font-black uppercase md:px-6 md:py-2.5 md:text-sm"
-                                            >
-                                                Next Question →
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <p className="text-center text-xs font-extrabold text-[#1A1D1A]/75 md:text-base">
-                                            {tot.myChoice
-                                                ? `Waiting for ${partnerLabel}...`
-                                                : tot.partnerChoice
-                                                  ? `${partnerLabel} picked! Your turn.`
-                                                  : 'Pick one — kitaon nato kung match mo!'}
-                                        </p>
-                                    )}
-                                </>
-                            )}
-                        </div>
-                    );
-                })()}
-
-                {/* 7. Connect 4 (4-in-a-Row) */}
+                {/* 6. Connect 4 (4-in-a-Row) */}
                 {!showMenu && activeGame === 'c4' && (
                     <div
                         className={`mx-auto flex w-full flex-col ${

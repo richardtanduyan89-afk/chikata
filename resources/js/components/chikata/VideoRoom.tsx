@@ -50,7 +50,6 @@ import type {
     RpsChoice,
     RpsState,
     TodState,
-    TotState,
     TttState,
     WyrState,
 } from '@/hooks/use-chikata-webrtc';
@@ -82,7 +81,6 @@ interface VideoRoomProps {
     tod: TodState;
     chess: ChessState;
     henyo: HenyoState;
-    tot: TotState;
     c4: Connect4State;
     wyr: WyrState;
     flag: FlagState;
@@ -109,9 +107,6 @@ interface VideoRoomProps {
     onDrawHenyo: () => void;
     onMarkHenyoCorrect: () => void;
     onSwapHenyo: () => void;
-    onPickTot: (choice: 'a' | 'b') => void;
-    onNextTotRound: () => void;
-    onResetTot: () => void;
     onPlayC4: (col: number) => void;
     onResetC4: () => void;
     onPickWyr: (choice: 'a' | 'b') => void;
@@ -128,7 +123,6 @@ const GAME_NAMES: Record<GameType, string> = {
     rps: 'Bato-Pik',
     tod: 'Truth or Dare',
     henyo: 'Pinoy Henyo',
-    tot: 'This or That',
     wyr: 'Would You Rather',
     ttt: 'Tic-Tac-Toe',
     c4: 'Connect 4',
@@ -191,7 +185,6 @@ export default function VideoRoom({
     tod,
     chess,
     henyo,
-    tot,
     c4,
     wyr,
     flag,
@@ -218,9 +211,6 @@ export default function VideoRoom({
     onDrawHenyo,
     onMarkHenyoCorrect,
     onSwapHenyo,
-    onPickTot,
-    onNextTotRound,
-    onResetTot,
     onPlayC4,
     onResetC4,
     onPickWyr,
@@ -1231,7 +1221,6 @@ export default function VideoRoom({
                                     tod={tod}
                                     chess={chess}
                                     henyo={henyo}
-                                    tot={tot}
                                     c4={c4}
                                     wyr={wyr}
                                     flag={flag}
@@ -1249,9 +1238,6 @@ export default function VideoRoom({
                                     onDrawHenyo={onDrawHenyo}
                                     onMarkHenyoCorrect={onMarkHenyoCorrect}
                                     onSwapHenyo={onSwapHenyo}
-                                    onPickTot={onPickTot}
-                                    onNextTotRound={onNextTotRound}
-                                    onResetTot={onResetTot}
                                     onPlayC4={onPlayC4}
                                     onResetC4={onResetC4}
                                     onPickWyr={onPickWyr}

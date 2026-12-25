@@ -272,7 +272,7 @@ export default function Landing({
                     {[
                         { text: 'Pinoy & Bisaya', bg: 'bg-[#FBE37A]' },
                         { text: 'No Login Needed', bg: 'bg-[#9BE7B8]' },
-                        { text: '10 Synced Games', bg: 'bg-[#A8DCFF]' },
+                        { text: '9 Synced Games', bg: 'bg-[#A8DCFF]' },
                     ].map((pill) => (
                         <span
                             key={pill.text}
@@ -696,10 +696,6 @@ export default function Landing({
                                             bg: 'bg-[#A8DCFF]',
                                         },
                                         {
-                                            name: 'This or That (Match %)',
-                                            bg: 'bg-[#FFD6E8]',
-                                        },
-                                        {
                                             name: 'Connect 4',
                                             bg: 'bg-[#9BE7B8]',
                                         },
@@ -768,7 +764,7 @@ export default function Landing({
                                             Yes! Chikata runs in Chrome, Safari,
                                             and Edge on both phones and
                                             desktops, with built-in chat topics,
-                                            live speaking indicators, and 10
+                                            live speaking indicators, and 9
                                             synced mini-games.
                                         </p>
                                     </div>

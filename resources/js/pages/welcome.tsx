@@ -55,7 +55,6 @@ function ActiveChikataSession({
         tod,
         chess,
         henyo,
-        tot,
         c4,
         wyr,
         flag,
@@ -83,9 +82,6 @@ function ActiveChikataSession({
         drawHenyoWord,
         markHenyoCorrect,
         swapHenyoRoles,
-        pickTot,
-        nextTotRound,
-        resetTot,
         playConnect4,
         resetConnect4,
         pickWyr,
@@ -127,7 +123,6 @@ function ActiveChikataSession({
             tod={tod}
             chess={chess}
             henyo={henyo}
-            tot={tot}
             c4={c4}
             wyr={wyr}
             flag={flag}
@@ -154,9 +149,6 @@ function ActiveChikataSession({
             onDrawHenyo={drawHenyoWord}
             onMarkHenyoCorrect={markHenyoCorrect}
             onSwapHenyo={swapHenyoRoles}
-            onPickTot={pickTot}
-            onNextTotRound={nextTotRound}
-            onResetTot={resetTot}
             onPlayC4={playConnect4}
             onResetC4={resetConnect4}
             onPickWyr={pickWyr}

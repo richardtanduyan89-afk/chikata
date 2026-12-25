@@ -30,7 +30,6 @@ import {
     HENYO_WORDS,
     pickUnseenIndex,
     seededIndex,
-    TOT_PAIRS,
     WYR_QUESTIONS,
 } from '@/lib/chikata-minigames';
 import {
@@ -69,7 +68,6 @@ export type GameType =
     | 'tod'
     | 'chess'
     | 'henyo'
-    | 'tot'
     | 'c4'
     | 'wyr'
     | 'mem'
@@ -89,15 +87,6 @@ export interface HenyoState {
     amClueGiver: boolean;
     myScore: number;
     partnerScore: number;
-}
-
-export interface TotState {
-    pairIndex: number;
-    round: number;
-    matches: number;
-    myChoice: 'a' | 'b' | null;
-    partnerChoice: 'a' | 'b' | null;
-    finished: boolean;
 }
 
 export interface Connect4State {
@@ -365,14 +354,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         myScore: 0,
         partnerScore: 0,
     });
-    const [tot, setTot] = useState<TotState>({
-        pairIndex: 0,
-        round: 1,
-        matches: 0,
-        myChoice: null,
-        partnerChoice: null,
-        finished: false,
-    });
     const [c4, setC4] = useState<Connect4State>({
         board: createEmptyConnect4Board(),
         myDisc: 'R',
@@ -408,7 +389,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const tttRef = useRef<TttState>(INITIAL_TTT_STATE);
     const chessRef = useRef<ChessState>(createInitialChessState('w'));
     const henyoRef = useRef<HenyoState>(henyo);
-    const totRef = useRef<TotState>(tot);
     const c4Ref = useRef<Connect4State>(c4);
     const wyrRef = useRef<WyrState>(wyr);
     const flagRef = useRef<FlagState>(flag);
@@ -417,7 +397,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
     const trackedRoomGamesRef = useRef<Set<string>>(new Set());
     const seenFlagRef = useRef<Set<number>>(new Set());
     const seenWyrRef = useRef<Set<number>>(new Set());
-    const seenTotRef = useRef<Set<number>>(new Set());
     const seenHenyoRef = useRef<Set<number>>(new Set());
     const todClicksRef = useRef<number[]>([]);
 
@@ -430,13 +409,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         },
         [],
     );
-
-    const updateTot = useCallback((updater: (prev: TotState) => TotState) => {
-        const next = updater(totRef.current);
-        totRef.current = next;
-        setTot(next);
-        return next;
-    }, []);
 
     const updateC4 = useCallback(
         (updater: (prev: Connect4State) => Connect4State) => {
@@ -721,17 +693,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             henyoRef.current = freshHenyo;
             setHenyo(freshHenyo);
 
-            const freshTot: TotState = {
-                pairIndex: seededIndex(`tot-${roomId}`, TOT_PAIRS.length),
-                round: 1,
-                matches: 0,
-                myChoice: null,
-                partnerChoice: null,
-                finished: false,
-            };
-            totRef.current = freshTot;
-            setTot(freshTot);
-
             const freshC4: Connect4State = {
                 board: createEmptyConnect4Board(),
                 myDisc: initiator ? 'R' : 'Y',
@@ -783,7 +744,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
             seenFlagRef.current = new Set([freshFlag.scenarioIndex]);
             seenWyrRef.current = new Set([wyrRef.current.questionIndex]);
-            seenTotRef.current = new Set([totRef.current.pairIndex]);
             seenHenyoRef.current = new Set();
 
             setPartner(matchedPartner);
@@ -994,7 +954,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             event.payload.game === 'tod' ||
                             event.payload.game === 'chess' ||
                             event.payload.game === 'henyo' ||
-                            event.payload.game === 'tot' ||
                             event.payload.game === 'c4' ||
                             event.payload.game === 'wyr' ||
                             event.payload.game === 'mem' ||
@@ -1245,80 +1204,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                      word: null,
                                      category: null,
                                      amClueGiver: !prev.amClueGiver,
-                                 }));
-                             }
-                         } else if (gameKind === 'tot') {
-                             if (
-                                 action === 'pick' &&
-                                 (event.payload.choice === 'a' ||
-                                     event.payload.choice === 'b')
-                             ) {
-                                 const partnerPick = event.payload.choice;
-                                 setActiveGame('tot');
-                                 updateRps((prev) => ({
-                                     ...prev,
-                                     hasChallenge: !prev.isOpen,
-                                 }));
-                                 updateTot((prev) => {
-                                     if (prev.partnerChoice !== null) {
-                                         return prev;
-                                     }
-                                     const bothPicked = prev.myChoice !== null;
-                                     const isMatch =
-                                         bothPicked &&
-                                         prev.myChoice === partnerPick;
-                                     if (bothPicked) {
-                                         playSfx(
-                                             isMatch
-                                                 ? chikataSfx.win
-                                                 : chikataSfx.draw,
-                                         );
-                                     }
-                                     return {
-                                         ...prev,
-                                         partnerChoice: partnerPick,
-                                         matches: isMatch
-                                             ? prev.matches + 1
-                                             : prev.matches,
-                                         finished:
-                                             bothPicked && prev.round >= 5,
-                                     };
-                                 });
-                             } else if (
-                                 action === 'next_round' &&
-                                 typeof event.payload.cell === 'number'
-                             ) {
-                                 const nextIdx =
-                                     event.payload.cell % TOT_PAIRS.length;
-                                 const targetRound =
-                                     typeof event.payload.round === 'number'
-                                         ? Math.min(5, Math.max(1, event.payload.round))
-                                         : null;
-                                 setActiveGame('tot');
-                                 updateTot((prev) => ({
-                                     ...prev,
-                                     pairIndex: nextIdx,
-                                     round:
-                                         targetRound ??
-                                         Math.min(5, prev.round + 1),
-                                     myChoice: null,
-                                     partnerChoice: null,
-                                     finished: false,
-                                 }));
-                             } else if (
-                                 action === 'reset' &&
-                                 typeof event.payload.cell === 'number'
-                             ) {
-                                 const nextIdx =
-                                     event.payload.cell % TOT_PAIRS.length;
-                                 setActiveGame('tot');
-                                 updateTot(() => ({
-                                     pairIndex: nextIdx,
-                                     round: 1,
-                                     matches: 0,
-                                     myChoice: null,
-                                     partnerChoice: null,
-                                     finished: false,
                                  }));
                              }
                          } else if (gameKind === 'c4') {
@@ -2848,90 +2733,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         }
     }, [sendSignal, updateHenyo]);
 
-    // This or That (Compatibility Test) actions
-    const pickTot = useCallback(
-        async (choice: 'a' | 'b') => {
-            const activeRoomId = roomIdRef.current;
-            if (!activeRoomId || totRef.current.myChoice !== null) {
-                return;
-            }
-            updateTot((prev) => {
-                const bothPicked = prev.partnerChoice !== null;
-                const isMatch = bothPicked && prev.partnerChoice === choice;
-                if (bothPicked) {
-                    playSfx(isMatch ? chikataSfx.win : chikataSfx.draw);
-                } else {
-                    playSfx(chikataSfx.message);
-                }
-                return {
-                    ...prev,
-                    myChoice: choice,
-                    matches: isMatch ? prev.matches + 1 : prev.matches,
-                    finished: bothPicked && prev.round >= 5,
-                };
-            });
-            await sendSignal(activeRoomId, 'game', {
-                game: 'tot',
-                action: 'pick',
-                choice,
-            }).catch(() => {});
-        },
-        [playSfx, sendSignal, updateTot],
-    );
-
-    const nextTotRound = useCallback(async () => {
-        if (!totRef.current.myChoice || !totRef.current.partnerChoice) {
-            return;
-        }
-        const activeRoomId = roomIdRef.current;
-        const nextIdx = pickUnseenIndex(
-            seenTotRef.current,
-            TOT_PAIRS.length,
-            totRef.current.pairIndex,
-        );
-        const nextRound = Math.min(5, totRef.current.round + 1);
-        updateTot((prev) => ({
-            ...prev,
-            pairIndex: nextIdx,
-            round: nextRound,
-            myChoice: null,
-            partnerChoice: null,
-            finished: false,
-        }));
-        if (activeRoomId) {
-            await sendSignal(activeRoomId, 'game', {
-                game: 'tot',
-                action: 'next_round',
-                round: nextRound,
-                cell: nextIdx,
-            }).catch(() => {});
-        }
-    }, [sendSignal, updateTot]);
-
-    const resetTot = useCallback(async () => {
-        const activeRoomId = roomIdRef.current;
-        const nextIdx = pickUnseenIndex(
-            seenTotRef.current,
-            TOT_PAIRS.length,
-            totRef.current.pairIndex,
-        );
-        updateTot(() => ({
-            pairIndex: nextIdx,
-            round: 1,
-            matches: 0,
-            myChoice: null,
-            partnerChoice: null,
-            finished: false,
-        }));
-        if (activeRoomId) {
-            await sendSignal(activeRoomId, 'game', {
-                game: 'tot',
-                action: 'reset',
-                cell: nextIdx,
-            }).catch(() => {});
-        }
-    }, [sendSignal, updateTot]);
-
     // Connect 4 actions
     const playConnect4 = useCallback(
         async (col: number) => {
@@ -3425,7 +3226,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         tod,
         chess,
         henyo,
-        tot,
         c4,
         wyr,
         flag,
@@ -3453,9 +3253,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         drawHenyoWord,
         markHenyoCorrect,
         swapHenyoRoles,
-        pickTot,
-        nextTotRound,
-        resetTot,
         playConnect4,
         resetConnect4,
         pickWyr,
