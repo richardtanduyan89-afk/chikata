@@ -292,7 +292,9 @@ const GameHub = memo(function GameHub({
     const dareDeckRef = useRef<string[]>([]);
     const todThinkTimerRef = useRef<number | null>(null);
     const prevActiveGameRef = useRef<GameType>(activeGame);
+    const helpMenuRef = useRef<HTMLDivElement | null>(null);
     const [showMenu, setShowMenu] = useState(() => partnerInvitedGame === null);
+    const [showHelp, setShowHelp] = useState(false);
     const [todCooldown, setTodCooldown] = useState(0);
     const [todThinking, setTodThinking] = useState<'truth' | 'dare' | null>(
         null,
@@ -329,6 +331,36 @@ const GameHub = memo(function GameHub({
     useEffect(() => {
         setSelectedChessSq(null);
     }, [chess.lastMove, chess.winner, chess.myColor]);
+
+    // Close How-to-Play popover when switching games, returning to menu, or clicking outside
+    useEffect(() => {
+        setShowHelp(false);
+    }, [activeGame, showMenu]);
+
+    useEffect(() => {
+        if (!showHelp) {
+            return;
+        }
+        const handleOutside = (event: MouseEvent) => {
+            if (
+                helpMenuRef.current &&
+                !helpMenuRef.current.contains(event.target as Node)
+            ) {
+                setShowHelp(false);
+            }
+        };
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setShowHelp(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('keydown', handleKey);
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('keydown', handleKey);
+        };
+    }, [showHelp]);
 
     // If partner switches to a game, jump directly into that game
     useEffect(() => {
@@ -474,7 +506,52 @@ const GameHub = memo(function GameHub({
                     )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-2">
+                    {!showMenu && (
+                        <div ref={helpMenuRef} className="relative">
+                            <button
+                                type="button"
+                                onClick={() => setShowHelp((prev) => !prev)}
+                                aria-label={`How to play ${currentGameMeta.name}`}
+                                aria-expanded={showHelp}
+                                aria-haspopup="dialog"
+                                title="How to Play"
+                                className={`chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBE37A] ${
+                                    showHelp ? 'bg-[#9BE7B8]' : 'bg-[#FBE37A]'
+                                }`}
+                            >
+                                <HelpCircle
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                            </button>
+
+                            {showHelp && (
+                                <div
+                                    role="dialog"
+                                    aria-label={`How to play ${currentGameMeta.name}`}
+                                    className="chikata-panel-in absolute top-10 right-0 z-40 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-3.5 text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A] sm:w-72"
+                                >
+                                    <div className="mb-1.5 flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A]/15 pb-1.5">
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide uppercase">
+                                            <HelpCircle
+                                                className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                                strokeWidth={2.75}
+                                            />
+                                            <span>How to Play</span>
+                                        </span>
+                                        <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px] font-black uppercase">
+                                            {currentGameMeta.name}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs leading-relaxed font-bold text-[#1A1D1A]/85 sm:text-[13px]">
+                                        {GAME_INSTRUCTIONS[activeGame]}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     <button
                         type="button"
                         onClick={onClose}
@@ -486,26 +563,21 @@ const GameHub = memo(function GameHub({
                 </div>
             </div>
 
-            {/* Short Direct-to-the-Point Game Instruction Strip (shown inside active game) */}
-            {!showMenu && (
-                <div className="border-b-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1 text-center text-[10px] font-extrabold text-[#1A1D1A]/85 sm:text-xs">
-                    {GAME_INSTRUCTIONS[activeGame]}
-                </div>
-            )}
-
             {/* Cartoon Paper Game Body */}
             <div
-                className={`chikata-scroll relative bg-[#FFFDF5] ${
+                className={`chikata-scroll relative flex min-h-0 grow flex-col bg-[#FFFDF5] ${
                     showMenu || activeGame !== 'mem' ? 'chikata-paper' : ''
                 } ${
-                    isExpanded
-                        ? 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
-                        : 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 lg:block lg:grow-0 lg:overflow-visible lg:px-4 lg:py-3.5'
+                    !showMenu && activeGame === 'mem'
+                        ? 'overflow-hidden p-2.5 sm:p-4'
+                        : 'overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                 }`}
             >
                 <div
                     className={
-                        isExpanded ? 'my-auto w-full' : 'my-auto w-full lg:my-0'
+                        !showMenu && activeGame === 'mem'
+                            ? 'flex h-full min-h-0 w-full flex-col'
+                            : 'my-auto w-full'
                     }
                 >
                 {/* 0. Clean Visual Game Menu Lobby (Featured Chikata Original + 3x3 Grid) */}
@@ -2329,66 +2401,12 @@ const GameHub = memo(function GameHub({
                     );
                 })()}
 
-                {/* 9. Memory Flip (4x4 Cartoon Cards) */}
+                {/* 9. Memory Flip (Full-Height 4x4 Board Left + 3-Box Status/Score HUD Right) */}
                 {!showMenu && activeGame === 'mem' && (
-                    <div
-                        className={`mx-auto flex w-full flex-col ${
-                            isExpanded
-                                ? 'max-w-xl gap-2.5 md:max-w-2xl md:gap-4'
-                                : 'gap-2'
-                        }`}
-                    >
-                        <div
-                            className={`flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
-                                isExpanded
-                                    ? 'px-3 py-1.5 text-xs md:px-5 md:py-2.5 md:text-sm'
-                                    : 'px-2.5 py-1 text-[10px] sm:text-[11px]'
-                            }`}
-                        >
-                            <span>
-                                You {mem.myScore}–{mem.partnerScore}{' '}
-                                {partnerLabel}
-                            </span>
-                            {mem.winner ? (
-                                <div className="flex items-center gap-1.5">
-                                    <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-0.5 text-[10px] uppercase">
-                                        {mem.winner === 'self'
-                                            ? 'You Win!'
-                                            : mem.winner === 'draw'
-                                              ? 'Draw!'
-                                              : 'You Lose!'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={onResetMemory}
-                                        className="chikata-btn rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] uppercase"
-                                    >
-                                        Again
-                                    </button>
-                                </div>
-                            ) : (
-                                <span
-                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
-                                        mem.myTurn
-                                            ? 'bg-[#9BE7B8]'
-                                            : 'bg-[#FFFDF5]'
-                                    }`}
-                                >
-                                    {mem.myTurn
-                                        ? 'Your Turn'
-                                        : `${partnerLabel}'s Turn`}
-                                </span>
-                            )}
-                        </div>
-
-                        <div
-                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 md:p-3 ${
-                                isExpanded
-                                    ? 'max-w-[min(228px,64vw,32dvh)] sm:max-w-[360px] md:max-w-[min(460px,58dvh)] lg:max-w-[min(520px,64dvh)]'
-                                    : 'max-w-[min(212px,66vw,32dvh)] sm:max-w-[260px]'
-                            }`}
-                        >
-                            <div className="grid grid-cols-4 gap-1.5 sm:gap-2 md:gap-3">
+                    <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
+                        {/* Left Stage: Full-Fit 4x4 Memory Grid (zero bottom cutoff!) */}
+                        <div className="flex min-h-0 min-w-0 grow items-center justify-center">
+                            <div className="chikata-dots grid aspect-square h-full max-h-full w-auto max-w-full grid-cols-4 grid-rows-4 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:p-3">
                                 {mem.cards.map((symId, idx) => {
                                     const isMatched = mem.matched.includes(idx);
                                     const isFlipped =
@@ -2407,18 +2425,19 @@ const GameHub = memo(function GameHub({
                                             key={idx}
                                             type="button"
                                             disabled={!canFlip}
+                                            aria-label={
+                                                isFlipped
+                                                    ? `Card ${idx + 1} revealed`
+                                                    : `Flip card ${idx + 1}`
+                                            }
                                             onClick={() => onFlipMemory(idx)}
-                                            className={`flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
-                                                isExpanded
-                                                    ? 'text-2xl sm:text-3xl md:text-5xl'
-                                                    : 'text-xl sm:text-2xl'
-                                            } ${
+                                            className={`flex h-full w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] text-2xl font-black shadow-[2px_2px_0_#1A1D1A] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBE37A] sm:text-3xl md:text-4xl lg:text-5xl ${
                                                 isMatched
                                                     ? `${sym.bg} opacity-75`
                                                     : isFlipped
                                                       ? sym.bg
                                                       : canFlip
-                                                        ? 'bg-[#FFFDF5] hover:bg-[#FBE37A]'
+                                                        ? 'cursor-pointer bg-[#FFFDF5] hover:bg-[#FBE37A]'
                                                         : 'bg-[#FDF6E3]/90'
                                             }`}
                                         >
@@ -2426,6 +2445,104 @@ const GameHub = memo(function GameHub({
                                         </button>
                                     );
                                 })}
+                            </div>
+                        </div>
+
+                        {/* Right Column: 3-Box Stacked HUD (Turn / Match Status + You Score + Stranger Score) */}
+                        <div className="grid shrink-0 grid-cols-3 gap-2 sm:w-44 sm:grid-cols-1 sm:grid-rows-3 sm:gap-3 md:w-52">
+                            {/* Box 1 (M): Accessible Turn / Winner Status */}
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    mem.winner
+                                        ? mem.winner === 'self'
+                                            ? 'bg-[#9BE7B8]'
+                                            : mem.winner === 'draw'
+                                              ? 'bg-[#FBE37A]'
+                                              : 'bg-[#FFD6E8]'
+                                        : mem.myTurn
+                                          ? 'bg-[#9BE7B8]'
+                                          : 'bg-[#FDF6E3]'
+                                }`}
+                            >
+                                <span className="text-[10px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase">
+                                    {mem.winner ? 'Match Over' : 'Turn Status'}
+                                </span>
+                                {mem.winner ? (
+                                    <>
+                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                            {mem.winner === 'self'
+                                                ? 'You Win!'
+                                                : mem.winner === 'draw'
+                                                  ? 'Draw!'
+                                                  : 'You Lose!'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={onResetMemory}
+                                            className="chikata-btn mt-0.5 inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black uppercase sm:px-3.5 sm:py-1.5 sm:text-xs"
+                                        >
+                                            <RotateCcw
+                                                className="h-3 w-3 sm:h-3.5 sm:w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Again</span>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-base">
+                                        {mem.myTurn && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                            />
+                                        )}
+                                        <span className="truncate">
+                                            {mem.myTurn
+                                                ? 'Your Turn'
+                                                : `${partnerLabel}'s Turn`}
+                                        </span>
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Box 2 (U): You Score Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    mem.myTurn && !mem.winner
+                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    You
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {mem.myScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Pairs Matched
+                                </span>
+                            </div>
+
+                            {/* Box 3 (S): Stranger / Partner Score Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    !mem.myTurn && !mem.winner
+                                        ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="max-w-full truncate rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    {partnerLabel}
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {mem.partnerScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Pairs Matched
+                                </span>
                             </div>
                         </div>
                     </div>
