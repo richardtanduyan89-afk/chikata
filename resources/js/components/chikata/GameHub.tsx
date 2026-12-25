@@ -4,9 +4,9 @@ import {
     Check,
     CircleDot,
     Crown,
+    Dices,
     Flag,
     Flame,
-    Gamepad2,
     Grid3X3,
     Hand,
     Heart,
@@ -453,9 +453,9 @@ const GameHub = memo(function GameHub({
                             tone="cream"
                             size="md"
                             icon={
-                                <Gamepad2
-                                    className="h-3.5 w-3.5 text-[#0F7A4D]"
-                                    strokeWidth={2.75}
+                                <Dices
+                                    className="h-4 w-4 text-[#1A1D1A]"
+                                    strokeWidth={2.5}
                                 />
                             }
                         >

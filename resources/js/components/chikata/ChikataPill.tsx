@@ -18,9 +18,9 @@ const TONE_CLASSES: Record<ChikataPillTone, string> = {
 };
 
 const ICON_BADGE_TONES: Record<ChikataPillTone, string> = {
-    cream: 'bg-[#9BE7B8] text-[#1A1D1A]',
+    cream: 'bg-[#FBE37A] text-[#1A1D1A]',
     yellow: 'bg-[#FFFDF5] text-[#1A1D1A]',
-    mint: 'bg-[#FFFDF5] text-[#0F7A4D]',
+    mint: 'bg-[#FFFDF5] text-[#1A1D1A]',
     sky: 'bg-[#FFFDF5] text-[#1A1D1A]',
     pink: 'bg-[#FFFDF5] text-[#1A1D1A]',
     coral: 'bg-[#FFFDF5] text-[#E84C3D]',
