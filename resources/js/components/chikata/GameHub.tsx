@@ -566,16 +566,27 @@ const GameHub = memo(function GameHub({
             {/* Cartoon Paper Game Body */}
             <div
                 className={`chikata-scroll relative flex min-h-0 grow flex-col bg-[#FFFDF5] ${
-                    showMenu || activeGame !== 'mem' ? 'chikata-paper' : ''
+                    showMenu ||
+                    (activeGame !== 'mem' &&
+                        activeGame !== 'chess' &&
+                        activeGame !== 'ttt')
+                        ? 'chikata-paper'
+                        : ''
                 } ${
-                    !showMenu && activeGame === 'mem'
+                    !showMenu &&
+                    (activeGame === 'mem' ||
+                        activeGame === 'chess' ||
+                        activeGame === 'ttt')
                         ? 'overflow-hidden p-2.5 sm:p-4'
                         : 'overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                 }`}
             >
                 <div
                     className={
-                        !showMenu && activeGame === 'mem'
+                        !showMenu &&
+                        (activeGame === 'mem' ||
+                            activeGame === 'chess' ||
+                            activeGame === 'ttt')
                             ? 'flex h-full min-h-0 w-full flex-col'
                             : 'my-auto w-full'
                     }
@@ -1235,123 +1246,142 @@ const GameHub = memo(function GameHub({
                     </div>
                 )}
 
-                {/* 2. Tic-Tac-Toe */}
+                {/* 2. Tic-Tac-Toe (Full-Height 3x3 Board Left + 3-Box Status/Score HUD Right) */}
                 {!showMenu && activeGame === 'ttt' && (
-                    <div
-                        className={`mx-auto flex w-full items-center ${
-                            isExpanded
-                                ? 'max-w-xl flex-col justify-center gap-2.5 sm:flex-row sm:gap-8 md:max-w-3xl md:gap-12 lg:max-w-4xl'
-                                : 'flex-col justify-center gap-2.5 sm:flex-row sm:justify-between sm:gap-4'
-                        }`}
-                    >
-                        <div
-                            className={`chikata-dots grid shrink-0 grid-cols-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] shadow-[3px_3px_0_#1A1D1A] ${
-                                isExpanded
-                                    ? 'w-[min(184px,50vw)] gap-1.5 p-2 sm:w-72 sm:gap-2.5 sm:p-3 md:w-88 md:gap-3 md:p-4 lg:w-[400px]'
-                                    : 'w-[min(176px,54vw)] gap-1.5 p-2 sm:w-44'
-                            }`}
-                        >
-                            {ttt.board.map((cell, idx) => {
-                                const canClick =
-                                    cell === null &&
-                                    ttt.winner === null &&
-                                    ttt.turn === ttt.myMark;
-                                return (
-                                    <button
-                                        key={idx}
-                                        type="button"
-                                        disabled={!canClick}
-                                        onClick={() => onPlayTtt(idx)}
-                                        className={`chikata-paper relative flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
-                                            isExpanded
-                                                ? 'text-2xl sm:text-4xl md:text-5xl lg:text-6xl'
-                                                : 'text-xl sm:text-2xl'
-                                        } ${
-                                            cell === 'X'
-                                                ? 'bg-[#FFD6E8] text-[#E84C3D]'
-                                                : cell === 'O'
-                                                  ? 'bg-[#9BE7B8] text-[#0F7A4D]'
-                                                  : canClick
-                                                    ? 'bg-[#FFFDF5] hover:bg-[#FBE37A]'
-                                                    : 'bg-[#FDF6E3] opacity-85'
-                                        }`}
-                                    >
-                                        {cell ?? ''}
-                                    </button>
-                                );
-                            })}
+                    <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
+                        {/* Left Stage: Full-Fit 3x3 Board (zero cutoff!) */}
+                        <div className="flex min-h-0 min-w-0 grow items-center justify-center">
+                            <div className="chikata-dots grid aspect-square h-full max-h-full w-auto max-w-full grid-cols-3 grid-rows-3 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:p-3.5">
+                                {ttt.board.map((cell, idx) => {
+                                    const canClick =
+                                        cell === null &&
+                                        ttt.winner === null &&
+                                        ttt.turn === ttt.myMark;
+                                    return (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            disabled={!canClick}
+                                            aria-label={
+                                                cell
+                                                    ? `Cell ${idx + 1}: ${cell}`
+                                                    : `Place ${ttt.myMark} on cell ${idx + 1}`
+                                            }
+                                            onClick={() => onPlayTtt(idx)}
+                                            className={`flex h-full w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] text-3xl font-black shadow-[2px_2px_0_#1A1D1A] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBE37A] sm:text-5xl md:text-6xl ${
+                                                cell === 'X'
+                                                    ? 'bg-[#FFD6E8] text-[#E84C3D]'
+                                                    : cell === 'O'
+                                                      ? 'bg-[#9BE7B8] text-[#0F7A4D]'
+                                                      : canClick
+                                                        ? 'cursor-pointer bg-[#FFFDF5] hover:bg-[#FBE37A]'
+                                                        : 'bg-[#FDF6E3] opacity-85'
+                                            }`}
+                                        >
+                                            {cell ?? ''}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
 
-                        <div
-                            className={`flex w-full flex-col items-center gap-2 text-center sm:w-auto sm:items-start sm:gap-3 sm:text-left ${
-                                isExpanded ? '' : 'sm:grow'
-                            }`}
-                        >
-                            <span
-                                className={`max-w-full truncate rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
-                                    isExpanded
-                                        ? 'px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm'
-                                        : 'px-2.5 py-1 text-[11px]'
+                        {/* Right Column: 3-Box Stacked HUD (Turn Status + You Score + Stranger Score) */}
+                        <div className="grid shrink-0 grid-cols-3 gap-2 sm:w-44 sm:grid-cols-1 sm:grid-rows-3 sm:gap-3 md:w-52">
+                            {/* Box 1: Accessible Turn / Winner Status */}
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    ttt.winner
+                                        ? ttt.winner === ttt.myMark
+                                            ? 'bg-[#9BE7B8]'
+                                            : ttt.winner === 'draw'
+                                              ? 'bg-[#FBE37A]'
+                                              : 'bg-[#FFD6E8]'
+                                        : ttt.turn === ttt.myMark
+                                          ? 'bg-[#9BE7B8]'
+                                          : 'bg-[#FDF6E3]'
                                 }`}
                             >
-                                You ({ttt.myMark}) {ttt.myScore} –{' '}
-                                {ttt.partnerScore} {partnerLabel}
-                            </span>
-
-                            {ttt.winner ? (
-                                <div className="flex flex-wrap items-center justify-center gap-2 sm:flex-col sm:items-start">
-                                    <span
-                                        className={`rounded-xl border-2 border-[#1A1D1A] font-black uppercase shadow-[2px_2px_0_#1A1D1A] ${
-                                            isExpanded
-                                                ? 'px-3.5 py-1.5 text-sm sm:px-4 sm:py-2 sm:text-base'
-                                                : 'px-2.5 py-1 text-xs'
-                                        } ${
-                                            ttt.winner === ttt.myMark
-                                                ? 'bg-[#9BE7B8]'
-                                                : ttt.winner === 'draw'
-                                                  ? 'bg-[#FBE37A]'
-                                                  : 'bg-[#FFD6E8]'
-                                        }`}
-                                    >
-                                        {ttt.winner === ttt.myMark
-                                            ? 'YOU WIN!'
-                                            : ttt.winner === 'draw'
-                                              ? 'DRAW!'
-                                              : 'YOU LOSE!'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={onResetTtt}
-                                        className={`chikata-btn inline-flex items-center gap-1.5 rounded-xl bg-[#FBE37A] font-black uppercase ${
-                                            isExpanded
-                                                ? 'px-4 py-2 text-xs sm:px-5 sm:py-2.5 sm:text-sm'
-                                                : 'px-3 py-1.5 text-xs'
-                                        }`}
-                                    >
-                                        <RotateCcw
-                                            className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-                                            strokeWidth={2.5}
-                                        />
-                                        Again
-                                    </button>
-                                </div>
-                            ) : (
-                                <span
-                                    className={`rounded-xl border-2 border-[#1A1D1A] font-black ${
-                                        isExpanded
-                                            ? 'px-3.5 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm'
-                                            : 'px-2.5 py-1 text-xs'
-                                    } ${
-                                        ttt.turn === ttt.myMark
-                                            ? 'bg-[#9BE7B8] shadow-[2px_2px_0_#1A1D1A]'
-                                            : 'bg-[#FDF6E3]'
-                                    }`}
-                                >
-                                    {ttt.turn === ttt.myMark
-                                        ? `Your turn (${ttt.myMark})`
-                                        : `${partnerLabel}'s turn...`}
+                                <span className="text-[10px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase">
+                                    {ttt.winner ? 'Match Over' : 'Turn Status'}
                                 </span>
-                            )}
+                                {ttt.winner ? (
+                                    <>
+                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                            {ttt.winner === ttt.myMark
+                                                ? 'You Win!'
+                                                : ttt.winner === 'draw'
+                                                  ? 'Draw!'
+                                                  : 'You Lose!'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={onResetTtt}
+                                            className="chikata-btn mt-0.5 inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black uppercase sm:px-3.5 sm:py-1.5 sm:text-xs"
+                                        >
+                                            <RotateCcw
+                                                className="h-3 w-3 sm:h-3.5 sm:w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Again</span>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-base">
+                                        {ttt.turn === ttt.myMark && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                            />
+                                        )}
+                                        <span className="truncate">
+                                            {ttt.turn === ttt.myMark
+                                                ? 'Your Turn'
+                                                : `${partnerLabel}'s Turn`}
+                                        </span>
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Box 2: You Score Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    ttt.turn === ttt.myMark && !ttt.winner
+                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    You ({ttt.myMark})
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {ttt.myScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Wins
+                                </span>
+                            </div>
+
+                            {/* Box 3: Partner Score Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    ttt.turn !== ttt.myMark && !ttt.winner
+                                        ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="max-w-full truncate rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    {partnerLabel} (
+                                    {ttt.myMark === 'X' ? 'O' : 'X'})
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {ttt.partnerScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Wins
+                                </span>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -1648,157 +1678,201 @@ const GameHub = memo(function GameHub({
                     </div>
                 )}
 
-                {/* 4. Real-Time 2-Player Chess */}
+                {/* 4. Real-Time 2-Player Chess (Full-Height 8x8 Board Left + 3-Box Status/Score HUD Right) */}
                 {!showMenu && activeGame === 'chess' && (
-                    <div
-                        className={`mx-auto flex w-full flex-col ${
-                            isExpanded
-                                ? 'max-w-xl gap-2.5 sm:gap-3 md:max-w-3xl'
-                                : 'gap-2'
-                        }`}
-                    >
-                        {/* Chess Status & Score Bar */}
-                        <div
-                            className={`flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
-                                isExpanded
-                                    ? 'px-3 py-1.5 text-[11px] sm:px-4 sm:py-2 sm:text-sm'
-                                    : 'px-2.5 py-1.5 text-[10px] sm:text-[11px]'
-                            }`}
-                        >
-                            <span className="min-w-0 truncate">
-                                You ({chess.myColor === 'w' ? 'W' : 'B'}){' '}
-                                {chess.myScore}–{chess.partnerScore}{' '}
-                                {partnerLabel}
-                            </span>
-                            {chess.winner ? (
-                                <div className="flex shrink-0 items-center gap-1.5">
-                                    <span
-                                        className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
-                                            chess.winner === chess.myColor
-                                                ? 'bg-[#9BE7B8]'
-                                                : chess.winner === 'draw'
-                                                  ? 'bg-[#FBE37A]'
-                                                  : 'bg-[#FFD6E8]'
-                                        }`}
-                                    >
-                                        {chess.winner === chess.myColor
-                                            ? 'You Win!'
-                                            : chess.winner === 'draw'
-                                              ? 'Draw!'
-                                              : 'Checkmate'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setSelectedChessSq(null);
-                                            onResetChess();
-                                        }}
-                                        className="chikata-btn rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] uppercase"
-                                    >
-                                        Again
-                                    </button>
+                    <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
+                        {/* Left Stage: Full-Fit 8x8 Chessboard (zero bottom cutoff!) */}
+                        <div className="flex min-h-0 min-w-0 grow items-center justify-center">
+                            <div className="chikata-dots flex aspect-square h-full max-h-full w-auto max-w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2.5">
+                                <div className="grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A]">
+                                    {Array.from({ length: 64 }).map(
+                                        (_, displayIdx) => {
+                                            const sqIdx =
+                                                chess.myColor === 'w'
+                                                    ? displayIdx
+                                                    : 63 - displayIdx;
+                                            const row = Math.floor(sqIdx / 8);
+                                            const col = sqIdx % 8;
+                                            const isDarkSquare =
+                                                (row + col) % 2 === 1;
+                                            const piece = chess.board[sqIdx];
+                                            const isSelected =
+                                                selectedChessSq === sqIdx;
+                                            const isLegalTarget =
+                                                chessLegalTargets.includes(
+                                                    sqIdx,
+                                                );
+                                            const isLastMove =
+                                                chess.lastMove?.[0] === sqIdx ||
+                                                chess.lastMove?.[1] === sqIdx;
+
+                                            return (
+                                                <button
+                                                    key={sqIdx}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleChessSquareClick(
+                                                            sqIdx,
+                                                        )
+                                                    }
+                                                    className={`relative flex h-full w-full items-center justify-center text-xl leading-none select-none sm:text-3xl md:text-4xl lg:text-5xl ${
+                                                        isSelected
+                                                            ? 'bg-[#FBE37A]'
+                                                            : isLastMove
+                                                              ? isDarkSquare
+                                                                  ? 'bg-[#9BE7B8]'
+                                                                  : 'bg-[#FFF3B0]'
+                                                              : isDarkSquare
+                                                                ? 'bg-[#6CC496]'
+                                                                : 'bg-[#FDF6E3]'
+                                                    }`}
+                                                >
+                                                    {piece && (
+                                                        <span
+                                                            className={
+                                                                piece.color ===
+                                                                'w'
+                                                                    ? 'text-[#FFFDF5] [text-shadow:0_1px_0_#1A1D1A,1px_0_0_#1A1D1A,-1px_0_0_#1A1D1A,0_-1px_0_#1A1D1A]'
+                                                                    : 'text-[#1A1D1A]'
+                                                            }
+                                                        >
+                                                            {
+                                                                PIECE_GLYPHS[
+                                                                    piece.color
+                                                                ][piece.type]
+                                                            }
+                                                        </span>
+                                                    )}
+
+                                                    {isLegalTarget && (
+                                                        <span
+                                                            className={`pointer-events-none absolute rounded-full ${
+                                                                piece
+                                                                    ? 'inset-0.5 border-2 border-[#E84C3D] sm:border-[3px]'
+                                                                    : 'h-2 w-2 border border-[#1A1D1A] bg-[#FBE37A] sm:h-2.5 sm:w-2.5'
+                                                            }`}
+                                                        />
+                                                    )}
+                                                </button>
+                                            );
+                                        },
+                                    )}
                                 </div>
-                            ) : (
-                                <span
-                                    className={`shrink-0 rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
-                                        chess.inCheck
-                                            ? 'bg-[#E84C3D] text-[#FFFDF5]'
-                                            : chess.turn === chess.myColor
-                                              ? 'bg-[#9BE7B8]'
-                                              : 'bg-[#FFFDF5]'
-                                    }`}
-                                >
-                                    {chess.inCheck
-                                        ? 'Check!'
-                                        : chess.turn === chess.myColor
-                                          ? 'Your Turn'
-                                          : `${partnerLabel}'s Turn`}
-                                </span>
-                            )}
+                            </div>
                         </div>
 
-                        {/* 8x8 Cartoon-Paper Chessboard (responsive on phones, 768p laptops & 1080p desktops) */}
-                        <div
-                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 ${
-                                isExpanded
-                                    ? 'max-w-[min(252px,72vw,34dvh)] sm:max-w-[min(420px,50dvh)] md:max-w-[min(480px,54dvh)] lg:max-w-[min(540px,58dvh)] xl:max-w-[min(600px,62dvh)]'
-                                    : 'max-w-[min(232px,76vw,35dvh)] sm:max-w-[284px]'
-                            }`}
-                        >
-                            <div className="grid aspect-square w-full grid-cols-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A]">
-                                {Array.from({ length: 64 }).map(
-                                    (_, displayIdx) => {
-                                        const sqIdx =
-                                            chess.myColor === 'w'
-                                                ? displayIdx
-                                                : 63 - displayIdx;
-                                        const row = Math.floor(sqIdx / 8);
-                                        const col = sqIdx % 8;
-                                        const isDarkSquare =
-                                            (row + col) % 2 === 1;
-                                        const piece = chess.board[sqIdx];
-                                        const isSelected =
-                                            selectedChessSq === sqIdx;
-                                        const isLegalTarget =
-                                            chessLegalTargets.includes(sqIdx);
-                                        const isLastMove =
-                                            chess.lastMove?.[0] === sqIdx ||
-                                            chess.lastMove?.[1] === sqIdx;
-
-                                        return (
-                                            <button
-                                                key={sqIdx}
-                                                type="button"
-                                                onClick={() =>
-                                                    handleChessSquareClick(
-                                                        sqIdx,
-                                                    )
-                                                }
-                                                className={`relative flex aspect-square items-center justify-center leading-none select-none ${
-                                                    isExpanded
-                                                        ? 'text-xl sm:text-4xl md:text-5xl'
-                                                        : 'text-base sm:text-2xl'
-                                                } ${
-                                                    isSelected
-                                                        ? 'bg-[#FBE37A]'
-                                                        : isLastMove
-                                                          ? isDarkSquare
-                                                              ? 'bg-[#9BE7B8]'
-                                                              : 'bg-[#FFF3B0]'
-                                                          : isDarkSquare
-                                                            ? 'bg-[#6CC496]'
-                                                            : 'bg-[#FDF6E3]'
-                                                }`}
-                                            >
-                                                {piece && (
-                                                    <span
-                                                        className={
-                                                            piece.color === 'w'
-                                                                ? 'text-[#FFFDF5] [text-shadow:0_1px_0_#1A1D1A,1px_0_0_#1A1D1A,-1px_0_0_#1A1D1A,0_-1px_0_#1A1D1A]'
-                                                                : 'text-[#1A1D1A]'
-                                                        }
-                                                    >
-                                                        {
-                                                            PIECE_GLYPHS[
-                                                                piece.color
-                                                            ][piece.type]
-                                                        }
-                                                    </span>
-                                                )}
-
-                                                {isLegalTarget && (
-                                                    <span
-                                                        className={`pointer-events-none absolute rounded-full ${
-                                                            piece
-                                                                ? 'inset-0.5 border-2 border-[#E84C3D] sm:border-[3px]'
-                                                                : 'h-2 w-2 border border-[#1A1D1A] bg-[#FBE37A] sm:h-2.5 sm:w-2.5'
-                                                        }`}
-                                                    />
-                                                )}
-                                            </button>
-                                        );
-                                    },
+                        {/* Right Column: 3-Box Stacked HUD (Turn / Check Status + You Score + Stranger Score) */}
+                        <div className="grid shrink-0 grid-cols-3 gap-2 sm:w-44 sm:grid-cols-1 sm:grid-rows-3 sm:gap-3 md:w-52">
+                            {/* Box 1 (M): Accessible Turn / Check / Winner Status */}
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    chess.winner
+                                        ? chess.winner === chess.myColor
+                                            ? 'bg-[#9BE7B8]'
+                                            : chess.winner === 'draw'
+                                              ? 'bg-[#FBE37A]'
+                                              : 'bg-[#FFD6E8]'
+                                        : chess.inCheck
+                                          ? 'bg-[#E84C3D] text-[#FFFDF5]'
+                                          : chess.turn === chess.myColor
+                                            ? 'bg-[#9BE7B8]'
+                                            : 'bg-[#FDF6E3]'
+                                }`}
+                            >
+                                <span
+                                    className={`text-[10px] font-extrabold tracking-wider uppercase ${
+                                        chess.inCheck && !chess.winner
+                                            ? 'text-[#FFFDF5]/85'
+                                            : 'text-[#1A1D1A]/70'
+                                    }`}
+                                >
+                                    {chess.winner ? 'Match Over' : 'Turn Status'}
+                                </span>
+                                {chess.winner ? (
+                                    <>
+                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                            {chess.winner === chess.myColor
+                                                ? 'You Win!'
+                                                : chess.winner === 'draw'
+                                                  ? 'Draw!'
+                                                  : 'Checkmate'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedChessSq(null);
+                                                onResetChess();
+                                            }}
+                                            className="chikata-btn mt-0.5 inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black text-[#1A1D1A] uppercase sm:px-3.5 sm:py-1.5 sm:text-xs"
+                                        >
+                                            <RotateCcw
+                                                className="h-3 w-3 sm:h-3.5 sm:w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Again</span>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide uppercase sm:text-base">
+                                        {chess.turn === chess.myColor &&
+                                            !chess.inCheck && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                                />
+                                            )}
+                                        <span className="truncate">
+                                            {chess.inCheck
+                                                ? 'Check!'
+                                                : chess.turn === chess.myColor
+                                                  ? 'Your Turn'
+                                                  : `${partnerLabel}'s Turn`}
+                                        </span>
+                                    </span>
                                 )}
+                            </div>
+
+                            {/* Box 2 (U): You Score & Side Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    chess.turn === chess.myColor &&
+                                    !chess.winner
+                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    You ({chess.myColor === 'w' ? 'White' : 'Black'})
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {chess.myScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Wins
+                                </span>
+                            </div>
+
+                            {/* Box 3 (S): Stranger / Partner Score & Side Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    chess.turn !== chess.myColor &&
+                                    !chess.winner
+                                        ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="max-w-full truncate rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    {partnerLabel} (
+                                    {chess.myColor === 'w' ? 'Black' : 'White'})
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {chess.partnerScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Wins
+                                </span>
                             </div>
                         </div>
                     </div>
