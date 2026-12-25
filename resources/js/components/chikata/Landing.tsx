@@ -373,7 +373,7 @@ export default function Landing({
                 {/* Panel Status & Quick Cam Bar */}
                 <div className="mb-4 flex items-center justify-between gap-1.5 pt-1 sm:gap-2">
                     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2.5 py-1 text-[11px] font-extrabold text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:px-3 sm:text-xs">
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F7A4D]" />
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--chikata-primary)]" />
                         {Math.max(1, onlineCount)} online
                     </span>
 
@@ -644,7 +644,7 @@ export default function Landing({
                         className="chikata-paper chikata-panel chikata-panel-in relative flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A]"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="chikata-dots flex shrink-0 items-center justify-between border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-4 py-3">
+                        <div className="chikata-dots flex shrink-0 items-center justify-between border-b-2 border-[#1A1D1A] bg-[var(--chikata-primary)] px-4 py-3">
                             <ChikataPill
                                 tone="yellow"
                                 size="md"
@@ -669,7 +669,7 @@ export default function Landing({
 
                         <div className="chikata-scroll flex flex-col gap-4 overflow-y-auto p-4 sm:p-6">
                             <article>
-                                <h2 className="text-sm font-black tracking-tight text-[#0F7A4D] uppercase sm:text-base">
+                                <h2 className="text-sm font-black tracking-tight text-[var(--chikata-primary)] uppercase sm:text-base">
                                     What is Chikata?
                                 </h2>
                                 <p className="mt-1.5 text-xs leading-relaxed font-semibold text-[#1A1D1A]/80 sm:text-sm">
@@ -739,7 +739,7 @@ export default function Landing({
                             </article>
 
                             <article>
-                                <h2 className="text-sm font-black tracking-tight text-[#0F7A4D] uppercase sm:text-base">
+                                <h2 className="text-sm font-black tracking-tight text-[var(--chikata-primary)] uppercase sm:text-base">
                                     Frequently Asked Questions
                                 </h2>
                                 <div className="mt-2.5 flex flex-col gap-2.5">

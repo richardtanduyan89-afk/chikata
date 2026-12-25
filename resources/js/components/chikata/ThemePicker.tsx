@@ -91,7 +91,7 @@ export default function ThemePicker({
                                         onSelect(item.id);
                                         setOpen(false);
                                     }}
-                                    className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-black text-[#1A1D1A] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A4D] sm:text-[13px] ${
+                                    className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-black text-[#1A1D1A] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chikata-primary)] sm:text-[13px] ${
                                         active
                                             ? 'border-[#1A1D1A] bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
                                             : 'border-[#1A1D1A]/20 bg-[#FDF6E3] hover:border-[#1A1D1A] hover:bg-[#FFFDF5]'
@@ -111,7 +111,7 @@ export default function ThemePicker({
                                     </span>
                                     {active && (
                                         <Check
-                                            className="h-4 w-4 shrink-0 text-[#0F7A4D]"
+                                            className="h-4 w-4 shrink-0 text-[var(--chikata-primary)]"
                                             strokeWidth={3}
                                         />
                                     )}

@@ -15,6 +15,8 @@ export interface ChikataThemeConfig {
     label: string;
     bgClass: string;
     swatch: string;
+    primaryHex: string;
+    boardDarkHex: string;
     accentBg: string;
     isChristmas: boolean;
 }
@@ -25,6 +27,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Pasko',
         bgClass: 'bg-[#0F7A4D]',
         swatch: '#0F7A4D',
+        primaryHex: '#0F7A4D',
+        boardDarkHex: '#6CC496',
         accentBg: 'bg-[#E84C3D]',
         isChristmas: true,
     },
@@ -33,6 +37,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Classic',
         bgClass: 'bg-[#0F7A4D]',
         swatch: '#1E9B63',
+        primaryHex: '#0F7A4D',
+        boardDarkHex: '#6CC496',
         accentBg: 'bg-[#9BE7B8]',
         isChristmas: false,
     },
@@ -41,6 +47,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Midnight',
         bgClass: 'bg-[#141B2D]',
         swatch: '#1E2942',
+        primaryHex: '#1E293B',
+        boardDarkHex: '#64748B',
         accentBg: 'bg-[#A8DCFF]',
         isChristmas: false,
     },
@@ -49,6 +57,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Sakura',
         bgClass: 'bg-[#C94F7C]',
         swatch: '#E06D94',
+        primaryHex: '#B83B6A',
+        boardDarkHex: '#F29BB8',
         accentBg: 'bg-[#FFD6E8]',
         isChristmas: false,
     },
@@ -57,6 +67,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Ocean',
         bgClass: 'bg-[#0E6BA8]',
         swatch: '#1A8CD8',
+        primaryHex: '#0B5E94',
+        boardDarkHex: '#6DBCE8',
         accentBg: 'bg-[#A8DCFF]',
         isChristmas: false,
     },
@@ -65,6 +77,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Sunset',
         bgClass: 'bg-[#C85A32]',
         swatch: '#E37447',
+        primaryHex: '#B84B24',
+        boardDarkHex: '#F0A47A',
         accentBg: 'bg-[#FBE37A]',
         isChristmas: false,
     },
@@ -73,6 +87,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Lavender',
         bgClass: 'bg-[#6D4C9E]',
         swatch: '#9B72CF',
+        primaryHex: '#5E3D8E',
+        boardDarkHex: '#B397DB',
         accentBg: 'bg-[#FFD6E8]',
         isChristmas: false,
     },
@@ -81,6 +97,8 @@ export const CHIKATA_THEMES: ChikataThemeConfig[] = [
         label: 'Kape',
         bgClass: 'bg-[#3B2A22]',
         swatch: '#5C4033',
+        primaryHex: '#4A342A',
+        boardDarkHex: '#A6836E',
         accentBg: 'bg-[#FBE37A]',
         isChristmas: false,
     },
@@ -110,6 +128,15 @@ export function useChikataTheme() {
     });
 
     useEffect(() => {
+        const config = getThemeConfig(theme);
+        document.documentElement.style.setProperty(
+            '--chikata-primary',
+            config.primaryHex,
+        );
+        document.documentElement.style.setProperty(
+            '--chikata-board-dark',
+            config.boardDarkHex,
+        );
         try {
             window.localStorage.setItem(STORAGE_KEY, theme);
         } catch {
@@ -123,7 +150,7 @@ export function useChikataTheme() {
 
     return {
         theme,
-        themeConfig: getThemeConfig(theme),
         setTheme,
+        themeConfig: getThemeConfig(theme),
     };
 }

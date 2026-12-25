@@ -459,7 +459,7 @@ const GameHub = memo(function GameHub({
     return (
         <div className="chikata-panel chikata-panel-in relative mx-auto flex h-full w-full flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A] transition-all duration-200">
             {/* Orchard-Green Cartoon Paper Header Strip */}
-            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3 py-2.5 sm:px-4 sm:py-3">
+            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[var(--chikata-primary)] px-3 py-2.5 sm:px-4 sm:py-3">
                 <div className="flex min-w-0 items-center gap-2">
                     {showMenu ? (
                         <ChikataPill
@@ -467,7 +467,7 @@ const GameHub = memo(function GameHub({
                             size="md"
                             icon={
                                 <Dices
-                                    className="h-[18px] w-[18px] text-[#0F7A4D]"
+                                    className="h-[18px] w-[18px] text-[var(--chikata-primary)]"
                                     strokeWidth={2.5}
                                 />
                             }
@@ -535,7 +535,7 @@ const GameHub = memo(function GameHub({
                                     <div className="mb-1.5 flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A]/15 pb-1.5">
                                         <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide uppercase">
                                             <HelpCircle
-                                                className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                                className="h-3.5 w-3.5 text-[var(--chikata-primary)]"
                                                 strokeWidth={2.75}
                                             />
                                             <span>How to Play</span>
@@ -610,7 +610,7 @@ const GameHub = memo(function GameHub({
                                     : 'bg-gradient-to-r from-[#FFD6E8] via-[#FFFDF5] to-[#9BE7B8] text-[#1A1D1A]'
                             } ${
                                 activeGame === 'flag'
-                                    ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                    ? 'ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                     : ''
                             }`}
                         >
@@ -680,7 +680,7 @@ const GameHub = memo(function GameHub({
                                                     : `${item.bg} text-[#1A1D1A]`
                                             } ${
                                                 isCurrent
-                                                    ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                                    ? 'ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                                     : ''
                                             }`}
                                         >
@@ -1198,7 +1198,7 @@ const GameHub = memo(function GameHub({
                                                         : 'gap-1 py-2.5 text-xs'
                                                 } ${
                                                     selected
-                                                        ? `${item.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
+                                                        ? `${item.bg} ring-2 ring-[var(--chikata-primary)] ring-offset-1`
                                                         : rps.myChoice !== null
                                                           ? 'bg-[#FDF6E3] opacity-40'
                                                           : item.bg
@@ -1238,7 +1238,7 @@ const GameHub = memo(function GameHub({
                     <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
                         {/* Left Stage: Fluid Full-Width & Full-Height 3x3 Board */}
                         <div className="flex min-h-0 min-w-0 grow items-stretch justify-center">
-                            <div className="chikata-dots grid h-full w-full grid-cols-3 grid-rows-3 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:p-3.5">
+                            <div className="chikata-dots grid h-full w-full grid-cols-3 grid-rows-3 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[var(--chikata-primary)] p-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:p-3.5">
                                 {ttt.board.map((cell, idx) => {
                                     const canClick =
                                         cell === null &&
@@ -1259,7 +1259,7 @@ const GameHub = memo(function GameHub({
                                                 cell === 'X'
                                                     ? 'bg-[#FFD6E8] text-[#E84C3D]'
                                                     : cell === 'O'
-                                                      ? 'bg-[#9BE7B8] text-[#0F7A4D]'
+                                                      ? 'bg-[#9BE7B8] text-[var(--chikata-primary)]'
                                                       : canClick
                                                         ? 'cursor-pointer bg-[#FFFDF5] hover:bg-[#FBE37A]'
                                                         : 'bg-[#FDF6E3] opacity-85'
@@ -1319,7 +1319,7 @@ const GameHub = memo(function GameHub({
                                         {ttt.turn === ttt.myMark && (
                                             <span
                                                 aria-hidden="true"
-                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
                                             />
                                         )}
                                         <span className="truncate">
@@ -1335,7 +1335,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     ttt.turn === ttt.myMark && !ttt.winner
-                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
@@ -1396,7 +1396,7 @@ const GameHub = memo(function GameHub({
                             >
                                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] md:h-12 md:w-12">
                                     <Loader2
-                                        className="h-5 w-5 animate-spin text-[#0F7A4D] md:h-6 md:w-6"
+                                        className="h-5 w-5 animate-spin text-[var(--chikata-primary)] md:h-6 md:w-6"
                                         strokeWidth={2.5}
                                     />
                                 </div>
@@ -1670,7 +1670,7 @@ const GameHub = memo(function GameHub({
                     <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
                         {/* Left Stage: Full-Fit 8x8 Chessboard (zero bottom cutoff!) */}
                         <div className="flex min-h-0 min-w-0 grow items-center justify-center">
-                            <div className="chikata-dots flex aspect-square h-full max-h-full w-auto max-w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2.5">
+                            <div className="chikata-dots flex aspect-square h-full max-h-full w-auto max-w-full rounded-2xl border-2 border-[#1A1D1A] bg-[var(--chikata-primary)] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2.5">
                                 <div className="grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-xl border-2 border-[#1A1D1A]">
                                     {Array.from({ length: 64 }).map(
                                         (_, displayIdx) => {
@@ -1710,7 +1710,7 @@ const GameHub = memo(function GameHub({
                                                                   ? 'bg-[#9BE7B8]'
                                                                   : 'bg-[#FFF3B0]'
                                                               : isDarkSquare
-                                                                ? 'bg-[#6CC496]'
+                                                                ? 'bg-[var(--chikata-board-dark)]'
                                                                 : 'bg-[#FDF6E3]'
                                                     }`}
                                                 >
@@ -1807,7 +1807,7 @@ const GameHub = memo(function GameHub({
                                             !chess.inCheck && (
                                                 <span
                                                     aria-hidden="true"
-                                                    className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                                    className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
                                                 />
                                             )}
                                         <span className="truncate">
@@ -1826,7 +1826,7 @@ const GameHub = memo(function GameHub({
                                 className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     chess.turn === chess.myColor &&
                                     !chess.winner
-                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
@@ -2125,7 +2125,7 @@ const GameHub = memo(function GameHub({
                     <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
                         {/* Left Stage: Fluid Full-Width & Full-Height 7x6 Connect 4 Board */}
                         <div className="flex min-h-0 min-w-0 grow items-stretch justify-center">
-                            <div className="chikata-dots grid h-full w-full grid-cols-7 grid-rows-6 gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2 sm:p-3">
+                            <div className="chikata-dots grid h-full w-full grid-cols-7 grid-rows-6 gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[var(--chikata-primary)] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2 sm:p-3">
                                 {c4.board.map((cell, idx) => {
                                     const col = idx % CONNECT4_COLS;
                                     const canDrop =
@@ -2209,7 +2209,7 @@ const GameHub = memo(function GameHub({
                                         {c4.turn === c4.myDisc && (
                                             <span
                                                 aria-hidden="true"
-                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
                                             />
                                         )}
                                         <span className="truncate">
@@ -2225,7 +2225,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     c4.turn === c4.myDisc && !c4.winner
-                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
@@ -2299,7 +2299,7 @@ const GameHub = memo(function GameHub({
                             }`}
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[11px] font-black tracking-wide text-[#0F7A4D] uppercase md:text-base">
+                                <span className="text-[11px] font-black tracking-wide text-[var(--chikata-primary)] uppercase md:text-base">
                                     Asa Imong Pilion? (Would You Rather)
                                 </span>
                                 <div className="flex flex-wrap shrink-0 items-center gap-2">
@@ -2408,7 +2408,7 @@ const GameHub = memo(function GameHub({
                                                             : 'min-h-[60px] p-2.5 text-xs'
                                                     } ${
                                                         pickedByMe
-                                                            ? `${opt.bg} ring-2 ring-[#0F7A4D] ring-offset-1`
+                                                            ? `${opt.bg} ring-2 ring-[var(--chikata-primary)] ring-offset-1`
                                                             : wyr.myChoice !==
                                                                 null
                                                               ? 'bg-[#FDF6E3] opacity-60'
@@ -2446,7 +2446,7 @@ const GameHub = memo(function GameHub({
                                                             : 'min-h-[60px] p-2.5 text-xs'
                                                     } ${
                                                         pickedByMe
-                                                            ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
+                                                            ? 'ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                                             : wyr.myChoice !==
                                                                 null
                                                               ? 'opacity-65'
@@ -2527,7 +2527,7 @@ const GameHub = memo(function GameHub({
                     <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
                         {/* Left Stage: Fluid Full-Width & Full-Height 4x4 Memory Grid */}
                         <div className="flex min-h-0 min-w-0 grow items-stretch justify-center">
-                            <div className="chikata-dots grid h-full w-full grid-cols-4 grid-rows-4 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:p-3">
+                            <div className="chikata-dots grid h-full w-full grid-cols-4 grid-rows-4 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[var(--chikata-primary)] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:p-3">
                                 {mem.cards.map((symId, idx) => {
                                     const isMatched = mem.matched.includes(idx);
                                     const isFlipped =
@@ -2616,7 +2616,7 @@ const GameHub = memo(function GameHub({
                                         {mem.myTurn && (
                                             <span
                                                 aria-hidden="true"
-                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
                                             />
                                         )}
                                         <span className="truncate">
@@ -2632,7 +2632,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     mem.myTurn && !mem.winner
-                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >

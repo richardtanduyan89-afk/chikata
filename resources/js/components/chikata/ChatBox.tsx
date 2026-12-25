@@ -127,12 +127,12 @@ export default function ChatBox({
 
     return (
         <aside className="chikata-paper relative flex h-full w-full flex-col overflow-hidden rounded-t-3xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A] lg:rounded-3xl">
-            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[#0F7A4D] px-3.5 py-2.5 sm:px-4">
+            <div className="chikata-dots flex items-center justify-between gap-2 border-b-2 border-[#1A1D1A] bg-[var(--chikata-primary)] px-3.5 py-2.5 sm:px-4">
                 <ChikataPill
                     tone="cream"
                     size="sm"
                     icon={
-                        <span className="h-2 w-2 rounded-full bg-[#0F7A4D]" />
+                        <span className="h-2 w-2 rounded-full bg-[var(--chikata-primary)]" />
                     }
                 >
                     {partnerNickname ?? 'Chat'}
@@ -157,7 +157,7 @@ export default function ChatBox({
                             }
                             icon={
                                 <Sparkles
-                                    className="h-4 w-4 text-[#0F7A4D]"
+                                    className="h-4 w-4 text-[var(--chikata-primary)]"
                                     strokeWidth={2.75}
                                 />
                             }
@@ -199,7 +199,7 @@ export default function ChatBox({
                             onClick={() => void sendIcebreaker()}
                             icon={
                                 <Sparkles
-                                    className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                    className="h-3.5 w-3.5 text-[var(--chikata-primary)]"
                                     strokeWidth={2.75}
                                 />
                             }
@@ -234,7 +234,7 @@ export default function ChatBox({
                                     <div className="mb-1.5 flex items-center justify-between gap-2">
                                         <span className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase">
                                             <Sparkles
-                                                className="h-3 w-3 text-[#0F7A4D]"
+                                                className="h-3 w-3 text-[var(--chikata-primary)]"
                                                 strokeWidth={2.75}
                                             />
                                             <span>Icebreaker Topic</span>
@@ -277,9 +277,9 @@ export default function ChatBox({
                     <div className="inline-flex items-center gap-1.5 self-start rounded-2xl rounded-tl-sm border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-1.5 text-[11px] font-extrabold text-[#1A1D1A]/75 shadow-[2px_2px_0_#1A1D1A]">
                         <span>{partnerNickname ?? 'Stranger'}</span>
                         <span className="flex items-center gap-0.5">
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0F7A4D]" />
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:120ms]" />
-                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:240ms]" />
+                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--chikata-primary)]" />
+                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--chikata-primary)] [animation-delay:120ms]" />
+                            <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[var(--chikata-primary)] [animation-delay:240ms]" />
                         </span>
                     </div>
                 )}

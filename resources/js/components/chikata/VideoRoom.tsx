@@ -137,7 +137,7 @@ const STATUS_BADGE: Record<
     ready: {
         text: 'Ready',
         bg: 'bg-[#FFFDF5]',
-        dot: 'bg-[#0F7A4D]',
+        dot: 'bg-[var(--chikata-primary)]',
     },
     searching: {
         text: 'Searching...',
@@ -152,7 +152,7 @@ const STATUS_BADGE: Record<
     connected: {
         text: 'Connected',
         bg: 'bg-[#9BE7B8]',
-        dot: 'bg-[#0F7A4D]',
+        dot: 'bg-[var(--chikata-primary)]',
     },
     disconnected: {
         text: 'Disconnected',
@@ -523,7 +523,7 @@ export default function VideoRoom({
                         </button>
 
                         <div className="hidden items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2.5 py-1 shadow-[2px_2px_0_#1A1D1A] md:flex md:gap-2 md:px-3 md:py-1.5 md:shadow-[3px_3px_0_#1A1D1A]">
-                            <Video className="h-3.5 w-3.5 text-[#0F7A4D] sm:h-4 sm:w-4" />
+                            <Video className="h-3.5 w-3.5 text-[var(--chikata-primary)] sm:h-4 sm:w-4" />
                             <span className="text-[11px] font-black tracking-tight uppercase sm:text-xs">
                                 CHIKATA
                             </span>
@@ -542,7 +542,7 @@ export default function VideoRoom({
                             title={`${Math.max(1, onlineCount)} online`}
                             className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-[#1A1D1A] bg-[#9BE7B8] px-2 py-1 text-[10px] font-extrabold shadow-[2px_2px_0_#1A1D1A] sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:shadow-[3px_3px_0_#1A1D1A]"
                         >
-                            <span className="h-2 w-2 shrink-0 rounded-full bg-[#0F7A4D]" />
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--chikata-primary)]" />
                             <span>{Math.max(1, onlineCount)}</span>
                             <span className="hidden sm:inline">online</span>
                         </div>
@@ -647,7 +647,7 @@ export default function VideoRoom({
                                                 )
                                             }
                                             aria-label="Partner call volume"
-                                            className="h-3.5 w-full cursor-pointer appearance-none rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] accent-[#0F7A4D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A4D]"
+                                            className="h-3.5 w-full cursor-pointer appearance-none rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] accent-[var(--chikata-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chikata-primary)]"
                                         />
                                         <div className="grid grid-cols-3 gap-2 pt-0.5">
                                             {[0, 50, 100].map((preset) => (
@@ -660,7 +660,7 @@ export default function VideoRoom({
                                                     onClick={() =>
                                                         setPartnerVolume(preset)
                                                     }
-                                                    className={`min-h-9 cursor-pointer rounded-xl border-2 border-[#1A1D1A] py-1.5 text-xs font-black uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A4D] ${
+                                                    className={`min-h-9 cursor-pointer rounded-xl border-2 border-[#1A1D1A] py-1.5 text-xs font-black uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--chikata-primary)] ${
                                                         partnerVolume === preset
                                                             ? 'bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
                                                             : 'bg-[#FDF6E3] hover:bg-[#FFFDF5]'
@@ -823,9 +823,9 @@ export default function VideoRoom({
                                             strokeWidth={2.75}
                                         />
                                         <span className="flex items-end gap-0.5">
-                                            <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D]" />
-                                            <span className="h-3 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:120ms]" />
-                                            <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:240ms]" />
+                                            <span className="h-2 w-0.5 animate-bounce rounded-full bg-[var(--chikata-primary)]" />
+                                            <span className="h-3 w-0.5 animate-bounce rounded-full bg-[var(--chikata-primary)] [animation-delay:120ms]" />
+                                            <span className="h-2 w-0.5 animate-bounce rounded-full bg-[var(--chikata-primary)] [animation-delay:240ms]" />
                                         </span>
                                     </span>
                                 )}
@@ -1105,9 +1105,9 @@ export default function VideoRoom({
                                                 strokeWidth={2.75}
                                             />
                                             <span className="flex items-end gap-0.5">
-                                                <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D]" />
-                                                <span className="h-3 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:120ms]" />
-                                                <span className="h-2 w-0.5 animate-bounce rounded-full bg-[#0F7A4D] [animation-delay:240ms]" />
+                                                <span className="h-2 w-0.5 animate-bounce rounded-full bg-[var(--chikata-primary)]" />
+                                                <span className="h-3 w-0.5 animate-bounce rounded-full bg-[var(--chikata-primary)] [animation-delay:120ms]" />
+                                                <span className="h-2 w-0.5 animate-bounce rounded-full bg-[var(--chikata-primary)] [animation-delay:240ms]" />
                                             </span>
                                         </span>
                                     )
@@ -1206,7 +1206,7 @@ export default function VideoRoom({
                             <Suspense
                                 fallback={
                                     <div className="chikata-panel chikata-paper flex h-40 w-full items-center justify-center gap-2 rounded-3xl bg-[#FFFDF5] text-xs font-black text-[#1A1D1A] uppercase">
-                                        <Loader2 className="h-4 w-4 animate-spin text-[#0F7A4D]" />
+                                        <Loader2 className="h-4 w-4 animate-spin text-[var(--chikata-primary)]" />
                                         <span>Loading Games...</span>
                                     </div>
                                 }
