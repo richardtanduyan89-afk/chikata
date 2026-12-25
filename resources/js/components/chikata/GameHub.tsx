@@ -566,43 +566,37 @@ const GameHub = memo(function GameHub({
             {/* Cartoon Paper Game Body */}
             <div
                 className={`chikata-scroll relative flex min-h-0 grow flex-col bg-[#FFFDF5] ${
-                    showMenu ||
-                    (activeGame !== 'mem' &&
-                        activeGame !== 'chess' &&
-                        activeGame !== 'ttt' &&
-                        activeGame !== 'c4')
+                    !showMenu &&
+                    activeGame !== 'mem' &&
+                    activeGame !== 'chess' &&
+                    activeGame !== 'ttt' &&
+                    activeGame !== 'c4'
                         ? 'chikata-paper'
                         : ''
                 } ${
-                    !showMenu &&
-                    (activeGame === 'mem' ||
-                        activeGame === 'chess' ||
-                        activeGame === 'ttt' ||
-                        activeGame === 'c4')
-                        ? 'overflow-hidden p-2.5 sm:p-4'
+                    showMenu ||
+                    activeGame === 'mem' ||
+                    activeGame === 'chess' ||
+                    activeGame === 'ttt' ||
+                    activeGame === 'c4'
+                        ? 'overflow-y-auto p-2.5 sm:overflow-hidden sm:p-4'
                         : 'overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                 }`}
             >
                 <div
                     className={
-                        !showMenu &&
-                        (activeGame === 'mem' ||
-                            activeGame === 'chess' ||
-                            activeGame === 'ttt' ||
-                            activeGame === 'c4')
+                        showMenu ||
+                        activeGame === 'mem' ||
+                        activeGame === 'chess' ||
+                        activeGame === 'ttt' ||
+                        activeGame === 'c4'
                             ? 'flex h-full min-h-0 w-full flex-col'
                             : 'my-auto w-full'
                     }
                 >
-                {/* 0. Clean Visual Game Menu Lobby (Featured Chikata Original + 3x3 Grid) */}
+                {/* 0. Full-Stage Visual Game Menu Lobby (Featured Chikata Original + Fluid 4x2 Grid) */}
                 {showMenu && (
-                    <div
-                        className={`mx-auto flex w-full flex-col ${
-                            isExpanded
-                                ? 'max-w-xl gap-2.5 sm:gap-3 md:max-w-3xl md:gap-4'
-                                : 'gap-2'
-                        }`}
-                    >
+                    <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:gap-3.5">
                         {/* Featured Chikata Original Signature Banner */}
                         <button
                             type="button"
@@ -610,7 +604,7 @@ const GameHub = memo(function GameHub({
                                 onSelectGame('flag');
                                 setShowMenu(false);
                             }}
-                            className={`chikata-btn chikata-paper relative flex w-full items-center justify-between gap-2.5 rounded-2xl px-3 py-2.5 text-left sm:px-4 sm:py-3 ${
+                            className={`chikata-btn relative flex w-full shrink-0 items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left sm:px-5 sm:py-4 ${
                                 topGame === 'flag'
                                     ? 'bg-[#E84C3D] text-[#FFFDF5]'
                                     : 'bg-gradient-to-r from-[#FFD6E8] via-[#FFFDF5] to-[#9BE7B8] text-[#1A1D1A]'
@@ -620,19 +614,19 @@ const GameHub = memo(function GameHub({
                                     : ''
                             }`}
                         >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] sm:h-10 sm:w-10">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#E84C3D] text-[#FFFDF5] shadow-[2px_2px_0_#1A1D1A] sm:h-12 sm:w-12">
                                     <Flag
-                                        className="h-4 w-4 sm:h-5 sm:w-5"
+                                        className="h-5 w-5 sm:h-6 sm:w-6"
                                         strokeWidth={2.5}
                                     />
                                 </span>
                                 <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="truncate text-xs font-black sm:text-sm">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="truncate text-sm font-black sm:text-base md:text-lg">
                                             Red Flag or Green Flag?
                                         </span>
-                                        <span className="rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
+                                        <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[9px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[10px]">
                                             {partnerInvitedGame === 'flag'
                                                 ? 'PARTNER PICKED!'
                                                 : topGame === 'flag'
@@ -641,7 +635,7 @@ const GameHub = memo(function GameHub({
                                         </span>
                                     </div>
                                     <p
-                                        className={`truncate text-[10px] font-bold sm:text-xs ${
+                                        className={`truncate text-[11px] font-bold sm:text-xs md:text-sm ${
                                             topGame === 'flag'
                                                 ? 'text-[#FFFDF5]/90'
                                                 : 'text-[#1A1D1A]/75'
@@ -652,16 +646,12 @@ const GameHub = memo(function GameHub({
                                     </p>
                                 </div>
                             </div>
-                            <span className="shrink-0 rounded-lg border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 py-1 text-[10px] font-black text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                            <span className="shrink-0 rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-3 py-1.5 text-xs font-black text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A] sm:px-4 sm:py-2">
                                 Play
                             </span>
                         </button>
 
-                        <div
-                            className={`grid w-full grid-cols-2 sm:grid-cols-4 ${
-                                isExpanded ? 'gap-2.5 sm:gap-3 md:gap-4' : 'gap-2'
-                            }`}
-                        >
+                        <div className="grid min-h-0 w-full grow grid-cols-2 gap-2.5 sm:grid-cols-4 sm:grid-rows-2 sm:gap-3.5">
                             {GAME_CATALOG.filter((item) => item.id !== 'flag')
                                 .sort((a, b) =>
                                     a.id === topGame
@@ -684,43 +674,37 @@ const GameHub = memo(function GameHub({
                                                 onSelectGame(item.id);
                                                 setShowMenu(false);
                                             }}
-                                            className={`chikata-btn chikata-paper relative flex flex-col items-center justify-center gap-1 rounded-2xl p-2 text-center sm:p-3 md:gap-1.5 ${
+                                            className={`chikata-btn relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-center sm:gap-2 sm:p-4 md:p-5 ${
                                                 isPartnerPick || isTop
                                                     ? 'bg-[#E84C3D] text-[#FFFDF5]'
                                                     : `${item.bg} text-[#1A1D1A]`
-                                            } ${isExpanded ? 'md:p-5' : ''} ${
+                                            } ${
                                                 isCurrent
                                                     ? 'ring-2 ring-[#0F7A4D] ring-offset-1'
                                                     : ''
                                             }`}
                                         >
                                             {(isPartnerPick || isTop) && (
-                                                <span className="absolute -top-2 right-1.5 rounded-md border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[8px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[9px]">
+                                                <span className="absolute -top-2 right-2 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[9px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[1px_1px_0_#1A1D1A] sm:text-[10px]">
                                                     {isPartnerPick
                                                         ? 'PICKED!'
                                                         : 'TOP #1'}
                                                 </span>
                                             )}
-                                            <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] md:h-10 md:w-10">
+                                            <span className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#1A1D1A] bg-[#FFFDF5] text-[#1A1D1A] shadow-[2px_2px_0_#1A1D1A] sm:h-12 sm:w-12 md:h-14 md:w-14">
                                                 <Icon
-                                                    className="h-4 w-4 md:h-5 md:w-5"
+                                                    className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7"
                                                     strokeWidth={2.5}
                                                 />
                                             </span>
-                                            <span
-                                                className={`leading-tight font-black ${
-                                                    isExpanded
-                                                        ? 'text-[11px] sm:text-xs md:text-sm'
-                                                        : 'text-[11px]'
-                                                }`}
-                                            >
+                                            <span className="text-xs leading-tight font-black sm:text-sm md:text-base">
                                                 {item.name}
                                             </span>
                                             <span
-                                                className={`hidden text-[10px] leading-tight font-bold sm:block ${
-                                                    isTop
+                                                className={`hidden text-[11px] leading-tight font-bold sm:block md:text-xs ${
+                                                    isPartnerPick || isTop
                                                         ? 'text-[#FFFDF5]/90'
-                                                        : 'text-[#1A1D1A]/70'
+                                                        : 'text-[#1A1D1A]/75'
                                                 }`}
                                             >
                                                 {item.tagline}
