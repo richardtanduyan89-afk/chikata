@@ -514,7 +514,11 @@ const GameHub = memo(function GameHub({
 
             {/* Cartoon Paper Game Body */}
             <div
-                className={`chikata-paper chikata-scroll relative bg-[#FFFDF5] ${
+                className={`chikata-scroll relative bg-[#FFFDF5] ${
+                    showMenu || (activeGame !== 'mem' && activeGame !== 'tot')
+                        ? 'chikata-paper'
+                        : ''
+                } ${
                     isExpanded
                         ? 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                         : 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 lg:block lg:grow-0 lg:overflow-visible lg:px-4 lg:py-3.5'
@@ -2034,7 +2038,7 @@ const GameHub = memo(function GameHub({
                             </div>
 
                             {tot.finished ? (
-                                <div className="chikata-paper flex flex-col items-center gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-5 text-center shadow-[3px_3px_0_#1A1D1A] md:gap-5 md:p-10">
+                                <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-5 text-center shadow-[3px_3px_0_#1A1D1A] md:gap-5 md:p-10">
                                     <span className="text-xs font-black uppercase md:text-base">
                                         Compatibility Score
                                     </span>
@@ -2082,7 +2086,7 @@ const GameHub = memo(function GameHub({
                                                     type="button"
                                                     disabled={tot.myChoice !== null}
                                                     onClick={() => onPickTot(opt.key)}
-                                                    className={`chikata-btn chikata-paper flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center font-black text-[#1A1D1A] disabled:cursor-default ${
+                                                    className={`chikata-btn flex flex-col items-center justify-center gap-1.5 rounded-2xl text-center font-black text-[#1A1D1A] disabled:cursor-default ${
                                                         isExpanded
                                                             ? 'min-h-[100px] p-4 text-sm sm:text-base md:min-h-[170px] md:p-6 md:text-2xl'
                                                             : 'min-h-[76px] p-3 text-xs'
@@ -2569,7 +2573,7 @@ const GameHub = memo(function GameHub({
                                             type="button"
                                             disabled={!canFlip}
                                             onClick={() => onFlipMemory(idx)}
-                                            className={`chikata-paper flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
+                                            className={`flex aspect-square w-full items-center justify-center rounded-xl border-2 border-[#1A1D1A] font-black shadow-[2px_2px_0_#1A1D1A] transition ${
                                                 isExpanded
                                                     ? 'text-2xl sm:text-3xl md:text-5xl'
                                                     : 'text-xl sm:text-2xl'
