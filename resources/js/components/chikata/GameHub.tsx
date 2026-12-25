@@ -569,14 +569,16 @@ const GameHub = memo(function GameHub({
                     showMenu ||
                     (activeGame !== 'mem' &&
                         activeGame !== 'chess' &&
-                        activeGame !== 'ttt')
+                        activeGame !== 'ttt' &&
+                        activeGame !== 'c4')
                         ? 'chikata-paper'
                         : ''
                 } ${
                     !showMenu &&
                     (activeGame === 'mem' ||
                         activeGame === 'chess' ||
-                        activeGame === 'ttt')
+                        activeGame === 'ttt' ||
+                        activeGame === 'c4')
                         ? 'overflow-hidden p-2.5 sm:p-4'
                         : 'overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                 }`}
@@ -586,7 +588,8 @@ const GameHub = memo(function GameHub({
                         !showMenu &&
                         (activeGame === 'mem' ||
                             activeGame === 'chess' ||
-                            activeGame === 'ttt')
+                            activeGame === 'ttt' ||
+                            activeGame === 'c4')
                             ? 'flex h-full min-h-0 w-full flex-col'
                             : 'my-auto w-full'
                     }
@@ -1249,9 +1252,9 @@ const GameHub = memo(function GameHub({
                 {/* 2. Tic-Tac-Toe (Full-Height 3x3 Board Left + 3-Box Status/Score HUD Right) */}
                 {!showMenu && activeGame === 'ttt' && (
                     <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
-                        {/* Left Stage: Full-Fit 3x3 Board (zero cutoff!) */}
-                        <div className="flex min-h-0 min-w-0 grow items-center justify-center">
-                            <div className="chikata-dots grid aspect-square h-full max-h-full w-auto max-w-full grid-cols-3 grid-rows-3 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:p-3.5">
+                        {/* Left Stage: Fluid Full-Width & Full-Height 3x3 Board */}
+                        <div className="flex min-h-0 min-w-0 grow items-stretch justify-center">
+                            <div className="chikata-dots grid h-full w-full grid-cols-3 grid-rows-3 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2.5 shadow-[4px_4px_0_#1A1D1A] sm:gap-3 sm:p-3.5">
                                 {ttt.board.map((cell, idx) => {
                                     const canClick =
                                         cell === null &&
@@ -2133,74 +2136,12 @@ const GameHub = memo(function GameHub({
                     </div>
                 )}
 
-                {/* 6. Connect 4 (4-in-a-Row) */}
+                {/* 6. Connect 4 (Fluid Full-Width & Full-Height 7x6 Board Left + 3-Box HUD Right) */}
                 {!showMenu && activeGame === 'c4' && (
-                    <div
-                        className={`mx-auto flex w-full flex-col ${
-                            isExpanded
-                                ? 'max-w-xl gap-2.5 md:max-w-3xl md:gap-4'
-                                : 'gap-2'
-                        }`}
-                    >
-                        <div
-                            className={`flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] font-black shadow-[2px_2px_0_#1A1D1A] ${
-                                isExpanded
-                                    ? 'px-3 py-1.5 text-xs md:px-5 md:py-2.5 md:text-sm'
-                                    : 'px-2.5 py-1 text-[10px] sm:text-[11px]'
-                            }`}
-                        >
-                            <span className="truncate">
-                                You ({c4.myDisc === 'R' ? 'Red' : 'Yellow'}){' '}
-                                {c4.myScore}–{c4.partnerScore} {partnerLabel}
-                            </span>
-                            {c4.winner ? (
-                                <div className="flex items-center gap-1.5">
-                                    <span
-                                        className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
-                                            c4.winner === c4.myDisc
-                                                ? 'bg-[#9BE7B8]'
-                                                : c4.winner === 'draw'
-                                                  ? 'bg-[#FBE37A]'
-                                                  : 'bg-[#FFD6E8]'
-                                        }`}
-                                    >
-                                        {c4.winner === c4.myDisc
-                                            ? 'You Win!'
-                                            : c4.winner === 'draw'
-                                              ? 'Draw!'
-                                              : 'You Lose!'}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={onResetC4}
-                                        className="chikata-btn rounded-lg bg-[#FBE37A] px-2 py-0.5 text-[10px] uppercase"
-                                    >
-                                        Again
-                                    </button>
-                                </div>
-                            ) : (
-                                <span
-                                    className={`rounded-lg border-2 border-[#1A1D1A] px-2 py-0.5 text-[10px] uppercase ${
-                                        c4.turn === c4.myDisc
-                                            ? 'bg-[#9BE7B8]'
-                                            : 'bg-[#FFFDF5]'
-                                    }`}
-                                >
-                                    {c4.turn === c4.myDisc
-                                        ? 'Your Turn'
-                                        : `${partnerLabel}'s Turn`}
-                                </span>
-                            )}
-                        </div>
-
-                        <div
-                            className={`chikata-dots mx-auto w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-1.5 shadow-[4px_4px_0_#1A1D1A] sm:p-2 md:p-3 ${
-                                isExpanded
-                                    ? 'max-w-[min(268px,76vw,35dvh)] sm:max-w-[440px] md:max-w-[min(560px,64dvh)] lg:max-w-[min(640px,68dvh)]'
-                                    : 'max-w-[min(252px,78vw,36dvh)] sm:max-w-[290px]'
-                            }`}
-                        >
-                            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 md:gap-2">
+                    <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
+                        {/* Left Stage: Fluid Full-Width & Full-Height 7x6 Connect 4 Board */}
+                        <div className="flex min-h-0 min-w-0 grow items-stretch justify-center">
+                            <div className="chikata-dots grid h-full w-full grid-cols-7 grid-rows-6 gap-1.5 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2 sm:p-3">
                                 {c4.board.map((cell, idx) => {
                                     const col = idx % CONNECT4_COLS;
                                     const canDrop =
@@ -2214,22 +2155,144 @@ const GameHub = memo(function GameHub({
                                             disabled={!canDrop}
                                             onClick={() => onPlayC4(col)}
                                             aria-label={`Drop in column ${col + 1}`}
-                                            className={`aspect-square w-full rounded-full border-2 border-[#1A1D1A] transition ${
-                                                cell === 'R'
-                                                    ? 'bg-[#E84C3D] shadow-[inset_0_-3px_0_rgba(0,0,0,0.2)]'
-                                                    : cell === 'Y'
-                                                      ? 'bg-[#FBE37A] shadow-[inset_0_-3px_0_rgba(0,0,0,0.15)]'
-                                                      : canDrop
-                                                        ? 'bg-[#FFFDF5] hover:bg-[#9BE7B8]/70'
-                                                        : 'bg-[#FDF6E3]/90'
-                                            } ${
-                                                c4.lastIndex === idx
-                                                    ? 'ring-2 ring-[#FFFDF5]'
-                                                    : ''
-                                            }`}
-                                        />
+                                            className="flex h-full w-full items-center justify-center p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBE37A] disabled:cursor-default"
+                                        >
+                                            <span
+                                                className={`aspect-square h-full max-h-full max-w-full rounded-full border-2 border-[#1A1D1A] transition ${
+                                                    cell === 'R'
+                                                        ? 'bg-[#E84C3D] shadow-[inset_0_-3px_0_rgba(0,0,0,0.22)]'
+                                                        : cell === 'Y'
+                                                          ? 'bg-[#FBE37A] shadow-[inset_0_-3px_0_rgba(0,0,0,0.16)]'
+                                                          : canDrop
+                                                            ? 'cursor-pointer bg-[#FFFDF5] hover:bg-[#9BE7B8]/80'
+                                                            : 'bg-[#FDF6E3]/90'
+                                                } ${
+                                                    c4.lastIndex === idx
+                                                        ? 'ring-3 ring-[#FFFDF5]'
+                                                        : ''
+                                                }`}
+                                            />
+                                        </button>
                                     );
                                 })}
+                            </div>
+                        </div>
+
+                        {/* Right Column: 3-Box Stacked HUD (Turn Status + You Score + Partner Score) */}
+                        <div className="grid shrink-0 grid-cols-3 gap-2 sm:w-44 sm:grid-cols-1 sm:grid-rows-3 sm:gap-3 md:w-52">
+                            {/* Box 1: Accessible Turn / Winner Status */}
+                            <div
+                                role="status"
+                                aria-live="polite"
+                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    c4.winner
+                                        ? c4.winner === c4.myDisc
+                                            ? 'bg-[#9BE7B8]'
+                                            : c4.winner === 'draw'
+                                              ? 'bg-[#FBE37A]'
+                                              : 'bg-[#FFD6E8]'
+                                        : c4.turn === c4.myDisc
+                                          ? 'bg-[#9BE7B8]'
+                                          : 'bg-[#FDF6E3]'
+                                }`}
+                            >
+                                <span className="text-[10px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase">
+                                    {c4.winner ? 'Match Over' : 'Turn Status'}
+                                </span>
+                                {c4.winner ? (
+                                    <>
+                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                            {c4.winner === c4.myDisc
+                                                ? 'You Win!'
+                                                : c4.winner === 'draw'
+                                                  ? 'Draw!'
+                                                  : 'You Lose!'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={onResetC4}
+                                            className="chikata-btn mt-0.5 inline-flex items-center gap-1 rounded-xl bg-[#FBE37A] px-2.5 py-1 text-[10px] font-black uppercase sm:px-3.5 sm:py-1.5 sm:text-xs"
+                                        >
+                                            <RotateCcw
+                                                className="h-3 w-3 sm:h-3.5 sm:w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                            <span>Again</span>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-base">
+                                        {c4.turn === c4.myDisc && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[#0F7A4D]"
+                                            />
+                                        )}
+                                        <span className="truncate">
+                                            {c4.turn === c4.myDisc
+                                                ? 'Your Turn'
+                                                : `${partnerLabel}'s Turn`}
+                                        </span>
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Box 2: You Score Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    c4.turn === c4.myDisc && !c4.winner
+                                        ? 'bg-[#FBE37A] ring-2 ring-[#0F7A4D] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    <span
+                                        aria-hidden="true"
+                                        className={`h-2.5 w-2.5 rounded-full border border-[#1A1D1A] ${
+                                            c4.myDisc === 'R'
+                                                ? 'bg-[#E84C3D]'
+                                                : 'bg-[#FBE37A]'
+                                        }`}
+                                    />
+                                    <span>
+                                        You ({c4.myDisc === 'R' ? 'Red' : 'Yellow'})
+                                    </span>
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {c4.myScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Wins
+                                </span>
+                            </div>
+
+                            {/* Box 3: Partner Score Card */}
+                            <div
+                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                    c4.turn !== c4.myDisc && !c4.winner
+                                        ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
+                                        : 'bg-[#FFFDF5]'
+                                }`}
+                            >
+                                <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                    <span
+                                        aria-hidden="true"
+                                        className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#1A1D1A] ${
+                                            c4.myDisc === 'R'
+                                                ? 'bg-[#FBE37A]'
+                                                : 'bg-[#E84C3D]'
+                                        }`}
+                                    />
+                                    <span className="truncate">
+                                        {partnerLabel}
+                                    </span>
+                                </span>
+                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                    {c4.partnerScore}
+                                </span>
+                                <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
+                                    Wins
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -2478,9 +2541,9 @@ const GameHub = memo(function GameHub({
                 {/* 9. Memory Flip (Full-Height 4x4 Board Left + 3-Box Status/Score HUD Right) */}
                 {!showMenu && activeGame === 'mem' && (
                     <div className="flex h-full min-h-0 w-full flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3.5">
-                        {/* Left Stage: Full-Fit 4x4 Memory Grid (zero bottom cutoff!) */}
-                        <div className="flex min-h-0 min-w-0 grow items-center justify-center">
-                            <div className="chikata-dots grid aspect-square h-full max-h-full w-auto max-w-full grid-cols-4 grid-rows-4 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:p-3">
+                        {/* Left Stage: Fluid Full-Width & Full-Height 4x4 Memory Grid */}
+                        <div className="flex min-h-0 min-w-0 grow items-stretch justify-center">
+                            <div className="chikata-dots grid h-full w-full grid-cols-4 grid-rows-4 gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#0F7A4D] p-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:p-3">
                                 {mem.cards.map((symId, idx) => {
                                     const isMatched = mem.matched.includes(idx);
                                     const isFlipped =
