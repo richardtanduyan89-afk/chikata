@@ -598,8 +598,10 @@ export default function VideoRoom({
                                     setVolumeMenuOpen((prev) => !prev)
                                 }
                                 aria-label="Adjust call volume and sound effects"
+                                aria-expanded={volumeMenuOpen}
+                                aria-haspopup="dialog"
                                 title={`Call Volume (${partnerVolume}%)`}
-                                className={`chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] sm:h-9 sm:w-9 ${
+                                className={`chikata-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#1A1D1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBE37A] sm:h-9 sm:w-9 ${
                                     partnerVolume === 0
                                         ? 'bg-[#FFD6E8]'
                                         : 'bg-[#FFFDF5]'
@@ -619,15 +621,31 @@ export default function VideoRoom({
                             </button>
 
                             {volumeMenuOpen && (
-                                <div className="absolute top-10 right-0 z-40 flex w-56 max-w-[calc(100vw-1.25rem)] flex-col gap-3 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-3.5 shadow-[4px_4px_0_#1A1D1A] sm:top-11">
-                                    <div className="flex flex-col gap-1.5">
-                                        <div className="flex items-center justify-between text-[11px] font-black uppercase">
-                                            <span>Call Volume</span>
-                                            <span className="rounded-md border border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[10px]">
+                                <div
+                                    role="dialog"
+                                    aria-label="Audio settings"
+                                    className="chikata-panel-in absolute top-11 right-0 z-40 flex w-72 max-w-[calc(100vw-1.25rem)] flex-col gap-4 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-4 text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A] sm:w-80"
+                                >
+                                    <div className="flex flex-col gap-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <label
+                                                htmlFor="chikata-call-volume"
+                                                className="inline-flex items-center gap-2 text-xs font-black tracking-wide uppercase sm:text-[13px]"
+                                            >
+                                                <span className="flex h-6 w-6 items-center justify-center rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#9BE7B8]">
+                                                    <Volume2
+                                                        className="h-3.5 w-3.5 text-[#1A1D1A]"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                </span>
+                                                <span>Call Volume</span>
+                                            </label>
+                                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#FBE37A] px-2.5 py-0.5 text-xs font-black shadow-[1px_1px_0_#1A1D1A]">
                                                 {partnerVolume}%
                                             </span>
                                         </div>
                                         <input
+                                            id="chikata-call-volume"
                                             type="range"
                                             min={0}
                                             max={100}
@@ -639,19 +657,22 @@ export default function VideoRoom({
                                                 )
                                             }
                                             aria-label="Partner call volume"
-                                            className="h-2.5 w-full cursor-pointer appearance-none rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] accent-[#0F7A4D]"
+                                            className="h-3.5 w-full cursor-pointer appearance-none rounded-full border-2 border-[#1A1D1A] bg-[#9BE7B8] accent-[#0F7A4D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A4D]"
                                         />
-                                        <div className="flex justify-between gap-1 pt-0.5">
+                                        <div className="grid grid-cols-3 gap-2 pt-0.5">
                                             {[0, 50, 100].map((preset) => (
                                                 <button
                                                     key={preset}
                                                     type="button"
+                                                    aria-pressed={
+                                                        partnerVolume === preset
+                                                    }
                                                     onClick={() =>
                                                         setPartnerVolume(preset)
                                                     }
-                                                    className={`flex-1 rounded-lg border-2 border-[#1A1D1A] py-0.5 text-[10px] font-black uppercase ${
+                                                    className={`min-h-9 cursor-pointer rounded-xl border-2 border-[#1A1D1A] py-1.5 text-xs font-black uppercase transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F7A4D] ${
                                                         partnerVolume === preset
-                                                            ? 'bg-[#FBE37A]'
+                                                            ? 'bg-[#FBE37A] shadow-[2px_2px_0_#1A1D1A]'
                                                             : 'bg-[#FDF6E3] hover:bg-[#FFFDF5]'
                                                     }`}
                                                 >
@@ -665,14 +686,20 @@ export default function VideoRoom({
 
                                     <div className="h-0.5 w-full bg-[#1A1D1A]/15" />
 
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-[11px] font-black uppercase">
-                                            Sound Effects
-                                        </span>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="flex flex-col">
+                                            <span className="text-xs font-black tracking-wide uppercase sm:text-[13px]">
+                                                Sound Effects
+                                            </span>
+                                            <span className="text-[11px] font-bold text-[#1A1D1A]/65">
+                                                Clicks, matches &amp; games
+                                            </span>
+                                        </div>
                                         <button
                                             type="button"
+                                            aria-pressed={!isSoundMuted}
                                             onClick={onToggleSound}
-                                            className={`chikata-btn rounded-lg px-2.5 py-1 text-[10px] font-black uppercase ${
+                                            className={`chikata-btn min-h-9 min-w-16 rounded-xl px-3.5 py-1.5 text-xs font-black uppercase ${
                                                 isSoundMuted
                                                     ? 'bg-[#FFD6E8]'
                                                     : 'bg-[#9BE7B8]'
@@ -693,8 +720,10 @@ export default function VideoRoom({
                                         setReportMenuOpen((prev) => !prev)
                                     }
                                     aria-label="Report user"
+                                    aria-expanded={reportMenuOpen}
+                                    aria-haspopup="menu"
                                     title="Report user"
-                                    className="chikata-btn inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF5] text-[11px] font-extrabold text-[#1A1D1A] uppercase sm:h-9 sm:w-auto sm:px-3 sm:text-xs"
+                                    className="chikata-btn inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#FFFDF5] text-[11px] font-extrabold text-[#1A1D1A] uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBE37A] sm:h-9 sm:w-auto sm:px-3 sm:text-xs"
                                 >
                                     <Flag
                                         className="h-4 w-4 text-[#E84C3D]"
@@ -706,27 +735,56 @@ export default function VideoRoom({
                                 </button>
 
                                 {reportMenuOpen && (
-                                    <div className="absolute top-10 right-0 z-30 flex w-44 flex-col gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-2 shadow-[4px_4px_0_#1A1D1A] sm:top-11">
-                                        {(
-                                            [
-                                                ['inappropriate', 'Inappropriate'],
-                                                ['harassment', 'Harassment'],
-                                                ['spam', 'Spam'],
-                                                ['other', 'Other'],
-                                            ] as [ReportReason, string][]
-                                        ).map(([value, label]) => (
-                                            <button
-                                                key={value}
-                                                type="button"
-                                                onClick={() => {
-                                                    setReportMenuOpen(false);
-                                                    void onReport(value);
-                                                }}
-                                                className="rounded-xl px-3 py-2 text-left text-xs font-bold text-[#1A1D1A] transition hover:bg-[#FFD6E8]"
-                                            >
-                                                {label}
-                                            </button>
-                                        ))}
+                                    <div
+                                        role="menu"
+                                        aria-label="Report stranger reasons"
+                                        className="chikata-panel-in absolute top-11 right-0 z-40 flex w-64 max-w-[calc(100vw-1.25rem)] flex-col gap-2 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] p-3.5 text-[#1A1D1A] shadow-[5px_5px_0_#1A1D1A]"
+                                    >
+                                        <div className="border-b-2 border-[#1A1D1A]/15 pb-2">
+                                            <div className="flex items-center gap-2 text-xs font-black tracking-wide text-[#E84C3D] uppercase sm:text-[13px]">
+                                                <span className="flex h-6 w-6 items-center justify-center rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8]">
+                                                    <Flag
+                                                        className="h-3.5 w-3.5 text-[#E84C3D]"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                </span>
+                                                <span>Report Stranger</span>
+                                            </div>
+                                            <p className="mt-1 text-[11px] leading-snug font-bold text-[#1A1D1A]/70">
+                                                Ends call &amp; blocks this user
+                                                immediately.
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1.5">
+                                            {(
+                                                [
+                                                    [
+                                                        'inappropriate',
+                                                        'Inappropriate / Nudity',
+                                                    ],
+                                                    [
+                                                        'harassment',
+                                                        'Harassment / Abuse',
+                                                    ],
+                                                    ['spam', 'Spam / Bot'],
+                                                    ['other', 'Other Reason'],
+                                                ] as [ReportReason, string][]
+                                            ).map(([value, label]) => (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    role="menuitem"
+                                                    onClick={() => {
+                                                        setReportMenuOpen(false);
+                                                        void onReport(value);
+                                                    }}
+                                                    className="min-h-10 cursor-pointer rounded-xl border-2 border-[#1A1D1A]/20 bg-[#FDF6E3] px-3.5 py-2 text-left text-xs font-black text-[#1A1D1A] transition hover:border-[#1A1D1A] hover:bg-[#FFD6E8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E84C3D] sm:text-[13px]"
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
                             </div>

@@ -142,9 +142,14 @@ export default function ChatBox({
                     {canSend && (
                         <ChikataActionPill
                             tone="yellow"
-                            size="sm"
+                            size="md"
                             disabled={sending || outOfTopics}
                             onClick={() => void sendIcebreaker()}
+                            aria-label={
+                                outOfTopics
+                                    ? 'Out of topics for this call'
+                                    : 'Send a random Pinoy icebreaker topic'
+                            }
                             title={
                                 outOfTopics
                                     ? 'Out of topics for this call'
@@ -152,7 +157,7 @@ export default function ChatBox({
                             }
                             icon={
                                 <Sparkles
-                                    className="h-3.5 w-3.5 text-[#0F7A4D]"
+                                    className="h-4 w-4 text-[#0F7A4D]"
                                     strokeWidth={2.75}
                                 />
                             }
@@ -218,6 +223,33 @@ export default function ChatBox({
 
                     const isSelf = msg.sender === 'self';
                     const isTopic = msg.text.startsWith('Topic: ');
+                    if (isTopic) {
+                        const topicBody = msg.text.slice(7);
+                        return (
+                            <div
+                                key={msg.id}
+                                className="flex flex-col gap-1 py-1"
+                            >
+                                <div className="w-full rounded-2xl border-2 border-[#1A1D1A] bg-[#FBE37A] p-3.5 text-[#1A1D1A] shadow-[3px_3px_0_#1A1D1A]">
+                                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFFDF5] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase">
+                                            <Sparkles
+                                                className="h-3 w-3 text-[#0F7A4D]"
+                                                strokeWidth={2.75}
+                                            />
+                                            <span>Icebreaker Topic</span>
+                                        </span>
+                                        <span className="text-[10px] font-extrabold text-[#1A1D1A]/65">
+                                            {isSelf ? 'You' : msg.nickname}
+                                        </span>
+                                    </div>
+                                    <p className="text-[15px] leading-snug font-black break-words text-[#1A1D1A]">
+                                        {topicBody}
+                                    </p>
+                                </div>
+                            </div>
+                        );
+                    }
                     return (
                         <div
                             key={msg.id}
@@ -229,12 +261,10 @@ export default function ChatBox({
                                 {isSelf ? 'You' : msg.nickname}
                             </span>
                             <div
-                                className={`max-w-[85%] rounded-2xl border-2 border-[#1A1D1A] px-3 py-2 text-sm leading-snug font-semibold break-words shadow-[2px_2px_0_#1A1D1A] ${
-                                    isTopic
-                                        ? 'bg-[#FBE37A] font-extrabold text-[#1A1D1A]'
-                                        : isSelf
-                                          ? 'rounded-tr-sm bg-[#9BE7B8] text-[#1A1D1A]'
-                                          : 'rounded-tl-sm bg-[#FDF6E3] text-[#1A1D1A]'
+                                className={`max-w-[85%] rounded-2xl border-2 border-[#1A1D1A] px-3.5 py-2 text-sm leading-snug font-semibold break-words shadow-[2px_2px_0_#1A1D1A] ${
+                                    isSelf
+                                        ? 'rounded-tr-sm bg-[#9BE7B8] text-[#1A1D1A]'
+                                        : 'rounded-tl-sm bg-[#FDF6E3] text-[#1A1D1A]'
                                 }`}
                             >
                                 {msg.text}
