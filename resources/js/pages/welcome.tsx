@@ -30,9 +30,11 @@ function ActiveChikataSession({
     broadcastConfig,
     theme,
     onSelectTheme,
+    splashDone,
 }: WelcomeProps & {
     theme: ChikataThemeId;
     onSelectTheme: (next: ChikataThemeId) => void;
+    splashDone: boolean;
 }) {
     const {
         status,
@@ -166,6 +168,7 @@ function ActiveChikataSession({
             onlineCount={onlineCount}
             isStarting={status === 'requesting_media'}
             error={mediaError}
+            splashDone={splashDone}
             onStart={startChat}
         />
     );
@@ -244,6 +247,7 @@ export default function Welcome({
                     broadcastConfig={broadcastConfig}
                     theme={theme}
                     onSelectTheme={setTheme}
+                    splashDone={!showSplash}
                 />
             )}
         </>

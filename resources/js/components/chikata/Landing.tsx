@@ -106,6 +106,7 @@ interface LandingProps {
     onlineCount: number;
     isStarting: boolean;
     error: string | null;
+    splashDone?: boolean;
     onStart: (profile: StartChatProfile) => void;
 }
 
@@ -115,6 +116,7 @@ export default function Landing({
     onlineCount,
     isStarting,
     error,
+    splashDone = true,
     onStart,
 }: LandingProps) {
     const themeConfig = getThemeConfig(theme);
@@ -631,19 +633,9 @@ export default function Landing({
                     <button
                         type="submit"
                         disabled={isStarting || nickname.trim().length < 2}
-                        className={`chikata-btn mt-2 flex min-h-12 w-full items-center justify-center rounded-xl px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60 ${
-                            themeConfig.isChristmas
-                                ? 'bg-[repeating-linear-gradient(-45deg,#E84C3D_0px,#E84C3D_12px,#FFFDF5_12px,#FFFDF5_22px)]'
-                                : 'bg-[#E84C3D]'
-                        }`}
+                        className="chikata-btn mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-[#E84C3D] px-5 py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        <span
-                            className={`inline-flex items-center gap-2 text-sm font-black tracking-wide text-[#FFFDF5] uppercase ${
-                                themeConfig.isChristmas
-                                    ? 'rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-3.5 py-1 shadow-[2px_2px_0_#1A1D1A]'
-                                    : ''
-                            }`}
-                        >
+                        <span className="inline-flex items-center gap-2 text-sm font-black tracking-wide text-[#FFFDF5] uppercase">
                             <Video className="h-4 w-4" strokeWidth={2.5} />
                             <span>
                                 {isStarting
@@ -817,8 +809,8 @@ export default function Landing({
                     </div>
                 </div>
             )}
-            {/* Friendly, Plain-Language 18+ Age & Safety Notice on Arrival */}
-            {!ageConfirmed && (
+            {/* Friendly, Plain-Language 18+ Age & Safety Notice (appears only AFTER splash loading screen finishes) */}
+            {splashDone && !ageConfirmed && (
                 <div
                     role="dialog"
                     aria-modal="true"
