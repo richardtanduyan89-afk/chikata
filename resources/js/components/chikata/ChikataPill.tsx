@@ -17,15 +17,6 @@ const TONE_CLASSES: Record<ChikataPillTone, string> = {
     coral: 'bg-[#E84C3D] text-[#FFFDF5]',
 };
 
-const ICON_BADGE_TONES: Record<ChikataPillTone, string> = {
-    cream: 'bg-[#FBE37A] text-[#1A1D1A]',
-    yellow: 'bg-[#FFFDF5] text-[#1A1D1A]',
-    mint: 'bg-[#FFFDF5] text-[#1A1D1A]',
-    sky: 'bg-[#FFFDF5] text-[#1A1D1A]',
-    pink: 'bg-[#FFFDF5] text-[#1A1D1A]',
-    coral: 'bg-[#FFFDF5] text-[#E84C3D]',
-};
-
 interface ChikataPillBaseProps {
     icon?: ReactNode;
     children: ReactNode;
@@ -37,8 +28,8 @@ interface ChikataPillBaseProps {
 }
 
 /**
- * Shared accessible cartoon-paper header pill/label with a framed icon slot
- * for crisp readability, high contrast, and generous icon breathing room.
+ * Shared accessible cartoon-paper header pill/label with clean direct icon placement,
+ * crisp readability, high contrast, and balanced padding.
  */
 export function ChikataPill({
     icon,
@@ -50,12 +41,8 @@ export function ChikataPill({
 }: ChikataPillBaseProps) {
     const sizeClasses =
         size === 'sm'
-            ? icon
-                ? 'gap-2 py-1 pl-1.5 pr-3 text-[11px] sm:text-xs'
-                : 'gap-1.5 px-3 py-1 text-[11px] sm:text-xs'
-            : icon
-              ? 'gap-2.5 py-1.5 pl-2 pr-3.5 text-xs sm:text-[13px]'
-              : 'gap-2 px-3.5 py-1.5 text-xs sm:text-[13px]';
+            ? 'gap-2 px-3 py-1.5 text-[11px] sm:text-xs'
+            : 'gap-2 px-3.5 py-2 text-xs sm:text-[13px]';
 
     return (
         <div
@@ -66,9 +53,7 @@ export function ChikataPill({
             {icon && (
                 <span
                     aria-hidden="true"
-                    className={`flex shrink-0 items-center justify-center rounded-lg border-[1.5px] border-[#1A1D1A] ${
-                        size === 'sm' ? 'h-5 w-5' : 'h-6 w-6'
-                    } ${ICON_BADGE_TONES[tone]}`}
+                    className="flex shrink-0 items-center justify-center"
                 >
                     {icon}
                 </span>
@@ -83,7 +68,7 @@ interface ChikataActionPillProps
         Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className'> {}
 
 /**
- * Shared accessible interactive button pill with framed icon slot,
+ * Shared accessible interactive button pill with clean direct icon placement,
  * generous touch padding, and keyboard focus ring.
  */
 export function ChikataActionPill({
@@ -98,12 +83,8 @@ export function ChikataActionPill({
 }: ChikataActionPillProps) {
     const sizeClasses =
         size === 'sm'
-            ? icon
-                ? 'gap-2 py-1.5 pl-2 pr-3 text-[11px] sm:text-xs'
-                : 'gap-1.5 px-3 py-1.5 text-[11px] sm:text-xs'
-            : icon
-              ? 'gap-2.5 py-2 pl-2.5 pr-4 text-xs sm:text-[13px]'
-              : 'gap-2 px-4 py-2 text-xs sm:text-[13px]';
+            ? 'gap-2 px-3 py-1.5 text-[11px] sm:text-xs'
+            : 'gap-2 px-4 py-2 text-xs sm:text-[13px]';
 
     return (
         <button
@@ -116,9 +97,7 @@ export function ChikataActionPill({
             {icon && (
                 <span
                     aria-hidden="true"
-                    className={`flex shrink-0 items-center justify-center rounded-lg border-[1.5px] border-[#1A1D1A] ${
-                        size === 'sm' ? 'h-5 w-5' : 'h-6 w-6'
-                    } ${ICON_BADGE_TONES[tone]}`}
+                    className="flex shrink-0 items-center justify-center"
                 >
                     {icon}
                 </span>

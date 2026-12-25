@@ -454,7 +454,7 @@ const GameHub = memo(function GameHub({
                             size="md"
                             icon={
                                 <Dices
-                                    className="h-4 w-4 text-[#1A1D1A]"
+                                    className="h-[18px] w-[18px] text-[#0F7A4D]"
                                     strokeWidth={2.5}
                                 />
                             }
