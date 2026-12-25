@@ -1,4 +1,12 @@
-import { Camera, CameraOff, HelpCircle, Video, X } from 'lucide-react';
+import {
+    Camera,
+    CameraOff,
+    Check,
+    HelpCircle,
+    ShieldAlert,
+    Video,
+    X,
+} from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import ChikataLogo from '@/components/chikata/ChikataLogo';
 import { ChikataPill } from '@/components/chikata/ChikataPill';
@@ -113,6 +121,17 @@ export default function Landing({
     const [nickname, setNickname] = useState('');
     const [nicknameError, setNicknameError] = useState<string | null>(null);
     const [showAbout, setShowAbout] = useState(false);
+    const [ageConfirmed, setAgeConfirmed] = useState<boolean>(() => {
+        if (typeof window === 'undefined') {
+            return true;
+        }
+        try {
+            return window.sessionStorage.getItem('chikata_age_ok') === '1';
+        } catch {
+            return false;
+        }
+    });
+    const [underAgeBlocked, setUnderAgeBlocked] = useState(false);
     const [gender, setGender] = useState<PeerGender>('other');
     const [prefer, setPrefer] = useState<MeetPreference>('any');
     const [tagInput, setTagInput] = useState('');
@@ -120,6 +139,16 @@ export default function Landing({
     const [previewStream, setPreviewStream] = useState<MediaStream | null>(null);
     const [previewError, setPreviewError] = useState<string | null>(null);
     const previewVideoRef = useRef<HTMLVideoElement | null>(null);
+
+    const handleConfirmAdult = () => {
+        setUnderAgeBlocked(false);
+        setAgeConfirmed(true);
+        try {
+            window.sessionStorage.setItem('chikata_age_ok', '1');
+        } catch {
+            // Ignore storage errors in private browsing
+        }
+    };
 
     const stopPreview = () => {
         if (previewStream) {
@@ -785,6 +814,131 @@ export default function Landing({
                                 </div>
                             </article>
                         </div>
+                    </div>
+                </div>
+            )}
+            {/* Friendly, Plain-Language 18+ Age & Safety Notice on Arrival */}
+            {!ageConfirmed && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Age and safety reminder"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-[2px] sm:p-4"
+                >
+                    <div className="chikata-panel chikata-panel-in relative flex w-full max-w-md flex-col overflow-hidden rounded-3xl bg-[#FFFDF5] text-[#1A1D1A]">
+                        <div className="chikata-dots flex items-center justify-between border-b-2 border-[#1A1D1A] bg-[var(--chikata-primary)] px-4 py-3 sm:px-5">
+                            <ChikataPill
+                                tone="yellow"
+                                size="md"
+                                icon={
+                                    <ShieldAlert
+                                        className="h-4 w-4 text-[#E84C3D]"
+                                        strokeWidth={2.75}
+                                    />
+                                }
+                            >
+                                Before You Enter
+                            </ChikataPill>
+                            <span className="rounded-lg border-2 border-[#1A1D1A] bg-[#E84C3D] px-2.5 py-1 text-xs font-black text-[#FFFDF5] uppercase shadow-[2px_2px_0_#1A1D1A]">
+                                18+ Only
+                            </span>
+                        </div>
+
+                        {underAgeBlocked ? (
+                            <div className="flex flex-col items-center gap-3 p-5 text-center sm:p-6">
+                                <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] shadow-[3px_3px_0_#1A1D1A]">
+                                    <ShieldAlert
+                                        className="h-7 w-7 text-[#E84C3D]"
+                                        strokeWidth={2.5}
+                                    />
+                                </span>
+                                <h2 className="text-base font-black text-[#1A1D1A] sm:text-lg">
+                                    Sorry! Chikata is for 18+ Only
+                                </h2>
+                                <p className="text-xs leading-relaxed font-bold text-[#1A1D1A]/80 sm:text-sm">
+                                    Because this site connects you to random
+                                    people on live video, you need to be at
+                                    least 18 years old to join. Please close
+                                    this tab and stay safe online!
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setUnderAgeBlocked(false)}
+                                    className="mt-1 cursor-pointer text-xs font-extrabold text-[#1A1D1A]/60 underline hover:text-[#1A1D1A]"
+                                >
+                                    Pressed by mistake? Go back
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex flex-col gap-3.5 p-5 sm:p-6">
+                                <div>
+                                    <h2 className="text-base font-black text-[#1A1D1A] sm:text-lg">
+                                        Quick Age &amp; Safety Check
+                                    </h2>
+                                    <p className="mt-1 text-xs leading-relaxed font-semibold text-[#1A1D1A]/75 sm:text-sm">
+                                        Chikata is a live random video chat for
+                                        adults. Please read these simple rules
+                                        first:
+                                    </p>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FFD6E8] p-3">
+                                        <p className="text-xs font-black text-[#1A1D1A] sm:text-[13px]">
+                                            1. Adults Only (18 years old &amp; up)
+                                        </p>
+                                        <p className="mt-0.5 text-xs leading-snug font-semibold text-[#1A1D1A]/80">
+                                            If you are under 18, please leave
+                                            this page. Minors are not allowed on
+                                            Chikata.
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#FDF6E3] p-3">
+                                        <p className="text-xs font-black text-[#1A1D1A] sm:text-[13px]">
+                                            2. Keep it Respectful on Camera
+                                        </p>
+                                        <p className="mt-0.5 text-xs leading-snug font-semibold text-[#1A1D1A]/80">
+                                            No nudity, no showing private parts,
+                                            and no bullying. Violators will be
+                                            reported and banned right away.
+                                        </p>
+                                    </div>
+
+                                    <div className="rounded-2xl border-2 border-[#1A1D1A] bg-[#A8DCFF]/60 p-3">
+                                        <p className="text-xs font-black text-[#1A1D1A] sm:text-[13px]">
+                                            3. Protect Your Privacy
+                                        </p>
+                                        <p className="mt-0.5 text-xs leading-snug font-semibold text-[#1A1D1A]/80">
+                                            Never share your home address, phone
+                                            number, school, or money with
+                                            strangers.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+                                    <button
+                                        type="button"
+                                        onClick={() => setUnderAgeBlocked(true)}
+                                        className="chikata-btn order-2 flex-1 rounded-xl bg-[#FFD6E8] px-4 py-2.5 text-xs font-black text-[#1A1D1A] uppercase sm:order-1"
+                                    >
+                                        I&apos;m Under 18
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={handleConfirmAdult}
+                                        className="chikata-btn order-1 inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#9BE7B8] px-4 py-2.5 text-xs font-black text-[#1A1D1A] uppercase sm:order-2"
+                                    >
+                                        <Check
+                                            className="h-4 w-4"
+                                            strokeWidth={3}
+                                        />
+                                        <span>I&apos;m 18+ &amp; Agree</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
