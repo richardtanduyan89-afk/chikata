@@ -260,13 +260,27 @@ export default function Landing({
                 <path d="M0,0 L1200,0 L1200,10 Q1185,24 1170,10 Q1155,24 1140,10 Q1125,24 1110,10 Q1095,24 1080,10 Q1065,24 1050,10 Q1035,24 1020,10 Q1005,24 990,10 Q975,24 960,10 Q945,24 930,10 Q915,24 900,10 Q885,24 870,10 Q855,24 840,10 Q825,24 810,10 Q795,24 780,10 Q765,24 750,10 Q735,24 720,10 Q705,24 690,10 Q675,24 660,10 Q645,24 630,10 Q615,24 600,10 Q585,24 570,10 Q555,24 540,10 Q525,24 510,10 Q495,24 480,10 Q465,24 450,10 Q435,24 420,10 Q405,24 390,10 Q375,24 360,10 Q345,24 330,10 Q315,24 300,10 Q285,24 270,10 Q255,24 240,10 Q225,24 210,10 Q195,24 180,10 Q165,24 150,10 Q135,24 120,10 Q105,24 90,10 Q75,24 60,10 Q45,24 30,10 Q15,24 0,10 Z" />
             </svg>
 
-            {/* Cartoon-Paper CHIKATA Title Logo */}
-            <header className="relative z-10 mb-1 flex flex-col items-center sm:-mt-2 sm:mb-3">
+            {/* Cartoon-Paper CHIKATA Title Logo + Trust Strip */}
+            <header className="relative z-10 mb-0.5 flex flex-col items-center gap-2 sm:-mt-2 sm:mb-1.5">
                 <h1 className="sr-only">
                     Chikata — Free Pinoy &amp; Bisaya Random Video Chat &amp;
                     Mini-Games
                 </h1>
                 <ChikataLogo showSantaHat={themeConfig.isChristmas} />
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {[
+                        { text: 'Pinoy & Bisaya', bg: 'bg-[#FBE37A]' },
+                        { text: 'No Login Needed', bg: 'bg-[#9BE7B8]' },
+                        { text: '10 Synced Games', bg: 'bg-[#A8DCFF]' },
+                    ].map((pill) => (
+                        <span
+                            key={pill.text}
+                            className={`rounded-full border-2 border-[#1A1D1A] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-[#1A1D1A] uppercase shadow-[2px_2px_0_#1A1D1A] sm:text-[11px] ${pill.bg}`}
+                        >
+                            {pill.text}
+                        </span>
+                    ))}
+                </div>
             </header>
 
             {/* Center Playable Paper Panel */}
@@ -453,12 +467,17 @@ export default function Landing({
 
                     {/* Nickname (Required) */}
                     <div className="flex flex-col gap-1.5">
-                        <label
-                            htmlFor="chikata-nickname"
-                            className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase"
-                        >
-                            Nickname <span className="text-[#E84C3D]">*</span>
-                        </label>
+                        <div className="flex items-center justify-between">
+                            <label
+                                htmlFor="chikata-nickname"
+                                className="text-xs font-black tracking-wide text-[#1A1D1A] uppercase"
+                            >
+                                Nickname <span className="text-[#E84C3D]">*</span>
+                            </label>
+                            <span className="text-[10px] font-bold text-[#1A1D1A]/45">
+                                {nickname.trim().length}/30
+                            </span>
+                        </div>
                         <input
                             id="chikata-nickname"
                             type="text"
@@ -473,7 +492,7 @@ export default function Landing({
                                 }
                             }}
                             placeholder="Enter your nickname"
-                            className="w-full rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3.5 py-2.5 text-base font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:bg-white focus:outline-none sm:text-sm"
+                            className="chikata-input w-full rounded-xl bg-[#FDF6E3] px-3.5 py-2.5 text-base font-semibold text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:outline-none sm:text-sm"
                         />
                         {nicknameError && (
                             <p className="text-xs font-bold text-[#E84C3D]">
@@ -502,20 +521,25 @@ export default function Landing({
 
                     {/* Interests (Optional) */}
                     <div className="flex flex-col gap-1.5">
-                        <label
-                            htmlFor="chikata-interests"
-                            className="text-xs font-bold tracking-wide text-[#1A1D1A] uppercase"
-                        >
-                            Interests{' '}
-                            <span className="font-semibold text-[#1A1D1A]/50 normal-case">
-                                (optional)
+                        <div className="flex items-center justify-between">
+                            <label
+                                htmlFor="chikata-interests"
+                                className="text-xs font-black tracking-wide text-[#1A1D1A] uppercase"
+                            >
+                                Interests{' '}
+                                <span className="font-semibold text-[#1A1D1A]/50 normal-case">
+                                    (optional)
+                                </span>
+                            </label>
+                            <span className="text-[10px] font-bold text-[#1A1D1A]/45">
+                                {interests.length}/8
                             </span>
-                        </label>
-                        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border-2 border-[#1A1D1A] bg-[#FDF6E3] px-3 py-2 focus-within:bg-white">
+                        </div>
+                        <div className="chikata-input flex flex-wrap items-center gap-1.5 rounded-xl bg-[#FDF6E3] px-3 py-2">
                             {interests.map((tag, index) => (
                                 <span
                                     key={tag}
-                                    className={`inline-flex items-center gap-1 rounded-lg border-[1.5px] border-[#1A1D1A] px-2 py-0.5 text-xs font-bold text-[#1A1D1A] ${
+                                    className={`inline-flex items-center gap-1 rounded-lg border-[1.5px] border-[#1A1D1A] px-2 py-0.5 text-xs font-extrabold text-[#1A1D1A] shadow-[1px_1px_0_#1A1D1A] ${
                                         TAG_COLORS[index % TAG_COLORS.length]
                                     }`}
                                 >
@@ -538,12 +562,40 @@ export default function Landing({
                                 onKeyDown={handleTagKeyDown}
                                 placeholder={
                                     interests.length === 0
-                                        ? 'OPM, gaming, kape...'
+                                        ? 'Type & press Enter...'
                                         : ''
                                 }
                                 className="min-w-24 grow bg-transparent py-0.5 text-base font-medium text-[#1A1D1A] placeholder:text-[#1A1D1A]/40 focus:outline-none sm:text-sm"
                             />
                         </div>
+                        {interests.length < 8 && (
+                            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                {['OPM', 'Kape', 'Gaming', 'Chika', 'Anime'].map(
+                                    (preset) => {
+                                        const added = interests.some(
+                                            (i) =>
+                                                i.toLowerCase() ===
+                                                preset.toLowerCase(),
+                                        );
+                                        if (added) {
+                                            return null;
+                                        }
+                                        return (
+                                            <button
+                                                key={preset}
+                                                type="button"
+                                                onClick={() =>
+                                                    addInterest(preset)
+                                                }
+                                                className="cursor-pointer rounded-lg border-[1.5px] border-[#1A1D1A]/35 bg-[#FDF6E3] px-2 py-0.5 text-[10px] font-extrabold text-[#1A1D1A]/75 transition hover:border-[#1A1D1A] hover:bg-[#FBE37A] hover:text-[#1A1D1A]"
+                                            >
+                                                + {preset}
+                                            </button>
+                                        );
+                                    },
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     <button
@@ -609,7 +661,7 @@ export default function Landing({
                             </button>
                         </div>
 
-                        <div className="flex flex-col gap-4 overflow-y-auto p-4 sm:p-6">
+                        <div className="chikata-scroll flex flex-col gap-4 overflow-y-auto p-4 sm:p-6">
                             <article>
                                 <h2 className="text-sm font-black tracking-tight text-[#0F7A4D] uppercase sm:text-base">
                                     What is Chikata?
@@ -629,6 +681,10 @@ export default function Landing({
                                 </h3>
                                 <div className="mt-2 flex flex-wrap gap-1.5">
                                     {[
+                                        {
+                                            name: 'Red or Green Flag (Original)',
+                                            bg: 'bg-[#E84C3D] text-[#FFFDF5]',
+                                        },
                                         {
                                             name: 'Pinoy Henyo',
                                             bg: 'bg-[#A8DCFF]',
@@ -706,7 +762,7 @@ export default function Landing({
                                             Yes! Chikata runs in Chrome, Safari,
                                             and Edge on both phones and
                                             desktops, with built-in chat topics,
-                                            live speaking indicators, and 9
+                                            live speaking indicators, and 10
                                             synced mini-games.
                                         </p>
                                     </div>

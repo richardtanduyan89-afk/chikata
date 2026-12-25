@@ -149,7 +149,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    opacity: 0.14;
+    opacity: 0.085;
     mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
     background-repeat: repeat;
@@ -157,7 +157,7 @@
 
 .chikata-dots {
     background-image: radial-gradient(
-        rgba(255, 253, 245, 0.14) 1.5px,
+        rgba(255, 253, 245, 0.16) 1.5px,
         transparent 1.5px
     );
     background-size: 20px 20px;
@@ -168,23 +168,65 @@
     box-shadow: 6px 6px 0 #1a1d1a;
 }
 
+.chikata-input {
+    border: 2px solid #1a1d1a;
+    box-shadow: inset 0 2px 0 rgba(26, 29, 26, 0.06);
+    transition:
+        background-color 140ms ease,
+        box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chikata-input:focus,
+.chikata-input:focus-within {
+    background-color: #ffffff;
+    box-shadow: 3px 3px 0 #1a1d1a;
+}
+
 .chikata-btn {
+    cursor: pointer;
     border: 2px solid #1a1d1a;
     box-shadow: 3px 3px 0 #1a1d1a;
     transition:
-        transform 100ms ease,
-        box-shadow 100ms ease,
-        background-color 120ms ease;
+        transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 140ms ease,
+        filter 140ms ease;
 }
 
 .chikata-btn:hover:not(:disabled) {
     transform: translate(-1px, -1px);
     box-shadow: 4px 4px 0 #1a1d1a;
+    filter: brightness(1.02);
 }
 
 .chikata-btn:active:not(:disabled) {
     transform: translate(2px, 2px);
     box-shadow: 1px 1px 0 #1a1d1a;
+}
+
+/* Custom thin cartoon scrollbar for ChatBox, GameHub & Modals */
+.chikata-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(26, 29, 26, 0.28) transparent;
+}
+
+.chikata-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.chikata-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.chikata-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(26, 29, 26, 0.24);
+    border-radius: 9999px;
+}
+
+.chikata-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(26, 29, 26, 0.42);
 }
 
 /* Smooth GPU-composited falling cartoon leaves */

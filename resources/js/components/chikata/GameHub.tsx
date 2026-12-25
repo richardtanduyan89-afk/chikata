@@ -543,7 +543,7 @@ const GameHub = memo(function GameHub({
 
             {/* Cartoon Paper Game Body */}
             <div
-                className={`chikata-paper relative bg-[#FFFDF5] ${
+                className={`chikata-paper chikata-scroll relative bg-[#FFFDF5] ${
                     isExpanded
                         ? 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 sm:px-6 sm:py-5'
                         : 'flex min-h-0 grow flex-col overflow-y-auto px-3 py-2.5 lg:block lg:grow-0 lg:overflow-visible lg:px-4 lg:py-3.5'

@@ -1005,14 +1005,23 @@ export default function VideoRoom({
                                         </>
                                     ) : (
                                         <>
-                                            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[4px_4px_0_#1A1D1A]">
-                                                <Loader2 className="h-7 w-7 animate-spin text-[#1A1D1A]" />
+                                            <div className="relative flex h-16 w-16 items-center justify-center">
+                                                <span className="absolute inset-0 animate-ping rounded-2xl bg-[#9BE7B8]/55" />
+                                                <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#1A1D1A] bg-[#9BE7B8] shadow-[4px_4px_0_#1A1D1A]">
+                                                    <Loader2 className="h-7 w-7 animate-spin text-[#1A1D1A]" />
+                                                </div>
                                             </div>
-                                            <p className="text-sm font-extrabold text-[#1A1D1A]">
-                                                {status === 'connecting'
-                                                    ? connectionDetail
-                                                    : 'Searching for a match...'}
-                                            </p>
+                                            <div className="flex flex-col items-center gap-1">
+                                                <p className="text-sm font-black text-[#1A1D1A]">
+                                                    {status === 'connecting'
+                                                        ? connectionDetail
+                                                        : 'Searching for a match...'}
+                                                </p>
+                                                <span className="rounded-full border border-[#1A1D1A]/20 bg-[#FFFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#1A1D1A]/65">
+                                                    {Math.max(1, onlineCount)}{' '}
+                                                    online right now
+                                                </span>
+                                            </div>
                                         </>
                                     )}
                                 </div>
@@ -1210,7 +1219,7 @@ export default function VideoRoom({
 
                 {/* Bottom Playable Control Dock — zero horizontal clipping on 320px+ phones & tablets */}
                 <div className="flex shrink-0 justify-center pt-0.5">
-                    <div className="flex max-w-full items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-1.5 pt-1.5 pb-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:px-3 sm:pt-2.5 sm:pb-3 sm:shadow-[5px_5px_0_#1A1D1A] md:gap-3">
+                    <div className="chikata-paper relative flex max-w-full items-center gap-1 rounded-2xl border-2 border-[#1A1D1A] bg-[#FFFDF5] px-2 pt-1.5 pb-2 shadow-[4px_4px_0_#1A1D1A] sm:gap-2.5 sm:rounded-3xl sm:px-3.5 sm:pt-2.5 sm:pb-3 sm:shadow-[6px_6px_0_#1A1D1A] md:gap-3">
                         {status === 'ready' ? (
                             <button
                                 type="button"
