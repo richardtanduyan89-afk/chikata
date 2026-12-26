@@ -1919,7 +1919,9 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     setStatus('disconnected');
                     setMessages((prev) => [
                         ...prev,
-                        createSystemMessage('Stranger disconnected.'),
+                        createSystemMessage(
+                            'Stranger disconnected. Finding next match...',
+                        ),
                     ]);
                 },
             );
@@ -2283,6 +2285,17 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             skipLockRef.current = false;
         }
     }, [ensurePeerSession, joinQueue, leaveRoomChannel, teardownPeerConnection]);
+
+    // Auto-search for next match whenever the call disconnects (Stop/Exit cancels immediately)
+    useEffect(() => {
+        if (status !== 'disconnected') {
+            return;
+        }
+        const timer = window.setTimeout(() => {
+            void nextMatch();
+        }, 900);
+        return () => window.clearTimeout(timer);
+    }, [nextMatch, status]);
 
     const pauseChat = useCallback(async () => {
         const activeRoomId = roomIdRef.current;

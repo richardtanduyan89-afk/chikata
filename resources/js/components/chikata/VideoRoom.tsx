@@ -1047,7 +1047,8 @@ export default function VideoRoom({
                                                 <UserX className="h-7 w-7 text-[#1A1D1A]" />
                                             </div>
                                             <p className="text-sm font-extrabold text-[#1A1D1A]">
-                                                Stranger disconnected.
+                                                Stranger disconnected — finding
+                                                next match...
                                             </p>
                                             <button
                                                 type="button"
