@@ -349,14 +349,22 @@ export default function VideoRoom({
 
         tryPlayAndReveal();
 
-        // Listen for video track unmute (fires on iOS/Android the instant first RTP frame arrives)
-        const videoTracks = remoteStream.getVideoTracks();
+        // Listen for video track unmute AND dynamic addtrack (fires on iOS/Android when video arrives after audio)
         const handleTrackUnmute = () => {
             tryPlayAndReveal();
         };
-        videoTracks.forEach((track) => {
-            track.addEventListener('unmute', handleTrackUnmute);
-        });
+        const bindTrackListeners = () => {
+            remoteStream.getVideoTracks().forEach((track) => {
+                track.removeEventListener('unmute', handleTrackUnmute);
+                track.addEventListener('unmute', handleTrackUnmute);
+            });
+        };
+        const handleAddTrack = () => {
+            bindTrackListeners();
+            tryPlayAndReveal();
+        };
+        bindTrackListeners();
+        remoteStream.addEventListener('addtrack', handleAddTrack);
 
         // Lightweight safety poll that clears itself as soon as first video frame decodes
         const readyCheckInterval = window.setInterval(() => {
@@ -373,7 +381,8 @@ export default function VideoRoom({
 
         return () => {
             window.clearInterval(readyCheckInterval);
-            videoTracks.forEach((track) => {
+            remoteStream.removeEventListener('addtrack', handleAddTrack);
+            remoteStream.getVideoTracks().forEach((track) => {
                 track.removeEventListener('unmute', handleTrackUnmute);
             });
         };

@@ -108,11 +108,26 @@ XML;
                     if ($response->successful()) {
                         $fetched = $response->json();
                         if (is_array($fetched) && $fetched !== []) {
-                            return array_values(array_slice(
-                                array_merge([['urls' => 'stun:stun.l.google.com:19302']], $fetched),
-                                0,
-                                5,
+                            // Keep 1 fast Google STUN + all Metered TURN/TURNS relays (UDP, TCP, TLS 443)
+                            // Skipping duplicate Metered STUN ensures turns:443?transport=tcp is never sliced off!
+                            $turnRelays = array_values(array_filter(
+                                $fetched,
+                                static function (mixed $entry): bool {
+                                    if (! is_array($entry) || ! isset($entry['urls'])) {
+                                        return false;
+                                    }
+                                    $urls = is_array($entry['urls']) ? implode(',', $entry['urls']) : (string) $entry['urls'];
+
+                                    return str_contains(strtolower($urls), 'turn:') || str_contains(strtolower($urls), 'turns:');
+                                },
                             ));
+
+                            $merged = array_merge(
+                                [['urls' => 'stun:stun.l.google.com:19302']],
+                                $turnRelays !== [] ? $turnRelays : $fetched,
+                            );
+
+                            return array_values(array_slice($merged, 0, 5));
                         }
                     }
                 } catch (\Throwable) {

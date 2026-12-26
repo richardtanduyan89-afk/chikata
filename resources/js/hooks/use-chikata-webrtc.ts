@@ -483,6 +483,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
 
     const echoRef = useRef<ChikataEcho | null>(null);
     const rtcConfigRef = useRef<RTCConfiguration>(DEFAULT_RTC_CONFIG);
+    const iceFetchedAtRef = useRef<number>(0);
     const localStreamRef = useRef<MediaStream | null>(null);
     const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
     const dataChannelRef = useRef<RTCDataChannel | null>(null);
@@ -791,6 +792,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                 }
             };
 
+            let signalChain: Promise<void> = Promise.resolve();
+            const enqueueIncomingSignal = (event: SignalEvent) => {
+                signalChain = signalChain
+                    .then(() => handleIncomingSignal(event))
+                    .catch(() => {});
+            };
+
             const handleIncomingSignal = async (event: SignalEvent) => {
                 if (
                     event.sender_id === peerIdRef.current ||
@@ -849,9 +857,6 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             await sendSignal(roomId, 'ready');
                         }
                     } else if (event.type === 'offer' && event.payload) {
-                        if (activePc.signalingState !== 'stable') {
-                            return;
-                        }
                         setConnectionDetail('Answering video offer...');
                         const description =
                             typeof event.payload.signal_id === 'string' &&
@@ -873,6 +878,26 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                                 ? `${description.sdp.replace(/\r?\n/g, '\r\n').replace(/(\r\n)+$/, '')}\r\n`
                                 : undefined,
                         };
+
+                        // If initiator re-sent the exact same offer (e.g., our first answer was dropped on mobile),
+                        // simply re-send our existing answer + ICE without resetting Safari's ICE state!
+                        if (
+                            activePc.signalingState === 'stable' &&
+                            activePc.remoteDescription?.type === 'offer' &&
+                            activePc.remoteDescription.sdp === normalizedDesc.sdp &&
+                            activePc.localDescription?.type === 'answer'
+                        ) {
+                            await sendSignal(roomId, 'answer', {
+                                type: activePc.localDescription.type,
+                                sdp: activePc.localDescription.sdp,
+                            });
+                            replayGatheredIce();
+                            return;
+                        }
+
+                        if (activePc.signalingState !== 'stable') {
+                            return;
+                        }
 
                         await activePc.setRemoteDescription(
                             new RTCSessionDescription(normalizedDesc),
@@ -1576,7 +1601,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         const parsed = JSON.parse(
                             String(msgEvent.data),
                         ) as SignalEvent;
-                        void handleIncomingSignal(parsed);
+                        enqueueIncomingSignal(parsed);
                     } catch {
                         // Ignore malformed P2P data
                     }
@@ -1672,13 +1697,13 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                     .catch(() => {});
             };
 
+            let remoteStreamPublished = false;
             pc.ontrack = (event) => {
                 const tracks = event.streams[0]
                     ? event.streams[0].getTracks()
                     : event.track
                       ? [event.track]
                       : [];
-                let changed = false;
                 for (const track of tracks) {
                     if (
                         !incomingStream
@@ -1686,11 +1711,12 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                             .some((existing) => existing.id === track.id)
                     ) {
                         incomingStream.addTrack(track);
-                        changed = true;
                     }
                 }
-                if (changed || incomingStream.getTracks().length > 0) {
-                    setRemoteStream(new MediaStream(incomingStream.getTracks()));
+                // Publish the stable MediaStream once so iOS Safari never resets its decoder mid-handshake
+                if (!remoteStreamPublished && incomingStream.getTracks().length > 0) {
+                    remoteStreamPublished = true;
+                    setRemoteStream(incomingStream);
                 }
                 if (
                     pc.iceConnectionState === 'connected' ||
@@ -1845,7 +1871,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
             const roomChannel = echo.private(`chikata.room.${roomId}`);
 
             roomChannel.listen('.webrtc.signal', (event: SignalEvent) => {
-                void handleIncomingSignal(event);
+                enqueueIncomingSignal(event);
             });
 
             roomChannel.listen('.chat.message', (event: ChatBroadcastEvent) => {
@@ -1964,8 +1990,39 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
         [flushPendingIceCandidates, leaveRoomChannel, sendSignal, teardownPeerConnection],
     );
 
+    const refreshIceServersIfStale = useCallback(async () => {
+        if (Date.now() - iceFetchedAtRef.current < 240_000) {
+            return;
+        }
+        try {
+            const iceRes = await fetch(iceServersRoute.url(), {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' },
+            });
+            if (iceRes.ok) {
+                const iceData = (await iceRes.json()) as {
+                    iceServers?: RTCIceServer[];
+                    relayOnly?: boolean;
+                };
+                if (
+                    Array.isArray(iceData.iceServers) &&
+                    iceData.iceServers.length > 0
+                ) {
+                    rtcConfigRef.current = {
+                        iceServers: iceData.iceServers,
+                        iceTransportPolicy: iceData.relayOnly ? 'relay' : 'all',
+                    };
+                    iceFetchedAtRef.current = Date.now();
+                }
+            }
+        } catch {
+            // Keep existing ICE servers
+        }
+    }, []);
+
     const ensurePeerSession = useCallback(async () => {
         if (peerIdRef.current && peerTokenRef.current && echoRef.current) {
+            void refreshIceServersIfStale();
             return;
         }
 
@@ -1992,6 +2049,7 @@ export function useChikataWebRtc(broadcastConfig?: BroadcastClientConfig) {
                         iceServers: iceData.iceServers,
                         iceTransportPolicy: iceData.relayOnly ? 'relay' : 'all',
                     };
+                    iceFetchedAtRef.current = Date.now();
                 }
             } catch {
                 // Keep default STUN servers
