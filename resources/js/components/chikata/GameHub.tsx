@@ -309,6 +309,18 @@ const GameHub = memo(function GameHub({
         resetFlip,
     } = useChikataTranslate();
     const partnerLabel = partnerNickname ?? 'Stranger';
+    const partnerNameSizeClass =
+        partnerLabel.length > 14
+            ? 'text-[8.5px] sm:text-[11px]'
+            : partnerLabel.length > 8
+              ? 'text-[9.5px] sm:text-xs'
+              : 'text-[10.5px] sm:text-sm';
+    const turnTextSizeClass =
+        partnerLabel.length > 14
+            ? 'text-[8.5px] sm:text-xs'
+            : partnerLabel.length > 8
+              ? 'text-[9.5px] sm:text-sm'
+              : 'text-[10.5px] sm:text-base';
 
     useEffect(() => {
         resetFlip('tod');
@@ -1278,7 +1290,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 role="status"
                                 aria-live="polite"
-                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-1.5 sm:p-3.5 ${
                                     ttt.winner
                                         ? ttt.winner === ttt.myMark
                                             ? 'bg-[#9BE7B8]'
@@ -1290,12 +1302,12 @@ const GameHub = memo(function GameHub({
                                           : 'bg-[#FDF6E3]'
                                 }`}
                             >
-                                <span className="text-[10px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase">
+                                <span className="max-w-full truncate text-[9px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase sm:text-[10px]">
                                     {ttt.winner ? 'Match Over' : 'Turn Status'}
                                 </span>
                                 {ttt.winner ? (
                                     <>
-                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                        <span className="max-w-full truncate text-[11px] font-black tracking-wide uppercase sm:text-base">
                                             {ttt.winner === ttt.myMark
                                                 ? 'You Win!'
                                                 : ttt.winner === 'draw'
@@ -1315,14 +1327,20 @@ const GameHub = memo(function GameHub({
                                         </button>
                                     </>
                                 ) : (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-base">
+                                    <span
+                                        className={`inline-flex max-w-full min-w-0 flex-wrap items-center justify-center gap-1 text-center leading-tight font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-1.5 ${
+                                            ttt.turn === ttt.myMark
+                                                ? 'text-[10.5px] sm:text-base'
+                                                : turnTextSizeClass
+                                        }`}
+                                    >
                                         {ttt.turn === ttt.myMark && (
                                             <span
                                                 aria-hidden="true"
-                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
+                                                className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)] sm:h-2.5 sm:w-2.5"
                                             />
                                         )}
-                                        <span className="truncate">
+                                        <span className="break-words">
                                             {ttt.turn === ttt.myMark
                                                 ? 'Your Turn'
                                                 : `${partnerLabel}'s Turn`}
@@ -1333,16 +1351,16 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 2: You Score Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     ttt.turn === ttt.myMark && !ttt.winner
                                         ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span className="max-w-full rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[9.5px] leading-tight font-black tracking-wide uppercase sm:px-2 sm:text-xs">
                                     You ({ttt.myMark})
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {ttt.myScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -1352,17 +1370,19 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 3: Partner Score Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     ttt.turn !== ttt.myMark && !ttt.winner
                                         ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="max-w-full truncate rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span
+                                    className={`max-w-full rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-center leading-tight font-black tracking-wide break-words uppercase sm:px-2 ${partnerNameSizeClass}`}
+                                >
                                     {partnerLabel} (
                                     {ttt.myMark === 'X' ? 'O' : 'X'})
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {ttt.partnerScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -1754,7 +1774,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 role="status"
                                 aria-live="polite"
-                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-1.5 sm:p-3.5 ${
                                     chess.winner
                                         ? chess.winner === chess.myColor
                                             ? 'bg-[#9BE7B8]'
@@ -1769,7 +1789,7 @@ const GameHub = memo(function GameHub({
                                 }`}
                             >
                                 <span
-                                    className={`text-[10px] font-extrabold tracking-wider uppercase ${
+                                    className={`max-w-full truncate text-[9px] font-extrabold tracking-wider uppercase sm:text-[10px] ${
                                         chess.inCheck && !chess.winner
                                             ? 'text-[#FFFDF5]/85'
                                             : 'text-[#1A1D1A]/70'
@@ -1779,7 +1799,7 @@ const GameHub = memo(function GameHub({
                                 </span>
                                 {chess.winner ? (
                                     <>
-                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                        <span className="max-w-full truncate text-[11px] font-black tracking-wide uppercase sm:text-base">
                                             {chess.winner === chess.myColor
                                                 ? 'You Win!'
                                                 : chess.winner === 'draw'
@@ -1802,15 +1822,22 @@ const GameHub = memo(function GameHub({
                                         </button>
                                     </>
                                 ) : (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide uppercase sm:text-base">
+                                    <span
+                                        className={`inline-flex max-w-full min-w-0 flex-wrap items-center justify-center gap-1 text-center leading-tight font-black tracking-wide uppercase sm:gap-1.5 ${
+                                            chess.inCheck ||
+                                            chess.turn === chess.myColor
+                                                ? 'text-[10.5px] sm:text-base'
+                                                : turnTextSizeClass
+                                        }`}
+                                    >
                                         {chess.turn === chess.myColor &&
                                             !chess.inCheck && (
                                                 <span
                                                     aria-hidden="true"
-                                                    className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
+                                                    className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)] sm:h-2.5 sm:w-2.5"
                                                 />
                                             )}
-                                        <span className="truncate">
+                                        <span className="break-words">
                                             {chess.inCheck
                                                 ? 'Check!'
                                                 : chess.turn === chess.myColor
@@ -1823,17 +1850,17 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 2 (U): You Score & Side Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     chess.turn === chess.myColor &&
                                     !chess.winner
                                         ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
-                                    You ({chess.myColor === 'w' ? 'White' : 'Black'})
+                                <span className="max-w-full rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[9.5px] leading-tight font-black tracking-wide uppercase sm:px-2 sm:text-xs">
+                                    You ({chess.myColor === 'w' ? 'W' : 'B'})
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {chess.myScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -1843,18 +1870,20 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 3 (S): Stranger / Partner Score & Side Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     chess.turn !== chess.myColor &&
                                     !chess.winner
                                         ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="max-w-full truncate rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span
+                                    className={`max-w-full rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-center leading-tight font-black tracking-wide break-words uppercase sm:px-2 ${partnerNameSizeClass}`}
+                                >
                                     {partnerLabel} (
-                                    {chess.myColor === 'w' ? 'Black' : 'White'})
+                                    {chess.myColor === 'w' ? 'B' : 'W'})
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {chess.partnerScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -2168,7 +2197,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 role="status"
                                 aria-live="polite"
-                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-1.5 sm:p-3.5 ${
                                     c4.winner
                                         ? c4.winner === c4.myDisc
                                             ? 'bg-[#9BE7B8]'
@@ -2180,12 +2209,12 @@ const GameHub = memo(function GameHub({
                                           : 'bg-[#FDF6E3]'
                                 }`}
                             >
-                                <span className="text-[10px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase">
+                                <span className="max-w-full truncate text-[9px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase sm:text-[10px]">
                                     {c4.winner ? 'Match Over' : 'Turn Status'}
                                 </span>
                                 {c4.winner ? (
                                     <>
-                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                        <span className="max-w-full truncate text-[11px] font-black tracking-wide uppercase sm:text-base">
                                             {c4.winner === c4.myDisc
                                                 ? 'You Win!'
                                                 : c4.winner === 'draw'
@@ -2205,14 +2234,20 @@ const GameHub = memo(function GameHub({
                                         </button>
                                     </>
                                 ) : (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-base">
+                                    <span
+                                        className={`inline-flex max-w-full min-w-0 flex-wrap items-center justify-center gap-1 text-center leading-tight font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-1.5 ${
+                                            c4.turn === c4.myDisc
+                                                ? 'text-[10.5px] sm:text-base'
+                                                : turnTextSizeClass
+                                        }`}
+                                    >
                                         {c4.turn === c4.myDisc && (
                                             <span
                                                 aria-hidden="true"
-                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
+                                                className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)] sm:h-2.5 sm:w-2.5"
                                             />
                                         )}
-                                        <span className="truncate">
+                                        <span className="break-words">
                                             {c4.turn === c4.myDisc
                                                 ? 'Your Turn'
                                                 : `${partnerLabel}'s Turn`}
@@ -2223,26 +2258,24 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 2: You Score Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     c4.turn === c4.myDisc && !c4.winner
                                         ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span className="inline-flex max-w-full items-center gap-1 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[9.5px] leading-tight font-black tracking-wide uppercase sm:gap-1.5 sm:px-2 sm:text-xs">
                                     <span
                                         aria-hidden="true"
-                                        className={`h-2.5 w-2.5 rounded-full border border-[#1A1D1A] ${
+                                        className={`h-2 w-2 shrink-0 rounded-full border border-[#1A1D1A] sm:h-2.5 sm:w-2.5 ${
                                             c4.myDisc === 'R'
                                                 ? 'bg-[#E84C3D]'
                                                 : 'bg-[#FBE37A]'
                                         }`}
                                     />
-                                    <span>
-                                        You ({c4.myDisc === 'R' ? 'Red' : 'Yellow'})
-                                    </span>
+                                    <span>You</span>
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {c4.myScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -2252,26 +2285,28 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 3: Partner Score Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     c4.turn !== c4.myDisc && !c4.winner
                                         ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span
+                                    className={`inline-flex max-w-full items-center justify-center gap-1 rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-center leading-tight font-black tracking-wide uppercase sm:gap-1.5 sm:px-2 ${partnerNameSizeClass}`}
+                                >
                                     <span
                                         aria-hidden="true"
-                                        className={`h-2.5 w-2.5 shrink-0 rounded-full border border-[#1A1D1A] ${
+                                        className={`h-2 w-2 shrink-0 rounded-full border border-[#1A1D1A] sm:h-2.5 sm:w-2.5 ${
                                             c4.myDisc === 'R'
                                                 ? 'bg-[#FBE37A]'
                                                 : 'bg-[#E84C3D]'
                                         }`}
                                     />
-                                    <span className="truncate">
+                                    <span className="break-words">
                                         {partnerLabel}
                                     </span>
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {c4.partnerScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -2575,7 +2610,7 @@ const GameHub = memo(function GameHub({
                             <div
                                 role="status"
                                 aria-live="polite"
-                                className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:gap-1.5 sm:p-3.5 ${
                                     mem.winner
                                         ? mem.winner === 'self'
                                             ? 'bg-[#9BE7B8]'
@@ -2587,12 +2622,12 @@ const GameHub = memo(function GameHub({
                                           : 'bg-[#FDF6E3]'
                                 }`}
                             >
-                                <span className="text-[10px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase">
+                                <span className="max-w-full truncate text-[9px] font-extrabold tracking-wider text-[#1A1D1A]/70 uppercase sm:text-[10px]">
                                     {mem.winner ? 'Match Over' : 'Turn Status'}
                                 </span>
                                 {mem.winner ? (
                                     <>
-                                        <span className="text-xs font-black tracking-wide uppercase sm:text-base">
+                                        <span className="max-w-full truncate text-[11px] font-black tracking-wide uppercase sm:text-base">
                                             {mem.winner === 'self'
                                                 ? 'You Win!'
                                                 : mem.winner === 'draw'
@@ -2612,14 +2647,20 @@ const GameHub = memo(function GameHub({
                                         </button>
                                     </>
                                 ) : (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-[#1A1D1A] uppercase sm:text-base">
+                                    <span
+                                        className={`inline-flex max-w-full min-w-0 flex-wrap items-center justify-center gap-1 text-center leading-tight font-black tracking-wide text-[#1A1D1A] uppercase sm:gap-1.5 ${
+                                            mem.myTurn
+                                                ? 'text-[10.5px] sm:text-base'
+                                                : turnTextSizeClass
+                                        }`}
+                                    >
                                         {mem.myTurn && (
                                             <span
                                                 aria-hidden="true"
-                                                className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)]"
+                                                className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-[#1A1D1A] bg-[var(--chikata-primary)] sm:h-2.5 sm:w-2.5"
                                             />
                                         )}
-                                        <span className="truncate">
+                                        <span className="break-words">
                                             {mem.myTurn
                                                 ? 'Your Turn'
                                                 : `${partnerLabel}'s Turn`}
@@ -2630,16 +2671,16 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 2 (U): You Score Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     mem.myTurn && !mem.winner
                                         ? 'bg-[#FBE37A] ring-2 ring-[var(--chikata-primary)] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span className="max-w-full rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FBE37A] px-1.5 py-0.5 text-[9.5px] leading-tight font-black tracking-wide uppercase sm:px-2 sm:text-xs">
                                     You
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {mem.myScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
@@ -2649,16 +2690,18 @@ const GameHub = memo(function GameHub({
 
                             {/* Box 3 (S): Stranger / Partner Score Card */}
                             <div
-                                className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-[#1A1D1A] p-2.5 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
+                                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-2xl border-2 border-[#1A1D1A] p-2 text-center shadow-[3px_3px_0_#1A1D1A] sm:p-3.5 ${
                                     !mem.myTurn && !mem.winner
                                         ? 'bg-[#FFD6E8] ring-2 ring-[#1A1D1A] ring-offset-1'
                                         : 'bg-[#FFFDF5]'
                                 }`}
                             >
-                                <span className="max-w-full truncate rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-2 py-0.5 text-[10px] font-black tracking-wide uppercase sm:text-xs">
+                                <span
+                                    className={`max-w-full rounded-lg border-[1.5px] border-[#1A1D1A] bg-[#FFD6E8] px-1.5 py-0.5 text-center leading-tight font-black tracking-wide break-words uppercase sm:px-2 ${partnerNameSizeClass}`}
+                                >
                                     {partnerLabel}
                                 </span>
-                                <span className="text-2xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
+                                <span className="text-xl leading-tight font-black text-[#1A1D1A] sm:text-4xl">
                                     {mem.partnerScore}
                                 </span>
                                 <span className="hidden text-[10px] font-bold text-[#1A1D1A]/65 uppercase sm:inline">
